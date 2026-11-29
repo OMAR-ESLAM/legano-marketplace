@@ -95,6 +95,7 @@ function render(l, similar) {
     </div>`}
     <div role="tablist" aria-label="أقسام البروفايل" class="fb-tabs">
       <button class="fb-tab" role="tab" data-tab="posts" aria-selected="true">المنشورات</button>
+      <button class="fb-tab" role="tab" data-tab="answers" aria-selected="false">الإجابات</button>
       <button class="fb-tab" role="tab" data-tab="services" aria-selected="false">الخدمات والمحاكم</button>
       <button class="fb-tab" role="tab" data-tab="info" aria-selected="false">معلومات التواصل</button>
     </div>
@@ -123,6 +124,7 @@ function render(l, similar) {
 
     <div class="fb-content">
       <div data-panel="posts" role="tabpanel"><div id="socialBox"></div></div>
+      <div data-panel="answers" role="tabpanel" hidden class="glass rounded-2xl p-4 md:p-6"><h3 class="fb-h">إجابات الأستاذ على أسئلة الناس</h3><div id="ansBox" class="text-sm text-muted-c">جاري التحميل...</div></div>
       <div data-panel="services" role="tabpanel" hidden class="glass flex flex-col gap-5 rounded-2xl p-4 md:p-6">
         <div><h3 class="fb-h">الخدمات</h3>${list(p.services)}</div>
         <div><h3 class="fb-h">المحاكم</h3>${list(p.courts)}</div>
@@ -156,6 +158,21 @@ function render(l, similar) {
   S.mountProfilePosts($('socialBox'), l);
   loadCounts(l, isMe);
   refreshRate(l);
+  loadAnswers(l);
+}
+
+async function loadAnswers(l) {
+  const box = $('ansBox'); if (!box) return;
+  let r = null; try { r = await S.call('/rest/v1/rpc/qa_by_lawyer', { method: 'POST', json: { p_lawyer: l.id, p_limit: 10 } }); } catch {}
+  if (!r || !r.items || !r.items.length) { box.textContent = 'لسه مفيش إجابات منشورة.'; return; }
+  const tab = app.querySelector('.fb-tab[data-tab="answers"]');
+  if (tab) tab.textContent = `الإجابات (${S.num(r.total)})`;
+  box.className = 'flex flex-col gap-3';
+  box.innerHTML = r.items.map(x => `<a href="/qa/${encodeURIComponent(x.id)}" class="block rounded-xl border border-app p-3 transition hover:border-[color:var(--gold-soft)]">
+    <div class="mb-1 flex items-center gap-2 text-[11px] text-muted-c"><span class="rounded-full px-2 py-0.5 chip-inactive">${esc(catLabel(x.category))}</span></div>
+    <div class="text-sm font-bold text-fg">${esc(x.title)}</div>
+    <p class="mt-1 text-xs leading-loose text-muted-c">${esc(x.excerpt)}…</p></a>`).join('')
+    + (r.total > r.items.length ? `<a href="/qa" class="text-center text-xs font-bold text-gold-soft-c">شوف كل الأسئلة والإجابات</a>` : '');
 }
 
 // عدّاد المتابعين + زرار المتابعة (للمحامي المسجّل بس: الموكل مفيش له حساب)
