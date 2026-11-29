@@ -174,11 +174,11 @@ async function question(req, res, base, id) {
 
 async function home(req, res, base) {
   const [html, qs, lw] = await Promise.all([page(base, 'home.html'), rpcSb('qa_list', { p_category: null, p_q: null, p_unanswered: false, p_limit: 14, p_offset: 0 }).catch(() => []), sb(`public_lawyers?select=${COLS}&order=rating_score.desc.nullslast,verified.desc&limit=8`).catch(() => [])]);
-  const title = 'اعثر على محامي في مصر واسأل محامي مجاناً | ' + SITE_NAME;
+  const title = 'LEGANO — اعثر على محامي في مصر واسأل محامي مجاناً';
   const desc = 'ابحث عن محامي موثّق في مصر حسب القضية والمحافظة، واقرأ إجابات محامين على أسئلة الأحوال الشخصية والعمل والإيجارات والجنائي، أو استشر محامي أونلاين دلوقتي.';
   const graph = [
     { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: base + '/', logo: base + DEF_IMG, description: 'منصة مصرية للوصول لمحامين موثّقين وأسئلة وإجابات قانونية واستشارات أونلاين.' },
-    { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: base + '/', inLanguage: 'ar-EG' }
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: 'LEGANO', alternateName: ['Legano', 'ليجانو'], url: base + '/', inLanguage: 'ar-EG' }
   ];
   const cats = Object.keys(CATS).map(k => `<a href="/qa/c/${k}">أسئلة ${esc(QA_KW[k])}</a>`).join(' • ');
   const lcats = Object.keys(CATS).map(k => `<a href="${listUrl(k)}">محامي ${esc(CATS[k])}</a>`).join(' • ');
