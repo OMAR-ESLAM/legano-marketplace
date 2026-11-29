@@ -5,6 +5,8 @@
 const SU = 'https://qlboprdqnjvsmcwfpjwl.supabase.co';
 const SK = 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i';
 const SITE_NAME = 'Legano';
+const CANON = process.env.CANONICAL_ORIGIN || 'https://lawyers.legano.site';
+const DEF_IMG = '/icons/icon-512.png';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATS = { rent: 'إيجارات وعقارات', labor: 'عمالي', criminal: 'جنائي', family: 'أحوال شخصية', contracts: 'عقود وتحكيم', commercial: 'تجاري وشركات', other: 'قضايا متنوعة' };
 const GOVS = ['القاهرة','الجيزة','الإسكندرية','القليوبية','الشرقية','الدقهلية','الغربية','المنوفية','البحيرة','كفر الشيخ','دمياط','بورسعيد','الإسماعيلية','السويس','الفيوم','بني سويف','المنيا','أسيوط','سوهاج','قنا','الأقصر','أسوان','البحر الأحمر','الوادي الجديد','مطروح','شمال سيناء','جنوب سيناء'];
@@ -18,6 +20,7 @@ const photo = p => p ? `${SU}/storage/v1/object/public/lawyer-photos/${p.split('
 function origin(req) {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
   if (!/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return null;
+  if (/\.vercel\.app(:\d+)?$/i.test(host)) return CANON; // نسخ vercel.app ما تتفهرسش كنسخة مستقلة
   return `https://${host}`;
 }
 async function sb(path) {
@@ -44,7 +47,7 @@ function inject(html, { title, desc, canonical, image, robots, jsonld, ssr, anch
     + `<meta name="robots" content="${robots || 'index,follow,max-image-preview:large'}">\n`
     + `<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${SITE_NAME}">\n`
     + `<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canonical)}">\n`
-    + (image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">\n` : '<meta name="twitter:card" content="summary">\n')
+    + ((image = image || (canonical ? new URL(DEF_IMG, canonical).href : '')) ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">\n` : '<meta name="twitter:card" content="summary">\n')
     + (preset ? `<script>window.__SEO=${ld(preset)};</script>\n` : '')
     + (jsonld || []).map(o => `<script type="application/ld+json">${ld(o)}</script>`).join('\n');
   html = html.replace(/<title>[\s\S]*?<\/title>\s*/i, '').replace(/<meta name="description"[^>]*>\s*/i, '');
@@ -61,7 +64,7 @@ const send = (res, code, type, body, cache) => {
 };
 
 async function robots(req, res, base) {
-  const dis = ['feed', 'dashboard', 'cases', 'calendar', 'referrals', 'groups', 'group', 'notifications', 'track', 'register', 'room', 'consultations', 'consult', 'tools'].map(p => `Disallow: /${p}.html`).join('\n');
+  const dis = ['feed', 'dashboard', 'cases', 'calendar', 'referrals', 'groups', 'group', 'notifications', 'track', 'register', 'room', 'consultations', 'consult', 'tools', 'account', 'app', 'admin', 'office', 'docs', 'doc-order', 'doc-orders'].map(p => `Disallow: /${p}.html`).join('\n');
   send(res, 200, 'text/plain; charset=utf-8', `User-agent: *\nAllow: /\n${dis}\nDisallow: /tools/\nDisallow: /api/\n\nSitemap: ${base}/sitemap.xml\n`);
 }
 
@@ -80,9 +83,11 @@ async function sitemap(req, res, base) {
   for (const k of combos) { const [c, g] = k.split('|'); urls.add(base + listUrl(c, g)); }
   urls.add(base + '/qa');
   for (const k of Object.keys(CATS)) urls.add(base + '/qa/c/' + k);
-  try { for (const q of await rpcSb('qa_sitemap')) urls.add(base + '/qa/' + q.id); } catch {}
+  const lm = new Map();
+  try { for (const q of await rpcSb('qa_sitemap')) { urls.add(base + '/qa/' + q.id); if (q.created_at) lm.set(base + '/qa/' + q.id, String(q.created_at).slice(0, 10)); } } catch {}
+  urls.add(base + '/privacy.html'); urls.add(base + '/terms.html');
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + [...urls].slice(0, 45000).map(u => `<url><loc>${esc(u)}</loc></url>`).join('\n') + '\n</urlset>\n';
+    + [...urls].slice(0, 45000).map(u => `<url><loc>${esc(u)}</loc>${lm.get(u) ? `<lastmod>${lm.get(u)}</lastmod>` : ''}</url>`).join('\n') + '\n</urlset>\n';
   send(res, 200, 'application/xml; charset=utf-8', xml);
 }
 
@@ -131,31 +136,35 @@ async function list(req, res, base, cat, city) {
 // ---------- اسأل محامي ----------
 const qaTemplate = async base => (await page(base, 'qa.html')).replace(/<meta name="robots"[^>]*>\s*/i, '').replace(/(<div id="qaApp">)<p[^>]*>[\s\S]*?<\/p>/i, '$1');
 const qaUrl = id => '/qa/' + id;
+const QA_KW = { rent: 'الإيجارات والعقارات', labor: 'قانون العمل والعمال', criminal: 'القانون الجنائي', family: 'الأحوال الشخصية', contracts: 'العقود والتحكيم', commercial: 'القانون التجاري والشركات', other: 'القضايا والمسائل القانونية' };
 
 async function qaList(req, res, base, cat) {
   if (cat && !CATS[cat]) return send(res, 404, 'text/plain; charset=utf-8', 'غير موجود', 'public, s-maxage=60');
-  const [rows, html] = await Promise.all([rpcSb('qa_list', { p_category: cat || null, p_q: null, p_unanswered: false, p_limit: 30, p_offset: 0 }), qaTemplate(base)]);
+  const [rows, html] = await Promise.all([rpcSb('qa_list', { p_category: cat || null, p_q: null, p_unanswered: false, p_limit: 100, p_offset: 0 }), qaTemplate(base)]);
   const what = cat ? CATS[cat] : '';
-  const title = `اسأل محامي${what ? ' - ' + what : ''} مجاناً | ${SITE_NAME}`;
-  const desc = cut(`اكتب سؤالك القانوني${what ? ' في ' + what : ''} مجاناً وتلاقي إجابة من محامين موثّقين. ${rows.slice(0, 2).map(r => r.title).join(' • ')}`, 158);
+  const title = cat ? `أسئلة وإجابات ${QA_KW[cat]} في مصر - اسأل محامي مجاناً | ${SITE_NAME}` : `اسأل محامي مجاناً - أسئلة وإجابات قانونية في مصر | ${SITE_NAME}`;
+  const desc = cut(`${cat ? 'أسئلة وإجابات ' + QA_KW[cat] + ' من محامين موثّقين. ' : 'أسئلة وإجابات قانونية من محامين موثّقين في مصر. '}${rows.slice(0, 3).map(r => r.title).join(' • ')}`, 158);
   const canonical = base + '/qa' + (cat ? '/c/' + cat : '');
   const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: SITE_NAME, item: base + '/' }, { '@type': 'ListItem', position: 2, name: 'اسأل محامي', item: base + '/qa' }, ...(cat ? [{ '@type': 'ListItem', position: 3, name: what, item: canonical }] : [])] };
-  const ssr = `<section id="ssr"><h1>اسأل محامي${what ? ' - ' + esc(what) : ''}</h1><ul>${rows.map(r => `<li><a href="${qaUrl(r.id)}">${esc(r.title)}</a> — ${esc(CATS[r.category] || '')}${r.answers_count ? ` • ${r.answers_count} إجابة` : ''}</li>`).join('')}</ul></section>`;
+  const nav = Object.keys(CATS).map(k => `<a href="/qa/c/${k}">${esc(QA_KW[k])}</a>`).join(' • ');
+  const ssr = `<section id="ssr"><h1>${cat ? 'أسئلة وإجابات ' + esc(QA_KW[cat]) : 'اسأل محامي - أسئلة وإجابات قانونية في مصر'}</h1><p>${nav}</p><ul>${rows.map(r => `<li><a href="${qaUrl(r.id)}">${esc(r.title)}</a> — ${esc(CATS[r.category] || '')}${r.answers_count ? ` • ${r.answers_count} إجابة` : ''}</li>`).join('')}</ul></section>`;
   send(res, 200, 'text/html; charset=utf-8', inject(html, { title, desc, canonical, jsonld: [crumbs], ssr, anchor: /<div id="qaApp">/, preset: { cat: cat || '' } }), 'public, s-maxage=120, stale-while-revalidate=600');
 }
 
 async function question(req, res, base, id) {
   if (!UUID.test(id || '')) return send(res, 404, 'text/plain; charset=utf-8', 'غير موجود', 'public, s-maxage=60');
   const [q, html] = await Promise.all([rpcSb('qa_get', { p_id: id }), qaTemplate(base)]);
+  let rel = [];
+  if (q) { try { rel = (await rpcSb('qa_list', { p_category: q.category, p_q: null, p_unanswered: false, p_limit: 9, p_offset: 0 })).filter(r => r.id !== q.id && r.answers_count > 0).slice(0, 8); } catch {} }
   if (!q) return send(res, 404, 'text/html; charset=utf-8', inject(html, { title: 'السؤال غير متاح | ' + SITE_NAME, desc: 'السؤال ده مش متاح.', canonical: base + '/qa', robots: 'noindex,follow', preset: { q: '' } }), 'public, s-maxage=60');
   const answers = q.answers || [];
   const title = cut(q.title, 70) + ' | اسأل محامي - ' + SITE_NAME;
   const desc = cut(answers.length ? `${answers[0].lawyer.display_name}: ${answers[0].body}` : q.body, 158);
   const canonical = base + qaUrl(q.id);
-  const qa = { '@context': 'https://schema.org', '@type': 'QAPage', mainEntity: { '@type': 'Question', name: q.title, text: q.body, answerCount: answers.length, dateCreated: q.created_at, author: { '@type': 'Person', name: q.asker_name || 'زائر' },
+  const qa = { '@context': 'https://schema.org', '@type': 'QAPage', inLanguage: 'ar-EG', name: q.title, mainEntity: { '@type': 'Question', name: q.title, text: q.body, answerCount: answers.length, dateCreated: q.created_at, author: { '@type': 'Person', name: q.asker_name || 'زائر' },
     suggestedAnswer: answers.map(a => ({ '@type': 'Answer', text: a.body, dateCreated: a.created_at, url: canonical + '#a-' + a.id, author: { '@type': 'Person', name: a.lawyer.display_name, url: base + lawyerUrl(a.lawyer.id) } })) } };
   const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: SITE_NAME, item: base + '/' }, { '@type': 'ListItem', position: 2, name: 'اسأل محامي', item: base + '/qa' }, { '@type': 'ListItem', position: 3, name: CATS[q.category] || 'سؤال', item: base + '/qa/c/' + q.category }] };
-  const ssr = `<article id="ssr"><h1>${esc(q.title)}</h1><p>${esc(q.body)}</p>${answers.map(a => `<section id="a-${esc(a.id)}"><h2>إجابة ${esc(a.lawyer.display_name)}</h2><p>${esc(a.body)}</p><a href="${lawyerUrl(a.lawyer.id)}">${esc(a.lawyer.display_name)}</a></section>`).join('')}</article>`;
+  const ssr = `<article id="ssr"><h1>${esc(q.title)}</h1><p>${esc(q.body)}</p>${answers.map(a => `<section id="a-${esc(a.id)}"><h2>إجابة ${esc(a.lawyer.display_name)}</h2><p>${esc(a.body)}</p><a href="${lawyerUrl(a.lawyer.id)}">${esc(a.lawyer.display_name)}</a></section>`).join('')}${rel.length ? `<aside><h2>أسئلة مشابهة في ${esc(QA_KW[q.category] || '')}</h2><ul>${rel.map(r => `<li><a href="${qaUrl(r.id)}">${esc(r.title)}</a></li>`).join('')}</ul><p><a href="/qa/c/${esc(q.category)}">كل أسئلة ${esc(QA_KW[q.category] || '')}</a> • <a href="/qa">اسأل محامي</a></p></aside>` : ''}</article>`;
   // سؤال من غير إجابات = محتوى رفيع، ما نفهرسوش لحد ما محامي يجاوب
   send(res, 200, 'text/html; charset=utf-8', inject(html, { title, desc, canonical, jsonld: answers.length ? [qa, crumbs] : [crumbs], ssr, anchor: /<div id="qaApp">/, preset: { q: q.id }, robots: answers.length ? undefined : 'noindex,follow' }), 'public, s-maxage=300, stale-while-revalidate=1800');
 }
