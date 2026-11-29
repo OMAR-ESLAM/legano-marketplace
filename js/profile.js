@@ -117,7 +117,7 @@ function render(l, similar) {
         <h2 class="fb-h">تقييم الموكلين</h2>
         <div class="rate-big" id="rateBig">${S.stars(l.rating.avg, l.rating.count, true)}</div>
         <div id="rateBox" class="rate-box"></div>
-        <p class="mt-2 text-[11px] leading-relaxed text-muted-c">التقييم من موكلين تواصلوا مع المحامي عن طريق الموقع، وبيعبّر عن رأيهم هما ومش عن رأي ${esc(SITE)}.</p>
+        <p class="mt-2 text-[11px] leading-relaxed text-muted-c">التقييم من موكلين عملوا استشارة فعلية مع المحامي عن طريق الموقع، وبيعبّر عن رأيهم هما ومش عن رأي ${esc(SITE)}.</p>
       </section>
     </aside>
 
@@ -185,7 +185,7 @@ async function refreshRate(l) {
   const box = $('rateBox'); if (!box) return;
   if (S.me()) { box.innerHTML = S.me() === l.id ? '' : '<p class="text-xs text-muted-c">التقييم للموكلين بس.</p>'; return; }
   let st = null; try { st = await S.ratingStatus(l.id); } catch {}
-  if (!st || !st.eligible) { box.innerHTML = '<p class="text-xs leading-relaxed text-muted-c">تقدر تقيّم الأستاذ بعد ما تتصل بيه أو تبعتله واتساب من هنا.</p>'; return; }
+  if (!st || !st.eligible) { box.innerHTML = '<p class="text-xs leading-relaxed text-muted-c">التقييم بيتفتح لك بعد ما تخلّص استشارة فيديو مع الأستاذ من خلال Legano.</p>'; return; }
   const my = st.my || 0;
   box.innerHTML = `<p class="mb-1 text-xs font-semibold text-fg">${my ? 'تقييمك (اضغط على نجمة تانية لتعديله):' : 'قيّم تجربتك مع الأستاذ:'}</p>
     <div class="rate-input" role="radiogroup" aria-label="تقييمك من 5">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="${n === my}" data-n="${n}" aria-label="${n} من 5" class="${n <= my ? 'on' : ''}">★</button>`).join('')}</div>`;
