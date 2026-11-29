@@ -50,6 +50,7 @@ function inject(html, { title, desc, canonical, image, robots, jsonld, ssr, anch
     + ((image = image || (canonical ? new URL(DEF_IMG, canonical).href : '')) ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">\n` : '<meta name="twitter:card" content="summary">\n')
     + (preset ? `<script>window.__SEO=${ld(preset)};</script>\n` : '')
     + (jsonld || []).map(o => `<script type="application/ld+json">${ld(o)}</script>`).join('\n');
+  html = html.replace(/<meta name="robots"[^>]*>\s*/i, '');
   html = html.replace(/<title>[\s\S]*?<\/title>\s*/i, '').replace(/<meta name="description"[^>]*>\s*/i, '');
   if (!keepRedirect) html = html.replace(/<script>try\{if\(localStorage\.getItem\("lg_s"\)[^<]*<\/script>\s*/i, '');
   if (replaceLd) html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/gi, '').replace(/<meta property="og:[^>]*>\s*/gi, ''); // تحويل المحامي المسجّل للفيد ما ينفعش على صفحات السيو
@@ -119,7 +120,7 @@ async function list(req, res, base, cat, city) {
   let q = `public_lawyers?select=${COLS}&order=rating_score.desc.nullslast,verified.desc&limit=30`;
   if (cat) q += `&specialties=cs.${encodeURIComponent('{' + cat + '}')}`;
   if (city) q += `&or=${encodeURIComponent(`(city.eq."${city}",served.cs.{"${city}"})`)}`;
-  const [rows, html] = await Promise.all([sb(q), page(base, 'index.html')]);
+  const [rows, html] = await Promise.all([sb(q), page(base, 'home.html')]);
   const what = cat ? CATS[cat] : '';
   const title = `أفضل محامي ${what}${city ? ' في ' + city : ''} | ${SITE_NAME}`.replace('محامي  ', 'محامي ');
   const desc = rows.length
@@ -172,7 +173,7 @@ async function question(req, res, base, id) {
 
 
 async function home(req, res, base) {
-  const [html, qs, lw] = await Promise.all([page(base, 'index.html'), rpcSb('qa_list', { p_category: null, p_q: null, p_unanswered: false, p_limit: 14, p_offset: 0 }).catch(() => []), sb(`public_lawyers?select=${COLS}&order=rating_score.desc.nullslast,verified.desc&limit=8`).catch(() => [])]);
+  const [html, qs, lw] = await Promise.all([page(base, 'home.html'), rpcSb('qa_list', { p_category: null, p_q: null, p_unanswered: false, p_limit: 14, p_offset: 0 }).catch(() => []), sb(`public_lawyers?select=${COLS}&order=rating_score.desc.nullslast,verified.desc&limit=8`).catch(() => [])]);
   const title = 'اعثر على محامي في مصر واسأل محامي مجاناً | ' + SITE_NAME;
   const desc = 'ابحث عن محامي موثّق في مصر حسب القضية والمحافظة، واقرأ إجابات محامين على أسئلة الأحوال الشخصية والعمل والإيجارات والجنائي، أو استشر محامي أونلاين دلوقتي.';
   const graph = [
@@ -195,7 +196,7 @@ module.exports = async (req, res) => {
     if (!base) return send(res, 400, 'text/plain', 'bad host', 'no-store');
     const q = req.query || Object.fromEntries(new URL(req.url, base).searchParams);
     const r = q.r;
-    if (r === 'home') { try { return await home(req, res, base); } catch { return send(res, 200, 'text/html; charset=utf-8', await page(base, 'index.html'), 'public, s-maxage=60'); } } // الرئيسية ما تقعش لو فشل الحقن
+    if (r === 'home') { try { return await home(req, res, base); } catch { return send(res, 200, 'text/html; charset=utf-8', await page(base, 'home.html'), 'public, s-maxage=60'); } } // الرئيسية ما تقعش لو فشل الحقن
     if (r === 'robots') return await robots(req, res, base);
     if (r === 'sitemap') return await sitemap(req, res, base);
     if (r === 'lawyer') return await lawyer(req, res, base, String(q.id || ''));

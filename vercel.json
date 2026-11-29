@@ -19,6 +19,10 @@
       "destination": "/api/seo?r=home"
     },
     {
+      "source": "/index.html",
+      "destination": "/api/seo?r=home"
+    },
+    {
       "source": "/robots.txt",
       "destination": "/api/seo?r=robots"
     },
