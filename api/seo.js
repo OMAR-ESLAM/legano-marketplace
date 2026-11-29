@@ -42,7 +42,7 @@ const listUrl = (cat, city) => '/lawyers' + (cat ? '/' + cat : '') + (city ? '/'
 const lawyerUrl = id => '/lawyer/' + id;
 
 // بيحقن الـhead والمحتوى. base href علشان المسارات النسبية (js/…) تشتغل من /lawyer/xxx و/lawyers/a/b
-function inject(html, { title, desc, canonical, image, robots, jsonld, ssr, anchor, preset }) {
+function inject(html, { title, desc, canonical, image, robots, jsonld, ssr, anchor, preset, keepRedirect, replaceLd, before }) {
   let head = `<base href="/">\n<title>${esc(title)}</title>\n<meta name="description" content="${esc(desc)}">\n<link rel="canonical" href="${esc(canonical)}">\n`
     + `<meta name="robots" content="${robots || 'index,follow,max-image-preview:large'}">\n`
     + `<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${SITE_NAME}">\n`
@@ -51,9 +51,10 @@ function inject(html, { title, desc, canonical, image, robots, jsonld, ssr, anch
     + (preset ? `<script>window.__SEO=${ld(preset)};</script>\n` : '')
     + (jsonld || []).map(o => `<script type="application/ld+json">${ld(o)}</script>`).join('\n');
   html = html.replace(/<title>[\s\S]*?<\/title>\s*/i, '').replace(/<meta name="description"[^>]*>\s*/i, '');
-  html = html.replace(/<script>try\{if\(localStorage\.getItem\("lg_s"\)[^<]*<\/script>\s*/i, ''); // تحويل المحامي المسجّل للفيد ما ينفعش على صفحات السيو
+  if (!keepRedirect) html = html.replace(/<script>try\{if\(localStorage\.getItem\("lg_s"\)[^<]*<\/script>\s*/i, '');
+  if (replaceLd) html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/gi, '').replace(/<meta property="og:[^>]*>\s*/gi, ''); // تحويل المحامي المسجّل للفيد ما ينفعش على صفحات السيو
   html = html.replace(/<head>/i, `<head>\n${head}\n`);
-  if (ssr) html = html.replace(anchor, m => m + ssr);
+  if (ssr) html = before ? html.replace(anchor, m => ssr + m) : html.replace(anchor, m => m + ssr);
   return html;
 }
 
@@ -158,7 +159,7 @@ async function question(req, res, base, id) {
   if (q) { try { rel = (await rpcSb('qa_list', { p_category: q.category, p_q: null, p_unanswered: false, p_limit: 9, p_offset: 0 })).filter(r => r.id !== q.id && r.answers_count > 0).slice(0, 8); } catch {} }
   if (!q) return send(res, 404, 'text/html; charset=utf-8', inject(html, { title: 'السؤال غير متاح | ' + SITE_NAME, desc: 'السؤال ده مش متاح.', canonical: base + '/qa', robots: 'noindex,follow', preset: { q: '' } }), 'public, s-maxage=60');
   const answers = q.answers || [];
-  const title = cut(q.title, 70) + ' | اسأل محامي - ' + SITE_NAME;
+  const title = cut(q.title, 62) + ' | ' + (QA_KW[q.category] || 'اسأل محامي') + ' - ' + SITE_NAME;
   const desc = cut(answers.length ? `${answers[0].lawyer.display_name}: ${answers[0].body}` : q.body, 158);
   const canonical = base + qaUrl(q.id);
   const qa = { '@context': 'https://schema.org', '@type': 'QAPage', inLanguage: 'ar-EG', name: q.title, mainEntity: { '@type': 'Question', name: q.title, text: q.body, answerCount: answers.length, dateCreated: q.created_at, author: { '@type': 'Person', name: q.asker_name || 'زائر' },
@@ -169,12 +170,32 @@ async function question(req, res, base, id) {
   send(res, 200, 'text/html; charset=utf-8', inject(html, { title, desc, canonical, jsonld: answers.length ? [qa, crumbs] : [crumbs], ssr, anchor: /<div id="qaApp">/, preset: { q: q.id }, robots: answers.length ? undefined : 'noindex,follow' }), 'public, s-maxage=300, stale-while-revalidate=1800');
 }
 
+
+async function home(req, res, base) {
+  const [html, qs, lw] = await Promise.all([page(base, 'index.html'), rpcSb('qa_list', { p_category: null, p_q: null, p_unanswered: false, p_limit: 14, p_offset: 0 }).catch(() => []), sb(`public_lawyers?select=${COLS}&order=rating_score.desc.nullslast,verified.desc&limit=8`).catch(() => [])]);
+  const title = 'اعثر على محامي في مصر واسأل محامي مجاناً | ' + SITE_NAME;
+  const desc = 'ابحث عن محامي موثّق في مصر حسب القضية والمحافظة، واقرأ إجابات محامين على أسئلة الأحوال الشخصية والعمل والإيجارات والجنائي، أو استشر محامي أونلاين دلوقتي.';
+  const graph = [
+    { '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: base + '/', logo: base + DEF_IMG, description: 'منصة مصرية للوصول لمحامين موثّقين وأسئلة وإجابات قانونية واستشارات أونلاين.' },
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: base + '/', inLanguage: 'ar-EG' }
+  ];
+  const cats = Object.keys(CATS).map(k => `<a href="/qa/c/${k}">أسئلة ${esc(QA_KW[k])}</a>`).join(' • ');
+  const lcats = Object.keys(CATS).map(k => `<a href="${listUrl(k)}">محامي ${esc(CATS[k])}</a>`).join(' • ');
+  const ssr = `<section id="ssr" class="mx-auto max-w-4xl px-4 py-8" style="line-height:2"><h2 class="text-xl font-extrabold">أسئلة وإجابات قانونية من محامين في مصر</h2><p class="mt-2 text-sm">${cats}</p>`
+    + (qs.length ? `<ul class="mt-3 space-y-1 text-sm">${qs.map(r => `<li><a href="${qaUrl(r.id)}">${esc(r.title)}</a></li>`).join('')}</ul>` : '')
+    + `<p class="mt-3 text-sm"><a href="/qa"><b>شوف كل الأسئلة أو اسأل سؤالك مجاناً</b></a></p>`
+    + (lw.length ? `<h2 class="mt-6 text-xl font-extrabold">محامين موثّقين</h2><ul class="mt-2 space-y-1 text-sm">${lw.map(r => `<li><a href="${lawyerUrl(r.id)}"><b>${esc(r.display_name)}</b></a>${r.city ? ' — ' + esc(r.city) : ''}</li>`).join('')}</ul>` : '')
+    + `<p class="mt-3 text-sm">${lcats}</p></section>`;
+  send(res, 200, 'text/html; charset=utf-8', inject(html, { title, desc, canonical: base + '/', jsonld: graph, ssr, anchor: /<\/main>/i, before: true, keepRedirect: true, replaceLd: true }), 'public, s-maxage=600, stale-while-revalidate=3600');
+}
+
 module.exports = async (req, res) => {
   try {
     const base = origin(req);
     if (!base) return send(res, 400, 'text/plain', 'bad host', 'no-store');
     const q = req.query || Object.fromEntries(new URL(req.url, base).searchParams);
     const r = q.r;
+    if (r === 'home') { try { return await home(req, res, base); } catch { return send(res, 200, 'text/html; charset=utf-8', await page(base, 'index.html'), 'public, s-maxage=60'); } } // الرئيسية ما تقعش لو فشل الحقن
     if (r === 'robots') return await robots(req, res, base);
     if (r === 'sitemap') return await sitemap(req, res, base);
     if (r === 'lawyer') return await lawyer(req, res, base, String(q.id || ''));
