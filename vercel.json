@@ -11,6 +11,17 @@
       ],
       "destination": "/lawyer/:id",
       "permanent": true
+    },
+    {
+      "source": "/((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "lawyers.legano.site"
+        }
+      ],
+      "destination": "https://legano.site/$1",
+      "permanent": true
     }
   ],
   "rewrites": [

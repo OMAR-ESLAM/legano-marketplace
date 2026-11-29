@@ -5,7 +5,7 @@
 const SU = 'https://qlboprdqnjvsmcwfpjwl.supabase.co';
 const SK = 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i';
 const SITE_NAME = 'Legano';
-const CANON = process.env.CANONICAL_ORIGIN || 'https://lawyers.legano.site';
+const CANON = process.env.CANONICAL_ORIGIN || 'https://legano.site';
 const DEF_IMG = '/icons/icon-512.png';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATS = { rent: 'إيجارات وعقارات', labor: 'عمالي', criminal: 'جنائي', family: 'أحوال شخصية', contracts: 'عقود وتحكيم', commercial: 'تجاري وشركات', other: 'قضايا متنوعة' };
