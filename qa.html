@@ -101,6 +101,7 @@
     $('qaApp').innerHTML = `<section class="qa-hero"><h1>اسأل محامي ⚖️</h1><p>اكتب سؤالك القانوني مجاناً ومن غير تسجيل، وهتلاقي إجابة من محامين موثّقين.</p><button type="button" class="qa-go" id="qaGo">+ اسأل سؤالك</button></section>
       <nav class="qa-chips" aria-label="التصنيفات">${chips}</nav>
       <div class="qa-tools"><input id="qaS" type="search" maxlength="60" placeholder="دوّر في الأسئلة…" aria-label="بحث"><label><input type="checkbox" id="qaU"> مستنية إجابة بس</label></div>
+      <section id="qaTop" hidden style="margin:14px 0"><h2 style="font-size:14px;font-weight:800;margin:0 0 8px">أكتر المحامين مساعدةً للناس</h2><div id="qaTopL" style="display:flex;flex-wrap:wrap;gap:8px"></div></section>
       <div id="qaList" aria-live="polite"></div><div style="text-align:center"><button type="button" class="soc-btn" id="qaMore" hidden>عرض المزيد</button></div>
       <div class="qa-note">الإجابات هنا معلومات قانونية عامة من محامين، ومش بتغني عن استشارة متخصصة في حالتك. لو محتاج رد مفصّل، <a href="/consult.html"><b>استشر محامي أونلاين دلوقتي</b></a>.</div>`;
     const load = async reset => {
@@ -120,6 +121,11 @@
     $('qaGo').onclick = openAsk;
     await load(true);
     if (qs.get('ask') === '1') openAsk();
+    rpc('qa_top_lawyers', { p_limit: 5 }).then(r => {
+      if (!r || !r.length) return;
+      $('qaTopL').innerHTML = r.map(l => `<a href="/lawyer/${esc(l.id)}" style="display:flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;border-radius:10px;padding:8px 12px;font-size:13px;text-decoration:none;color:inherit"><b>${html(l.display_name)}${l.verified ? S.badge() : ''}</b><small style="color:var(--muted-foreground)">${html(l.city || '')} • ${S.num(l.answers)} إجابة</small></a>`).join('');
+      $('qaTop').hidden = false;
+    }).catch(() => {});
   }
 
   // ---------- سؤال واحد ----------
