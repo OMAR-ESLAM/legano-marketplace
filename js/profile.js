@@ -35,8 +35,6 @@ function notFound() {
   </div>`;
 }
 
-const COVER_WAVE = '<svg viewBox="0 0 720 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0,120 C90,70 150,170 240,120 C330,70 390,170 480,120 C570,70 630,170 720,120" fill="none" stroke="rgba(212,160,23,.55)" stroke-width="2"/><path d="M0,140 C90,100 150,190 240,140 C330,100 390,190 480,140 C570,100 630,190 720,140" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.4"/></svg>';
-
 function render(l, similar) {
   const p = l.publicProfile;
   const isMe = S.me() === l.id;
@@ -78,7 +76,7 @@ function render(l, similar) {
 
   app.innerHTML = `
   <section class="fb-card glass overflow-hidden rounded-2xl">
-    <div class="fb-cover">${COVER_WAVE}</div>
+    <div class="fb-cover"></div>
     <div class="fb-idrow">
       <div class="fb-ava"><div class="relative h-full w-full overflow-hidden rounded-full bg-secondary-c flex items-center justify-center">${photo}</div></div>
       <div class="fb-main">
