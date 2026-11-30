@@ -83,7 +83,7 @@ async function sitemap(req, res, base) {
     }
   }
   for (const k of combos) { const [c, g] = k.split('|'); urls.add(base + listUrl(c, g)); }
-  urls.add(base + '/qa');
+  urls.add(base + '/qa'); urls.add(base + '/match');
   for (const k of Object.keys(CATS)) urls.add(base + '/qa/c/' + k);
   const lm = new Map();
   try { for (const q of await rpcSb('qa_sitemap')) { urls.add(base + '/qa/' + q.id); if (q.created_at) lm.set(base + '/qa/' + q.id, String(q.created_at).slice(0, 10)); } } catch {}

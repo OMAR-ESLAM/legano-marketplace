@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<meta charset="UTF-8"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لاقي المحامي المناسب لمشكلتك في 30 ثانية | Legano</title>
+<meta name="description" content="احكي مشكلتك بخطوتين: هنوجّهك للتخصص المناسب، ونرتبلك الورق اللي تجهّزه، ونعرضلك محامين موثّقين من محافظتك وأسئلة مشابهة اتجاوبت. مجاناً ومن غير تسجيل.">
+<link rel="canonical" href="https://legano.site/match">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Syne:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="js/social.css">
+<style>
+  :root { color-scheme: light; --background:#EEF0F3; --foreground:#1E293B; --card:#FFFFFF; --border:#E1E4E9; --muted-foreground:#5B6575; --secondary:#E8EBF0; --gold:#14233C; --gold-soft:#8A6A1F; }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Cairo', sans-serif; background: var(--background); color: var(--foreground); line-height: 1.8; }
+  a { color: inherit; }
+  .logo-text { font-family: 'Syne', sans-serif; font-weight: 800; letter-spacing: 5px; font-size: 18px; text-decoration: none; background: linear-gradient(90deg, #14233C, #8A6A1F); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .top { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--border); }
+  #navSlot { display: flex; align-items: center; gap: 8px; }
+  main { max-width: 780px; margin: 0 auto; padding: 18px 14px 90px; }
+  .hero { border-radius: 18px; padding: 22px 20px; color: #fff; background: radial-gradient(120% 140% at 85% 0%, #2A4366 0%, #14233C 60%, #0B1626 100%); }
+  .hero h1 { margin: 0 0 6px; font-size: 1.55rem; font-weight: 900; line-height: 1.5; }
+  .hero p { margin: 0; color: #cbd5e1; font-size: .93rem; }
+  .steps { display: flex; gap: 6px; margin: 14px 0; }
+  .steps i { flex: 1; height: 5px; border-radius: 9px; background: #D5D9E0; } .steps i.on { background: var(--gold-soft); }
+  .box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: 0 1px 2px rgba(20,35,60,.06); }
+  .box h2 { margin: 0 0 12px; font-size: 1.1rem; font-weight: 900; }
+  .opts { display: grid; gap: 10px; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .opts { grid-template-columns: 1fr 1fr; } }
+  .opt { text-align: start; font: inherit; cursor: pointer; background: #fff; border: 1.5px solid var(--border); border-radius: 14px; padding: 13px 14px; display: flex; gap: 10px; align-items: center; font-weight: 700; transition: border-color .15s, background .15s; }
+  .opt:hover { border-color: var(--gold-soft); background: #FBF8F1; }
+  .opt .em { font-size: 1.5rem; }
+  .opt small { display: block; font-weight: 600; color: var(--muted-foreground); font-size: 12px; }
+  select { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px; font: inherit; background: #fff; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .btn { font: inherit; font-weight: 800; border-radius: 10px; padding: 10px 18px; border: 1px solid var(--border); background: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn.pri { background: var(--gold); color: #fff; border-color: var(--gold); }
+  .btn.gold { background: var(--gold-soft); color: #fff; border-color: var(--gold-soft); }
+  .back { background: none; border: 0; font: inherit; color: var(--gold-soft); font-weight: 700; cursor: pointer; padding: 0; margin-bottom: 8px; }
+  .res-h { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .res-h .tag { background: var(--gold); color: #fff; border-radius: 999px; padding: 2px 14px; font-weight: 800; font-size: 13px; }
+  .urgent { background: #FFF4F0; border: 1px solid #F3C3B3; color: #8A2E12; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; margin: 10px 0; font-weight: 700; }
+  .check { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .check label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: 14px; }
+  .check input { margin-top: 7px; accent-color: var(--gold-soft); width: 17px; height: 17px; }
+  .check input:checked + span { color: var(--muted-foreground); text-decoration: line-through; }
+  .lw { display: flex; gap: 10px; align-items: center; justify-content: space-between; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; text-decoration: none; background: #fff; }
+  .lw:hover { border-color: var(--gold-soft); }
+  .lw b { font-size: 15px; } .lw small { display: block; color: var(--muted-foreground); }
+  .lw .go { font-size: 12px; font-weight: 800; color: var(--gold-soft); white-space: nowrap; }
+  .qa { display: block; text-decoration: none; border-bottom: 1px dashed var(--border); padding: 9px 0; font-weight: 700; font-size: 14px; }
+  .qa:last-child { border: 0; }
+  .sec { margin-top: 18px; } .sec h3 { margin: 0 0 8px; font-size: 1rem; font-weight: 900; }
+  .note { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--secondary); font-size: 12.5px; color: var(--muted-foreground); }
+  .muted { color: var(--muted-foreground); font-size: 13.5px; }
+</style>
+</head>
+<body>
+<header class="top"><a class="logo-text" href="/">LEGANO</a><div id="navSlot"></div></header>
+<main>
+  <section class="hero"><h1>احكيلنا مشكلتك، ونوصّلك للمحامي المناسب</h1><p>خطوتين بس، مجاناً ومن غير تسجيل. هنرتّبلك الورق اللي تجهّزه ونوريك محامين موثّقين من محافظتك.</p></section>
+  <div class="steps" id="steps"><i class="on"></i><i></i><i></i></div>
+  <div id="stage"></div>
+  <p class="note">الأداة دي بتوجّهك للتخصص المناسب وبترتّب الورق وبس، ومش بتدّي رأي قانوني ولا بتضمن نتيجة. الرأي القانوني في حالتك عند المحامي.</p>
+</main>
+<script src="js/data.js"></script>
+<script src="js/social.js"></script>
+<script>
+(() => {
+  const CW = window.CaseWidget, S = window.Social, esc = CW.escapeHTML;
+  const $ = id => document.getElementById(id);
+  S.mountNav($('navSlot'));
+  const SC = [
+    { k: 'rent', em: '🏠', t: 'مشكلة مع المالك أو المستأجر', s: 'إخلاء، زيادة إيجار، عقد إيجار', docs: ['عقد الإيجار (أو أي إثبات للعلاقة الإيجارية)', 'إيصالات سداد الإيجار أو تحويلاته', 'أي إنذار أو رسالة وصلتك من الطرف التاني', 'بطاقتك الشخصية وعنوان العقار بالتفصيل'] },
+    { k: 'labor', em: '💼', t: 'مشكلة في الشغل', s: 'فصل، مستحقات، تأمينات', docs: ['عقد العمل أو أي إثبات إنك كنت شغال (كارنيه، رسائل، شهود)', 'كشوف المرتب أو تحويلات المرتب البنكية', 'مدة التأمينات (استخراج من مكتب التأمينات)', 'خطاب الفصل أو أي رسائل بتثبت إنهاء العلاقة'] },
+    { k: 'criminal', em: '🚔', t: 'محضر أو قضية جنائية', s: 'ليّا أو لحد قريب مني', urgent: 'لو فيه حد محبوس أو مقبوض عليه، الموضوع مستعجل. تواصل مع محامي فوراً ومتتأخرش.', docs: ['رقم المحضر أو القضية واسم القسم أو النيابة', 'صورة من المحضر أو أي أوراق استلمتها', 'بطاقات الأطراف وبياناتهم', 'أي رسائل أو صور أو مستندات متعلقة بالواقعة'] },
+    { k: 'family', em: '👨‍👩‍👧', t: 'أحوال شخصية وأسرة', s: 'طلاق، نفقة، حضانة، رؤية', docs: ['وثيقة الزواج', 'شهادات ميلاد الأولاد', 'بطاقات الطرفين', 'أي أحكام أو دعاوى سابقة ورقم القضية لو فيه', 'إثبات الدخل (لو الموضوع نفقة)'] },
+    { k: 'contracts', em: '📝', t: 'عقد أو شيك أو وصل أمانة', s: 'خلاف على عقد أو دين', docs: ['العقد أو الشيك أو وصل الأمانة نفسه (الأصل لو معاك)', 'أي مراسلات أو رسائل بخصوص الموضوع', 'إيصالات الدفع أو التحويلات', 'بيانات الطرف التاني (الاسم والعنوان)'] },
+    { k: 'commercial', em: '🏢', t: 'شركة أو نشاط تجاري', s: 'تأسيس، شركاء، عقود تجارية', docs: ['السجل التجاري والبطاقة الضريبية', 'عقد تأسيس الشركة أو عقد الشراكة', 'العقود التجارية المرتبطة بالموضوع', 'أي مراسلات أو فواتير متعلقة'] },
+    { k: 'other', em: '❓', t: 'حاجة تانية', s: 'مش متأكد أنهي تخصص', docs: ['ملخص قصير للموقف بالتواريخ', 'أي ورق أو رسائل متعلقة', 'بطاقتك الشخصية', 'اللي انت عايزه بالظبط يحصل في الآخر'] },
+  ];
+  const state = { k: null, city: '' };
+  const cat = k => (CW.LEAD_CATEGORIES.find(c => c.key === k) || {}).label || k;
+
+  function setStep(n) { document.querySelectorAll('#steps i').forEach((el, i) => el.classList.toggle('on', i < n)); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+  function step1() {
+    setStep(1);
+    $('stage').innerHTML = `<div class="box"><h2>إيه اللي بيحصل معاك؟</h2><div class="opts">${SC.map(x => `<button type="button" class="opt" data-k="${x.k}"><span class="em">${x.em}</span><span>${esc(x.t)}<small>${esc(x.s)}</small></span></button>`).join('')}</div></div>`;
+    $('stage').querySelectorAll('.opt').forEach(b => b.onclick = () => { state.k = b.dataset.k; step2(); });
+  }
+
+  function step2() {
+    setStep(2);
+    $('stage').innerHTML = `<div class="box"><button type="button" class="back" id="bk">← رجوع</button><h2>انت في أنهي محافظة؟</h2>
+      <select id="city" aria-label="المحافظة"><option value="">كل المحافظات</option>${CW.EGYPT_GOVERNORATES.map(g => `<option>${esc(g)}</option>`).join('')}</select>
+      <div class="row"><button type="button" class="btn pri" id="go">اعرض لي النتيجة</button></div></div>`;
+    $('bk').onclick = step1;
+    $('go').onclick = () => { state.city = $('city').value; result(); };
+  }
+
+  async function result() {
+    setStep(3);
+    const sc = SC.find(x => x.k === state.k);
+    $('stage').innerHTML = `<div class="box"><button type="button" class="back" id="bk">← ابدأ من الأول</button>
+      <div class="res-h"><span class="tag">${esc(cat(sc.k))}</span><span class="muted">${state.city ? '📍 ' + esc(state.city) : 'كل المحافظات'}</span></div>
+      ${sc.urgent ? `<div class="urgent">⚠️ ${esc(sc.urgent)}</div>` : ''}
+      <div class="sec"><h3>📋 جهّز الورق ده قبل ما تكلم المحامي</h3>
+        <ul class="check">${sc.docs.map((d, i) => `<li><label><input type="checkbox"><span>${esc(d)}</span></label></li>`).join('')}</ul>
+        <div class="row"><button type="button" class="btn" id="cp">نسخ القائمة</button></div></div>
+      <div class="sec"><h3>⚖️ محامين مناسبين</h3><div id="lw" class="muted">جاري البحث…</div></div>
+      <div class="sec"><h3>💬 أسئلة مشابهة اتجاوبت</h3><div id="qs" class="muted">جاري التحميل…</div></div>
+      <div class="row"><a class="btn gold" href="/qa?ask=1">اسأل سؤالك مجاناً</a><a class="btn pri" href="/consult.html">استشارة فيديو فورية</a></div></div>`;
+    $('bk').onclick = step1;
+    $('cp').onclick = async () => {
+      const txt = `الورق المطلوب (${cat(sc.k)}):\n` + sc.docs.map(d => '- ' + d).join('\n') + '\n\nمن Legano';
+      try { await navigator.clipboard.writeText(txt); $('cp').textContent = 'اتنسخت ✓'; } catch { $('cp').textContent = 'انسخها بإيدك'; }
+    };
+    // محامين
+    try {
+      const all = await CW.listAllPublicLawyers();
+      const rank = l => {
+        const p = l.publicProfile, inCity = state.city && (p.city === state.city || (p.served || []).includes(state.city));
+        return (inCity ? 0 : 2) + (l.verified ? 0 : 1);
+      };
+      const m = all.filter(l => (l.publicProfile.specialties || []).includes(sc.k))
+        .sort((a, b) => rank(a) - rank(b) || b.rating.score - a.rating.score).slice(0, 4);
+      $('lw').className = '';
+      $('lw').innerHTML = m.length ? m.map(l => { const p = l.publicProfile, near = state.city && (p.city === state.city || (p.served || []).includes(state.city));
+        return `<a class="lw" href="/lawyer/${esc(l.id)}"><span><b>${esc(p.displayName)}${l.verified ? S.badge() : ''}</b><small>${esc(p.city || '')}${near ? ' • بيخدم محافظتك' : ''}${p.experienceYears ? ' • خبرة ' + esc(p.experienceYears) + ' سنة' : ''}</small></span><span class="go">البروفايل ←</span></a>`; }).join('')
+        : `<div class="muted">مفيش محامي متسجّل في التخصص ده لسه. اسأل سؤالك مجاناً وهتلاقي ردود من المحامين.</div>`;
+    } catch { $('lw').textContent = 'تعذّر تحميل المحامين دلوقتي.'; }
+    // أسئلة
+    try {
+      const rows = await S.call('/rest/v1/rpc/qa_list', { method: 'POST', json: { p_category: sc.k === 'other' ? null : sc.k, p_unanswered: false, p_limit: 4, p_offset: 0 } });
+      $('qs').className = '';
+      $('qs').innerHTML = rows.length ? rows.map(q => `<a class="qa" href="/qa/${esc(q.id)}">${esc(q.title)}</a>`).join('') + `<a class="qa" href="/qa/c/${esc(sc.k)}" style="color:var(--gold-soft)">كل أسئلة ${esc(cat(sc.k))} ←</a>` : '<div class="muted">لسه مفيش أسئلة في التخصص ده.</div>';
+    } catch { $('qs').textContent = ''; }
+  }
+  step1();
+})();
+</script>
+</body>
+</html>
