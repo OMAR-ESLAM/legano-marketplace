@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>استيراد القضايا من النظام القديم | LEGANO</title>
+<link rel="icon" href="/favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0D;color:#fff;font-family:'Cairo',sans-serif;display:grid;place-items:center;min-height:100vh;padding:20px}
+.c{max-width:520px;width:100%;background:#121217;border:1px solid rgba(212,175,55,.2);border-radius:18px;padding:28px}
+h1{font-size:18px;margin:0 0 6px}p{color:#8A8A8F;font-size:13px;line-height:1.9;margin:6px 0}
+.b{display:block;width:100%;margin-top:14px;background:linear-gradient(90deg,#D4AF37,#F4E5A6);color:#0A0A0D;border:0;padding:12px;border-radius:10px;font:inherit;font-weight:800;cursor:pointer}
+.b[disabled]{opacity:.45;cursor:not-allowed}
+input[type=file]{width:100%;margin-top:12px;color:#ccc}
+label.k{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:#ddd}
+#log{margin-top:14px;font-size:13px;white-space:pre-wrap;color:#9be7c4}
+a{color:#00E5FF}
+</style>
+</head>
+<body>
+<div class="c">
+  <h1>📥 استيراد القضايا من النظام القديم</h1>
+  <p>اختار ملف التصدير (<b>.json</b>) اللي نزل من الموقع القديم. هتتنقل القضايا بكل سجلاتها (مراحل، جلسات، مدفوعات، مستندات...) على حسابك الحالي <b id="who">—</b>.</p>
+  <input type="file" id="f" accept=".json,application/json">
+  <label class="k"><input type="checkbox" id="wipe"> امسح قضايا حسابي الحالية الأول</label>
+  <div id="info" style="margin-top:10px;font-size:13px"></div>
+  <button class="b" id="go" disabled>ابدأ الاستيراد</button>
+  <div id="log"></div>
+  <p><a href="dashboard.html">← لوحة التحكم</a></p>
+</div>
+<script src="/js/social.js"></script>
+<script src="office-boot.js"></script>
+<script type="module">
+import { collection, doc, getDocs, setDoc, deleteDoc, getFirestore } from './fs-shim.js';
+const db = getFirestore();
+let u = null; try { u = JSON.parse(localStorage.getItem('legista_user')); } catch {}
+const $ = id => document.getElementById(id), log = t => { $('log').textContent += t + '\n'; };
+if (!u) { $('info').innerHTML = 'سجّل دخول بحساب المحامي الأول من <a href="/dashboard.html">هنا</a>.'; }
+else $('who').textContent = u.email;
+let data = null;
+$('f').onchange = async e => {
+  data = null; $('go').disabled = true; if (!e.target.files[0]) return;
+  try {
+    const j = JSON.parse(await e.target.files[0].text());
+    if (!j || !Array.isArray(j.cases)) throw new Error('الملف مش ملف قضايا');
+    const subs = j.cases.reduce((n, c) => n + Object.values(c._sub || {}).reduce((m, a) => m + a.length, 0), 0);
+    data = j; $('info').textContent = `الملف فيه ${j.cases.length} قضية و ${subs} سجل تفصيلي.`; $('go').disabled = !u;
+  } catch (err) { $('info').textContent = 'تعذّر قراءة الملف: ' + err.message; }
+};
+$('go').onclick = async () => {
+  $('go').disabled = true; $('log').textContent = '';
+  try {
+    if ($('wipe').checked) {
+      const mine = await getDocs({ __q: 1, path: 'cases', c: [{ t: 'w', field: 'ownerEmail', op: '==', value: u.email }] });
+      for (const d of mine.docs) {
+        for (const s of ['stages', 'hearings', 'payments', 'documents', 'analyses', 'evidence', 'portalRequests', 'messages', 'bailiffPapers']) {
+          const x = await getDocs(collection(db, 'cases', d.id, s)); for (const y of x.docs) await deleteDoc(y.ref);
+        }
+        await deleteDoc(d.ref);
+      }
+      log(`اتمسح ${mine.size} قضية قديمة`);
+    }
+    let n = 0, k = 0;
+    for (const c of data.cases) {
+      const { id, _sub, ...rest } = c;
+      await setDoc(doc(db, 'cases', id), { ...rest, ownerEmail: u.email });
+      n++;
+      for (const [s, arr] of Object.entries(_sub || {})) for (const x of arr) { const { id: i, ...r } = x; await setDoc(doc(db, 'cases', id, s, i), r); k++; }
+      log(`✓ ${n}/${data.cases.length}  ${c.title || ''}`);
+    }
+    log(`\nخلص: ${n} قضية و ${k} سجل.`);
+  } catch (err) { log('حصل خطأ: ' + err.message); }
+  $('go').disabled = false;
+};
+</script>
+</body>
+</html>
