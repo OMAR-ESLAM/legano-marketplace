@@ -155,7 +155,7 @@ export async function initOfficeGate(user, onUnlocked) {
         const cred = await navigator.credentials.create({
           publicKey: {
             challenge: crypto.getRandomValues(new Uint8Array(32)),
-            rp: { name: 'LEGISTA' },
+            rp: { name: 'Legano' },
             user: { id: new TextEncoder().encode(email), name: email, displayName: email },
             pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
             authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
