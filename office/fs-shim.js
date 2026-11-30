@@ -66,7 +66,7 @@ export async function getDocs(q) {
 async function put(ref, data, merge) {
   if (isPublic()) throw new Error('read_only');
   const body = { path: ref.path, coll: ref.coll, id: ref.id, data, updated_at: new Date().toISOString() };
-  await S().call('/rest/v1/office_docs?on_conflict=path', { method: 'POST', json: body, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+  await S().call('/rest/v1/office_docs?on_conflict=lawyer_id,path', { method: 'POST', json: body, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
 }
 const clean = o => JSON.parse(JSON.stringify(o, (k, v) => (v === undefined ? null : v)));
 
