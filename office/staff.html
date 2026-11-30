@@ -69,7 +69,7 @@ a{color:inherit;}
 <body>
 
 <div class="top-nav">
-  <a href="dashboard.html" class="nav-back">← لوحة التحكم</a>
+  <a href="dashboard.html" class="nav-back" id="navDashLink" style="position:relative;">← لوحة التحكم<span id="navAlertBadge" style="display:none;position:absolute;top:-7px;left:-7px;background:#ff6b6b;color:#fff;border-radius:9px;font-size:10px;font-weight:800;padding:1px 6px;"></span></a>
   <span class="nav-section">◈ إدارة الموظفين</span>
   <a href="/" class="nav-logo">Legano</a>
 </div>
@@ -219,6 +219,13 @@ async function boot() {
     document.getElementById('content').style.display = 'block';
     populateRoleSelect();
     await refreshStaffList();
+    try {
+      const summary = await window.CaseWidget.getDashboardSummary(currentUser.email);
+      const n = summary.deadlines.length;
+      const badge = document.getElementById('navAlertBadge');
+      badge.style.display = n ? 'block' : 'none';
+      badge.textContent = n > 9 ? '9+' : String(n);
+    } catch (e) {}
   });
 }
 boot();

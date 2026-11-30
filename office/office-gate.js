@@ -1,7 +1,9 @@
-// office-gate.js — قفل باصورد على أدوات المكتب (welcome.html / dashboard.html / case-file.html / staff.html)
-// يتحقق بعد تسجيل الدخول بجوجل (legista_user). أول مرة يخليك تعمل باصورد لحسابك، وبعد كده
-// يطلبه في كل زيارة. على الموبايل، بعد أول فتح ناجح، بيعرض تفعيل بصمة الجهاز عشان الزيارات الجاية
-// تتفتح بالبصمة بدل الباصورد على نفس التليفون بس (ده قفل جهاز، مش تحقق سيرفر حقيقي بالبصمة).
+// office-gate.js — قفل باصورد اختياري على أدوات المكتب (dashboard.html / case-file.html / staff.html)
+// دلوقتي الدخول لكل المكتب أصلاً وراه تسجيل دخول بالإيميل والباسورد بتاع الحساب نفسه، فالقفل ده
+// بقى طبقة إضافية اختيارية بس (مش إجبارية على أول دخول): لو المحامي ما فعّلهاش (ماعندوش officePasswordHash)
+// بيدخل على طول من غير أي شاشة إضافية. لو حب يفعّلها من صفحة "بياناتي"، بيتطلب منه بعد كده في كل زيارة.
+// على الموبايل، بعد أول فتح ناجح، بيعرض تفعيل بصمة الجهاز عشان الزيارات الجاية تتفتح بالبصمة بدل
+// الباصورد على نفس التليفون بس (ده قفل جهاز، مش تحقق سيرفر حقيقي بالبصمة).
 
 import { initializeApp, getApps } from './fs-shim.js';
 import { getFirestore, doc, getDoc, setDoc } from './fs-shim.js';
@@ -63,12 +65,18 @@ export async function initOfficeGate(user, onUnlocked) {
     return;
   }
 
-  injectStyles();
   const userRef = doc(db, 'users', email);
   const snap = await getDoc(userRef);
   const data = snap.exists() ? snap.data() : {};
   const hasPassword = !!data.officePasswordHash;
 
+  // القفل اختياري: لو المحامي ماعملوش لحد دلوقتي، يدخل على طول من غير أي شاشة وسط.
+  if (!hasPassword) {
+    onUnlocked();
+    return;
+  }
+
+  injectStyles();
   const overlay = document.createElement('div');
   overlay.id = 'officeGateOverlay';
   document.body.appendChild(overlay);
@@ -192,4 +200,50 @@ export async function initOfficeGate(user, onUnlocked) {
   }
 
   render(canUseBiometric ? 'biometric' : (hasPassword ? 'password' : 'setup'));
+}
+
+/** هل المحامي مفعّل عنده القفل الإضافي؟ */
+export async function hasOfficeLock(email) {
+  const snap = await getDoc(doc(db, 'users', email));
+  return !!(snap.exists() && snap.data().officePasswordHash);
+}
+
+/** يلغي القفل الإضافي (المحامي قرر يرجع للدخول العادي بس) */
+export async function removeOfficeLock(email) {
+  await setDoc(doc(db, 'users', email), { officePasswordHash: null }, { merge: true });
+  sessionStorage.removeItem(unlockKey(email));
+  localStorage.removeItem(credKey(email));
+}
+
+/** تفعيل القفل الإضافي اختيارياً من صفحة إعدادات المحامي. بيرجع Promise تتحل لما يخلص (true) أو يقفل من غير ما يكمل (false) */
+export function setupOfficeLock(email) {
+  return new Promise(resolve => {
+    injectStyles();
+    const overlay = document.createElement('div');
+    overlay.id = 'officeGateOverlay';
+    document.body.appendChild(overlay);
+    overlay.innerHTML = `
+      <div class="og-card">
+        <div class="og-icon">🔒</div>
+        <div class="og-title">تفعيل قفل إضافي على أدوات المكتب</div>
+        <p class="og-sub">باصورد تاني غير باصورد حسابك، هيتطلب منك كل ما تدخل قضاياك على الجهاز ده.</p>
+        <div class="og-err" id="ogErr2"></div>
+        <input type="password" id="ogPassSetup" class="og-input" placeholder="اختار باصورد (4 حروف/أرقام فأكتر)">
+        <input type="password" id="ogPassSetup2" class="og-input" placeholder="أكد الباصورد">
+        <button class="og-btn" id="ogSaveLock">حفظ وتفعيل</button>
+        <button class="og-btn secondary" id="ogCancelLock">إلغاء</button>
+      </div>`;
+    const close = ok => { overlay.remove(); resolve(ok); };
+    document.getElementById('ogCancelLock').addEventListener('click', () => close(false));
+    document.getElementById('ogSaveLock').addEventListener('click', async () => {
+      const p1 = document.getElementById('ogPassSetup').value, p2 = document.getElementById('ogPassSetup2').value;
+      const err = document.getElementById('ogErr2');
+      if (!p1 || p1.length < 4) { err.textContent = 'الباصورد لازم يكون 4 حروف/أرقام على الأقل'; return; }
+      if (p1 !== p2) { err.textContent = 'الباصوردين مش متطابقين'; return; }
+      const hash = await sha256(email + ':' + p1);
+      await setDoc(doc(db, 'users', email), { officePasswordHash: hash }, { merge: true });
+      sessionStorage.setItem(unlockKey(email), '1');
+      close(true);
+    });
+  });
 }
