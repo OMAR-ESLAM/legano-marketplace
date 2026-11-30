@@ -71,7 +71,10 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--white);min-
       <div class="f"><label>ساعات العمل</label><input id="fHours"></div>
       <div class="lbl2">الصورة الشخصية</div><label class="m-upload" data-t="📷 اضغط لاختيار صورة"><span>📷 اضغط لاختيار صورة</span><input id="fPhoto" type="file" accept="image/*"></label>
       <label class="pub"><input id="fPub" type="checkbox"> إظهار بروفايلي للزوار (لازم رقم التليفون)</label>
-      <button class="m-submit" id="bSave" style="margin-top:16px">حفظ التعديلات</button></div></div>
+      <button class="m-submit" id="bSave" style="margin-top:16px">حفظ التعديلات</button></div>
+      <div class="card"><h3>كلمة السر</h3><p class="hint">غيّر كلمة سر دخولك وقت ما تحب، من غير إيميل أو رابط.</p>
+        <div class="f"><label>كلمة السر الجديدة (8 حروف على الأقل)</label><input id="fNewPass" type="password" dir="ltr" autocomplete="new-password"></div>
+        <button class="m-submit" id="bChangePass" type="button">حفظ كلمة السر الجديدة</button></div></div>
     <div class="view" id="v_verify"><div class="card"><h3>توثيق القيد بالنقابة</h3><p class="hint">الصور بتتحفظ في مكان خاص، والإدارة بس هي اللي تشوفها.</p>
       <div class="f"><label>رقم القيد بالنقابة</label><input id="vNo" dir="ltr"></div>
       <div class="lbl2">صورة كارنيه النقابة</div><label class="m-upload" data-t="🪪 اضغط لاختيار الصورة"><span>🪪 اضغط لاختيار الصورة</span><input id="vId" type="file" accept="image/*"></label>
@@ -164,6 +167,12 @@ async function verify(){
 }
 function out(){ S = null; store.set(null); $('panel').classList.add('hide'); $('authBox').style.display = 'flex'; }
 $('bLogin').onclick = () => auth(mode); $('bSwitch').onclick = () => { location.href = 'register.html'; }; document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => tab(b.dataset.tab)); document.querySelectorAll('.m-upload input').forEach(i => i.onchange = () => { i.parentNode.querySelector('span').textContent = i.files[0] ? '✔ ' + i.files[0].name : i.parentNode.dataset.t; }); [ 'aEmail','aPass' ].forEach(id => $(id).onkeydown = e => { if (e.key === 'Enter') auth(mode); }); setMode('login'); $('bOut').onclick = out; $('bSave').onclick = save; $('bVer').onclick = verify;
+$('bChangePass').onclick = async () => {
+  const password = $('fNewPass').value;
+  if (password.length < 8) return say('كلمة السر لازم 8 حروف على الأقل', 1);
+  try { await api('/auth/v1/user', { method:'PUT', json:{ password }, headers:{ 'Content-Type':'application/json' } }); $('fNewPass').value = ''; say('اتغيّرت كلمة السر ✔'); }
+  catch(e){ say(e.message, 1); }
+};
 // نسيت كلمة السر: بنبعت رابط على الإيميل، والرابط بيرجّعك هنا بتوكن مؤقت علشان تختار كلمة جديدة
 $('bForgot').onclick = async () => {
   const email = $('aEmail').value.trim();
