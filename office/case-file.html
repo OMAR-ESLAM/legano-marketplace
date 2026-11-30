@@ -148,6 +148,8 @@ a{color:inherit;}
 .fee-stat .lbl{font-size:11px;color:var(--gray);margin-bottom:6px;}
 .fee-stat .val{font-size:17px;font-weight:900;}
 .fee-stat.remaining .val{color:var(--gold);}
+.fee-stat.remaining .val.overpaid{color:#ff6b6b;}
+.fee-stat.remaining .val.settled{color:var(--success);}
 .fee-stat.paid .val{color:var(--success);}
 .fee-agreed-row{display:flex;gap:8px;margin-bottom:22px;max-width:400px;align-items:flex-end;}
 .fee-agreed-row .cw-field{flex:1;margin-bottom:0;}
@@ -175,6 +177,8 @@ table.bailiff-table tbody tr:hover{background:rgba(212,175,55,0.045);}
 .bp-type-pill{display:inline-block;font-size:10.5px;font-weight:800;padding:3px 10px;border-radius:20px;background:rgba(0,229,255,0.1);color:var(--cyber);white-space:nowrap;}
 .bp-num{font-weight:800;color:var(--gold);white-space:nowrap;}
 .bp-date{white-space:nowrap;color:var(--gray);font-size:12px;}
+.bp-date.bp-overdue{color:#ff6b6b;font-weight:800;}
+.bp-date.bp-soon{color:#ffa726;font-weight:800;}
 .bp-notes{color:var(--gray);font-size:12px;max-width:220px;}
 .bp-empty-cell{color:var(--gray);opacity:.5;}
 .bailiff-table .del-bp-btn{white-space:nowrap;}
@@ -603,6 +607,14 @@ table.bailiff-table tbody tr:hover{background:rgba(212,175,55,0.045);}
 
 </div>
 
+<!-- EVIDENCE LIGHTBOX (عرض الصورة بحجمها الكامل) -->
+<div class="cw-modal-overlay" id="evidenceLightbox" style="padding:16px;">
+  <div style="max-width:90vw;max-height:88vh;display:flex;flex-direction:column;align-items:center;gap:10px;">
+    <img id="lightboxImg" style="max-width:90vw;max-height:80vh;border-radius:10px;object-fit:contain;">
+    <button class="cw-modal-btn cancel" id="btnCloseLightbox" style="width:auto;padding:10px 26px;">إغلاق ✕</button>
+  </div>
+</div>
+
 <!-- BRANCH DECISION MODAL (يظهر لما تخلّص مرحلة "قرار النيابة" في قضية جنائية) -->
 <div class="cw-modal-overlay" id="branchModalOverlay">
   <div class="cw-modal">
@@ -851,6 +863,10 @@ async function openDetail(caseId) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-stages'));
 
   history.replaceState(null, '', `case-file.html?case=${caseId}`);
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById('hDate').value = today;
+  document.getElementById('bpDeliveryDate').value = today;
+  document.getElementById('pDate').value = today;
   await loadStages(caseId, c.caseType);
   await loadDocuments(caseId);
   await loadAnalyses(caseId);
@@ -1313,6 +1329,23 @@ function renderGapAnalysisBox(box, g) {
     </div>`;
 }
 
+function openEvidenceLightbox(item) {
+  if (item.mimeType === 'application/pdf') {
+    const win = window.open('');
+    win.document.write(`<embed src="data:${item.mimeType};base64,${item.data}" style="width:100%;height:100vh;">`);
+    return;
+  }
+  const overlay = document.getElementById('evidenceLightbox');
+  document.getElementById('lightboxImg').src = `data:${item.mimeType};base64,${item.data}`;
+  overlay.classList.add('show');
+}
+(function initLightboxClose() {
+  const overlay = document.getElementById('evidenceLightbox');
+  const close = () => overlay.classList.remove('show');
+  document.getElementById('btnCloseLightbox').addEventListener('click', close);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+})();
+
 async function loadEvidence(caseId) {
   const items = await window.CaseWidget.listSub(caseId, 'evidence');
   const grid = document.getElementById('evidenceGrid');
@@ -1323,8 +1356,8 @@ async function loadEvidence(caseId) {
         <span class="evidence-kind-badge">${window.CaseWidget.escapeHTML(it.kind)}</span>
       </div>
       ${it.mimeType === 'application/pdf'
-        ? `<div class="evidence-thumb is-pdf">📄</div>`
-        : `<img class="evidence-thumb" src="data:${it.mimeType};base64,${it.data}">`}
+        ? `<div class="evidence-thumb is-pdf" style="cursor:pointer;" title="فتح الملف">📄</div>`
+        : `<img class="evidence-thumb" style="cursor:zoom-in;" src="data:${it.mimeType};base64,${it.data}" title="اضغط للتكبير">`}
       <div class="evidence-name">${window.CaseWidget.escapeHTML(it.name || '')}</div>
       <div class="evidence-actions">
         ${it.kind === 'محضر' && it.mimeType !== 'application/pdf' && !it.gapAnalysis ? `<button class="link-btn analyze-btn">🔍 تحليل الثغرات بالذكاء الاصطناعي</button>` : ''}
@@ -1339,6 +1372,7 @@ async function loadEvidence(caseId) {
     const box = card.querySelector('.gap-box');
     if (item.gapAnalysis) renderGapAnalysisBox(box, item.gapAnalysis);
     card.querySelector('.analyze-btn')?.addEventListener('click', (e) => analyzeEvidenceGaps(caseId, item, e.target, box));
+    card.querySelector('.evidence-thumb').addEventListener('click', () => openEvidenceLightbox(item));
     card.querySelector('.del-evidence-btn').addEventListener('click', async () => {
       if (!confirm('حذف المرفق ده؟')) return;
       await window.CaseWidget.deleteSubDoc(caseId, 'evidence', id);
@@ -1550,6 +1584,13 @@ async function loadBailiffPapers(caseId) {
   wrap.style.display = items.length ? 'block' : 'none';
   const cell = (v) => v ? window.CaseWidget.escapeHTML(v) : '<span class="bp-empty-cell">—</span>';
   const dateCell = (v) => v ? new Date(v).toLocaleDateString('ar-EG') : '<span class="bp-empty-cell">—</span>';
+  const urgency = (v) => {
+    if (!v) return '';
+    const days = Math.ceil((new Date(v) - new Date(new Date().toDateString())) / 86400000);
+    if (days < 0) return ' bp-overdue';
+    if (days <= window.CaseWidget.DEADLINE_SOON_DAYS) return ' bp-soon';
+    return '';
+  };
   body.innerHTML = items.map(p => `
     <tr data-id="${p.id}">
       <td><span class="bp-type-pill">${cell(p.paperType)}</span></td>
@@ -1557,7 +1598,7 @@ async function loadBailiffPapers(caseId) {
       <td>${cell(p.bailiffName)}</td>
       <td class="bp-date">${dateCell(p.deliveryDate)}</td>
       <td>${cell(p.receivedBy)}</td>
-      <td class="bp-date">${dateCell(p.nextHearingDate)}</td>
+      <td class="bp-date${urgency(p.nextHearingDate)}">${dateCell(p.nextHearingDate)}</td>
       <td class="bp-notes">${cell(p.notes)}</td>
       <td><button class="link-btn danger del-bp-btn">حذف</button></td>
     </tr>`).join('');
@@ -1612,7 +1653,11 @@ async function loadFees(caseId, c) {
   const agreed = Number(c.feeAgreed) || 0;
   document.getElementById('feeAgreedVal').textContent = fmtMoney(agreed);
   document.getElementById('feePaidVal').textContent = fmtMoney(total);
-  document.getElementById('feeRemainingVal').textContent = fmtMoney(agreed - total);
+  const remaining = agreed - total;
+  const remainingEl = document.getElementById('feeRemainingVal');
+  remainingEl.textContent = remaining < 0 ? `+${fmtMoney(-remaining)} زيادة` : fmtMoney(remaining);
+  remainingEl.classList.toggle('overpaid', remaining < 0);
+  remainingEl.classList.toggle('settled', agreed > 0 && remaining === 0);
   payments.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
   const list = document.getElementById('paymentsList');
   document.getElementById('paymentsEmpty').style.display = payments.length ? 'none' : 'block';
