@@ -27,6 +27,11 @@ a{color:#00E5FF}
   <div id="info" style="margin-top:10px;font-size:13px"></div>
   <button class="b" id="go" disabled>ابدأ الاستيراد</button>
   <div id="log"></div>
+  <hr style="border:0;border-top:1px solid #2a2a33;margin:18px 0">
+  <h1 style="font-size:15px">🛠 للأدمن: تجهيز الاستيراد لمحامي تاني</h1>
+  <p>اختار الملف فوق، واكتب إيميل المحامي (حساب جوجل بتاعه). أول ما يسجّل دخول ويفتح مكتبه، قضاياه تنزل عنده لوحدها.</p>
+  <input type="email" id="em" placeholder="email@gmail.com" dir="ltr" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid #333;background:#1A1A22;color:#fff">
+  <button class="b" id="stage" disabled>جهّز الاستيراد لهذا الإيميل</button>
   <p><a href="dashboard.html">← لوحة التحكم</a></p>
 </div>
 <script src="/js/social.js"></script>
@@ -45,8 +50,16 @@ $('f').onchange = async e => {
     const j = JSON.parse(await e.target.files[0].text());
     if (!j || !Array.isArray(j.cases)) throw new Error('الملف مش ملف قضايا');
     const subs = j.cases.reduce((n, c) => n + Object.values(c._sub || {}).reduce((m, a) => m + a.length, 0), 0);
-    data = j; $('info').textContent = `الملف فيه ${j.cases.length} قضية و ${subs} سجل تفصيلي.`; $('go').disabled = !u;
+    data = j; $('info').textContent = `الملف فيه ${j.cases.length} قضية و ${subs} سجل تفصيلي.`; $('go').disabled = !u; $('stage').disabled = !u;
   } catch (err) { $('info').textContent = 'تعذّر قراءة الملف: ' + err.message; }
+};
+$('stage').onclick = async () => {
+  $('stage').disabled = true; $('log').textContent = '';
+  try {
+    const r = await window.Social.call('/rest/v1/rpc/office_stage_import', { method: 'POST', json: { p_email: $('em').value.trim(), p_data: data } });
+    log('✓ اتجهّز استيراد ' + r.cases + ' قضية للإيميل ' + $('em').value.trim() + '\nلما يسجّل دخول بالحساب ده ويفتح مكتبه هتنزل عنده تلقائي.');
+  } catch (err) { log(/forbidden/.test(err.message) ? 'مسموح للأدمن بس (سجّل بحساب الأدمن، ولو عليه تحقق بخطوتين كمّله).' : 'حصل خطأ: ' + err.message); }
+  $('stage').disabled = false;
 };
 $('go').onclick = async () => {
   $('go').disabled = true; $('log').textContent = '';

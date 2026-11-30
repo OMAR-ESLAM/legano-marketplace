@@ -13,3 +13,15 @@ window.LegistaNotifications = window.LegistaNotifications || {
   enableNotifications: function () { return Promise.resolve(false); },
   listenForegroundMessages: function () {}
 };
+
+// One-time automatic claim of data staged for this lawyer's confirmed email (legacy system migration).
+(function () {
+  if (window.__OFFICE_PUBLIC) return;
+  var s = null; try { s = JSON.parse(localStorage.getItem('lg_s')); } catch (e) {}
+  if (!s || !s.access_token || !window.Social) return;
+  var k = 'office_claim_' + s.user.id;
+  try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) {}
+  window.Social.call('/rest/v1/rpc/office_claim_import', { method: 'POST', json: {} }).then(function (r) {
+    if (r && r.cases > 0) { alert('تم نقل ' + r.cases + ' قضية من نظامك القديم لحسابك ✓'); location.reload(); }
+  }).catch(function () {});
+})();
