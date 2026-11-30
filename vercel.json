@@ -1,6 +1,21 @@
 {
   "redirects": [
     {
+      "source": "/office.html",
+      "destination": "/office/dashboard.html",
+      "permanent": false
+    },
+    {
+      "source": "/calendar.html",
+      "destination": "/office/case-file.html",
+      "permanent": false
+    },
+    {
+      "source": "/cases.html",
+      "destination": "/office/case-file.html",
+      "permanent": false
+    },
+    {
       "source": "/lawyer.html",
       "has": [
         {

@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<title>ملفات القضايا | LEGANO</title>
+<meta name="description" content="ملف قضية موحّد يجمع بيانات القضية، المستندات المولّدة، وتحليل الذكاء الاصطناعي في مكان واحد.">
+<meta name="robots" content="index, follow">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0A0D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0A0A0D; --bg2: #121217; --gold: #D4AF37; --gold-soft: #F4E5A6;
+  --cyber: #00E5FF; --white: #FFFFFF; --gray: #8A8A8F;
+  --success: #00FFB2; --surface: #1A1A22; --border: rgba(212,175,55,0.15);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html,body{min-height:100%;}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--white);}
+a{color:inherit;}
+
+.top-nav{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:200;}
+.nav-back{font-size:11px;color:var(--cyber);text-decoration:none;letter-spacing:1px;border:1px solid rgba(0,229,255,0.2);padding:6px 14px;border-radius:8px;}
+.nav-back:hover{background:rgba(0,229,255,0.07);}
+.nav-section{font-size:11px;letter-spacing:3px;color:var(--gray);font-weight:600;}
+.nav-logo{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;letter-spacing:5px;background:linear-gradient(90deg,var(--gold),var(--gold-soft));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-decoration:none;}
+
+.wrap{max-width:1100px;margin:0 auto;padding:32px 20px 80px;}
+
+/* ═══ LIST VIEW ═══ */
+.list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px;}
+.list-title{font-size:20px;font-weight:900;}
+.list-title span{color:var(--gold);}
+.header-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.btn-new-case{background:linear-gradient(90deg,var(--gold),var(--gold-soft));color:#0A0A0D;border:none;padding:11px 20px;border-radius:10px;font-family:'Cairo',sans-serif;font-weight:800;font-size:13px;cursor:pointer;}
+.btn-dashboard-link{font-size:12px;color:var(--cyber);text-decoration:none;border:1px solid rgba(0,229,255,0.25);padding:9px 16px;border-radius:10px;white-space:nowrap;}
+.btn-dashboard-link:hover{background:rgba(0,229,255,0.07);}
+.search-box{position:relative;margin-bottom:16px;max-width:360px;}
+.search-box input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13px;direction:rtl;outline:none;}
+.search-box input:focus{border-color:var(--cyber);}
+.filters{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;}
+.filter-chip{font-size:12px;padding:6px 14px;border-radius:20px;border:1px solid var(--border);color:var(--gray);cursor:pointer;background:transparent;font-family:'Cairo',sans-serif;}
+.filter-chip.active{border-color:var(--cyber);color:var(--cyber);background:rgba(0,229,255,0.06);}
+
+/* ═══ tags ═══ */
+.tag-chip{display:inline-block;font-size:10px;padding:2px 9px;border-radius:9px;background:rgba(0,229,255,0.08);color:var(--cyber);border:1px solid rgba(0,229,255,0.2);margin-inline-end:4px;margin-top:4px;}
+.tags-row{display:flex;flex-wrap:wrap;gap:0;margin-top:6px;}
+.cw-field-hint2{font-size:10.5px;color:var(--gray);margin-top:4px;}
+
+/* ═══ deadline badges ═══ */
+.deadline-badge{font-size:10px;padding:3px 9px;border-radius:9px;font-weight:800;white-space:nowrap;}
+.deadline-badge.ok{background:rgba(0,229,255,0.08);color:var(--cyber);}
+.deadline-badge.soon{background:rgba(255,167,38,0.14);color:#ffa726;}
+.deadline-badge.overdue{background:rgba(255,107,107,0.16);color:#ff6b6b;}
+.folder-deadline{font-size:10.5px;margin-top:8px;font-weight:700;}
+.folder-deadline.soon{color:#ffa726;}
+.folder-deadline.overdue{color:#ff6b6b;}
+.stage-deadline-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;font-size:11.5px;color:var(--gray);}
+.stage-deadline-row input{width:64px;background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:5px 8px;color:var(--white);font-family:'Cairo',sans-serif;font-size:12px;text-align:center;}
+
+.case-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:28px 22px;padding-top:10px;}
+
+/* ═══ الملف/الفولدر المتحرك ═══ */
+.case-folder{
+  position:relative; cursor:pointer; padding:30px 16px 16px;
+  background:linear-gradient(160deg,#1d1c1a,#171614);
+  border:1px solid rgba(212,175,55,0.18);
+  border-radius:3px 14px 14px 14px;
+  box-shadow:0 1px 0 rgba(0,0,0,.5), 0 14px 26px -14px rgba(0,0,0,.75);
+  transform-origin:bottom center;
+  animation:folderIn .55s cubic-bezier(.2,.8,.2,1) both;
+  transition:transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s;
+}
+.case-grid .case-folder:nth-child(1){animation-delay:.02s}
+.case-grid .case-folder:nth-child(2){animation-delay:.08s}
+.case-grid .case-folder:nth-child(3){animation-delay:.14s}
+.case-grid .case-folder:nth-child(4){animation-delay:.20s}
+.case-grid .case-folder:nth-child(5){animation-delay:.26s}
+.case-grid .case-folder:nth-child(6){animation-delay:.32s}
+.case-grid .case-folder:nth-child(n+7){animation-delay:.36s}
+@keyframes folderIn{from{opacity:0;transform:translateY(26px) rotate(-4deg) scale(.94);}to{opacity:1;transform:translateY(0) rotate(0) scale(1);}}
+
+.case-folder::before{ /* لسان الفولدر */
+  content:'';position:absolute;top:-13px;right:20px;width:64px;height:16px;
+  background:linear-gradient(160deg,#252420,#1d1c1a);
+  border-radius:7px 7px 0 0;
+  clip-path:polygon(12% 100%,0 0,100% 0,88% 100%);
+  border:1px solid rgba(212,175,55,0.18);border-bottom:none;
+}
+.case-folder::after{ /* ورق مكدّس وراه */
+  content:'';position:absolute;inset:5px -5px -5px 5px;z-index:-1;
+  background:#141312;border-radius:3px 14px 14px 14px;opacity:.65;
+}
+.case-folder:hover{transform:translateY(-9px) rotate(-1.4deg);box-shadow:0 26px 40px -16px rgba(212,175,55,0.22),0 2px 0 rgba(0,0,0,.5);border-color:rgba(212,175,55,0.4);}
+.case-folder:active,.case-folder.opening{transform:translateY(-2px) scale(.97) rotate(0deg);}
+.case-folder.opening{transition:transform .22s ease;}
+
+.folder-ribbon{position:absolute;top:14px;left:14px;font-size:9px;font-weight:800;padding:3px 9px;border-radius:20px;letter-spacing:.5px;}
+.folder-ribbon.status-نشطة{background:rgba(0,255,178,0.14);color:var(--success);}
+.folder-ribbon.status-معلّقة{background:rgba(212,175,55,0.16);color:var(--gold);}
+.folder-ribbon.status-مغلقة{background:rgba(138,138,143,0.18);color:var(--gray);}
+.case-folder-title{font-size:14.5px;font-weight:800;line-height:1.45;margin-top:20px;min-height:42px;}
+.case-folder-meta{font-size:11.5px;color:var(--gray);margin-top:10px;border-top:1px dashed rgba(212,175,55,0.15);padding-top:9px;}
+.case-folder-meta div{margin-bottom:3px;display:flex;gap:5px;align-items:center;}
+.case-folder-progress{margin-top:10px;height:4px;border-radius:3px;background:rgba(255,255,255,0.06);overflow:hidden;}
+.case-folder-progress-bar{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-soft));border-radius:3px;transition:width .4s;}
+.case-folder-next{font-size:10.5px;color:var(--cyber);margin-top:7px;}
+
+@media (prefers-reduced-motion: reduce){
+  .case-folder{animation:none;}
+  .case-folder,.case-folder:hover{transition:none;transform:none;}
+}
+
+.empty-state{text-align:center;padding:80px 20px;color:var(--gray);}
+.empty-state .icon{font-size:44px;margin-bottom:12px;}
+.empty-state .t{font-size:15px;font-weight:800;color:var(--white);margin-bottom:6px;}
+
+/* ═══ DETAIL VIEW ═══ */
+#detailView{display:none;}
+.detail-back{display:inline-block;margin-bottom:18px;font-size:12px;color:var(--cyber);cursor:pointer;}
+.detail-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;flex-wrap:wrap;gap:12px;}
+.detail-title{font-size:22px;font-weight:900;}
+.detail-actions{display:flex;gap:8px;}
+.btn-sm{font-size:12px;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--white);cursor:pointer;font-family:'Cairo',sans-serif;}
+.btn-sm.danger{color:#ff6b6b;border-color:rgba(255,107,107,0.3);}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:22px;flex-wrap:wrap;}
+
+/* ═══ hearings tab ═══ */
+.hearing-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:640px;margin-bottom:20px;}
+.hearing-form .cw-field.full{grid-column:1/-1;}
+.hearing-form textarea{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 13px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13px;direction:rtl;resize:vertical;min-height:60px;}
+@media (max-width:640px){.hearing-form{grid-template-columns:1fr;}}
+.hearing-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;}
+.hearing-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;}
+.hearing-date{font-size:13.5px;font-weight:800;color:var(--gold);}
+.hearing-notes{font-size:12.5px;line-height:1.8;color:var(--white);margin-bottom:4px;}
+.hearing-decision{font-size:12px;color:var(--cyber);}
+.hearing-next{font-size:11.5px;color:var(--gray);margin-top:4px;}
+
+/* ═══ fees tab ═══ */
+.fee-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:640px;margin-bottom:22px;}
+@media (max-width:560px){.fee-summary{grid-template-columns:1fr;}}
+.fee-stat{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;}
+.fee-stat .lbl{font-size:11px;color:var(--gray);margin-bottom:6px;}
+.fee-stat .val{font-size:17px;font-weight:900;}
+.fee-stat.remaining .val{color:var(--gold);}
+.fee-stat.paid .val{color:var(--success);}
+.fee-agreed-row{display:flex;gap:8px;margin-bottom:22px;max-width:400px;align-items:flex-end;}
+.fee-agreed-row .cw-field{flex:1;margin-bottom:0;}
+.payment-form{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;max-width:640px;}
+.payment-form input{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 13px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13px;direction:rtl;}
+.payment-form input#pAmount{width:130px;}
+.payment-form input#pNote{flex:1;min-width:160px;}
+.payment-card{display:flex;justify-content:space-between;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:13px;}
+.payment-amount{font-weight:800;color:var(--success);}
+.payment-meta{font-size:11.5px;color:var(--gray);}
+
+/* ═══ bailiff papers tab (أوراق المحضرين) ═══ */
+.bailiff-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px;}
+.bailiff-form .cw-field.full{grid-column:1/-1;}
+@media (max-width:760px){.bailiff-form{grid-template-columns:1fr 1fr;}}
+@media (max-width:480px){.bailiff-form{grid-template-columns:1fr;}}
+.bailiff-table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:16px;box-shadow:0 10px 28px -18px rgba(0,0,0,.6);}
+.bailiff-table-scroll{overflow-x:auto;}
+table.bailiff-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:760px;}
+table.bailiff-table thead th{background:linear-gradient(160deg,rgba(212,175,55,0.14),rgba(212,175,55,0.05));color:var(--gold-soft);font-weight:800;font-size:11.5px;letter-spacing:.3px;text-align:right;padding:12px 14px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;}
+table.bailiff-table tbody td{padding:11px 14px;border-bottom:1px solid rgba(212,175,55,0.08);color:var(--white);vertical-align:top;line-height:1.6;}
+table.bailiff-table tbody tr:last-child td{border-bottom:none;}
+table.bailiff-table tbody tr{transition:background .2s;}
+table.bailiff-table tbody tr:hover{background:rgba(212,175,55,0.045);}
+.bp-type-pill{display:inline-block;font-size:10.5px;font-weight:800;padding:3px 10px;border-radius:20px;background:rgba(0,229,255,0.1);color:var(--cyber);white-space:nowrap;}
+.bp-num{font-weight:800;color:var(--gold);white-space:nowrap;}
+.bp-date{white-space:nowrap;color:var(--gray);font-size:12px;}
+.bp-notes{color:var(--gray);font-size:12px;max-width:220px;}
+.bp-empty-cell{color:var(--gray);opacity:.5;}
+.bailiff-table .del-bp-btn{white-space:nowrap;}
+
+/* ═══ notes tab ═══ */
+.notes-box textarea{width:100%;min-height:260px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13.5px;line-height:1.9;direction:rtl;resize:vertical;outline:none;}
+.notes-box textarea:focus{border-color:var(--cyber);}
+.notes-saved-hint{font-size:11px;color:var(--gray);margin-top:8px;}
+.tab{position:relative;padding:10px 18px;font-size:13px;font-weight:700;color:var(--gray);cursor:pointer;border-bottom:2px solid transparent;display:inline-flex;align-items:center;}
+.tab.active{color:var(--gold);border-color:var(--gold);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* ═══ tab notification badge (زي شارة عدد الرسايل الجديدة) ═══ */
+.tab-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:17px;height:17px;padding:0 5px;margin-inline-start:7px;
+  background:linear-gradient(135deg,#ff6b6b,#ff8a8a);color:#fff;
+  font-size:10.5px;font-weight:800;border-radius:20px;
+  box-shadow:0 0 0 2px var(--bg);
+  animation:badgePop .28s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes badgePop{from{transform:scale(0);opacity:0;}to{transform:scale(1);opacity:1;}}
+@media (prefers-reduced-motion: reduce){.tab-badge{animation:none;}}
+
+.tab-panel.paper{background:repeating-linear-gradient(var(--bg) 0px,var(--bg) 26px,rgba(212,175,55,0.045) 27px);border-radius:10px;padding:18px 18px 6px;position:relative;}
+.tab-panel.paper::before{content:'';position:absolute;top:0;bottom:0;right:46px;width:1px;background:rgba(255,90,90,0.18);}
+
+.next-step-box{background:linear-gradient(120deg,rgba(212,175,55,0.1),rgba(212,175,55,0.03));border:1px solid rgba(212,175,55,0.3);border-radius:12px;padding:16px 18px;margin-bottom:20px;}
+.next-step-box .lbl{font-size:10px;color:var(--gold);letter-spacing:1px;font-weight:800;margin-bottom:4px;}
+.next-step-box .val{font-size:15px;font-weight:800;}
+.next-step-box .sub{font-size:12px;color:var(--gray);margin-top:5px;line-height:1.7;}
+.btn-load-template{margin-top:10px;background:transparent;border:1px solid var(--gold);color:var(--gold);padding:8px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif;}
+
+.stage-add-row{display:flex;gap:8px;margin-bottom:18px;}
+.stage-add-row input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 13px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13px;}
+.stage-add-row button{background:var(--cyber);color:#03181a;border:none;padding:0 18px;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer;font-family:'Cairo',sans-serif;white-space:nowrap;}
+
+.stage-line{position:relative;padding-inline-start:26px;}
+.stage-item{position:relative;padding-bottom:22px;padding-inline-start:6px;}
+.stage-item::before{content:'';position:absolute;top:20px;bottom:-2px;right:-20px;width:1px;background:var(--border);}
+.stage-item:last-child::before{display:none;}
+.stage-dot{position:absolute;top:2px;right:-25px;width:11px;height:11px;border-radius:50%;background:var(--bg2);border:2px solid var(--gray);}
+.stage-item[data-status="مكتملة"] .stage-dot{background:var(--success);border-color:var(--success);}
+.stage-item[data-status="جارية"] .stage-dot{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,0.2);}
+.stage-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+.stage-item[data-status="مكتملة"] .stage-card{opacity:.55;}
+.stage-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.stage-title{font-size:13.5px;font-weight:800;}
+.stage-status-badge{font-size:10px;padding:2px 9px;border-radius:9px;white-space:nowrap;}
+.stage-status-badge.لسه{background:rgba(138,138,143,0.15);color:var(--gray);}
+.stage-status-badge.جارية{background:rgba(212,175,55,0.14);color:var(--gold);}
+.stage-status-badge.مكتملة{background:rgba(0,255,178,0.12);color:var(--success);}
+.stage-actions{display:flex;gap:10px;margin-top:9px;flex-wrap:wrap;align-items:center;}
+.stage-actions .link-btn{font-size:11.5px;}
+.stage-auto-toggle{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--gray);cursor:pointer;}
+.stage-run-auto{background:linear-gradient(90deg,var(--cyber),#00b8cc);color:#03181a;border:none;padding:5px 12px;border-radius:7px;font-size:11px;font-weight:800;cursor:pointer;font-family:'Cairo',sans-serif;}
+
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:640px;}
+@media (max-width:640px){.info-grid{grid-template-columns:1fr;}}
+.cw-field label{display:block;font-size:11px;color:var(--gray);margin-bottom:5px;}
+.cw-field input,.cw-field select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 13px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13px;direction:rtl;outline:none;}
+.cw-field input:focus,.cw-field select:focus{border-color:var(--cyber);}
+.cw-field{margin-bottom:6px;}
+.btn-save-info{margin-top:16px;background:linear-gradient(90deg,var(--gold),var(--gold-soft));color:#0A0A0D;border:none;padding:10px 22px;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer;font-family:'Cairo',sans-serif;}
+
+.doc-card,.analysis-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;}
+.doc-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;}
+.tool-badge{font-size:10px;padding:3px 10px;border-radius:10px;background:rgba(0,229,255,0.1);color:var(--cyber);}
+.doc-time{font-size:11px;color:var(--gray);}
+.doc-content{font-size:13px;line-height:1.9;color:var(--white);white-space:pre-wrap;max-height:180px;overflow:hidden;position:relative;}
+.doc-content.expanded{max-height:none;}
+.doc-fade{position:absolute;bottom:0;left:0;right:0;height:40px;background:linear-gradient(transparent,var(--bg2));}
+.doc-actions{display:flex;gap:8px;margin-top:10px;}
+.link-btn{font-size:12px;color:var(--cyber);cursor:pointer;background:none;border:none;font-family:'Cairo',sans-serif;}
+.link-btn.danger{color:#ff6b6b;}
+
+.defense-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;}
+.defense-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;}
+.defense-name{font-size:13px;font-weight:700;}
+.priority-badge{font-size:10px;padding:3px 9px;border-radius:8px;}
+.priority-badge.قوي{background:rgba(0,255,178,0.12);color:var(--success);}
+.priority-badge.متوسط{background:rgba(212,175,55,0.12);color:var(--gold);}
+.priority-badge.ضعيف{background:rgba(138,138,143,0.15);color:var(--gray);}
+.defense-why{font-size:12px;color:var(--gray);line-height:1.7;margin-bottom:6px;}
+.defense-select{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--white);cursor:pointer;}
+
+.login-gate{text-align:center;padding:100px 20px;}
+.login-gate .icon{font-size:48px;margin-bottom:14px;}
+
+/* ═══ evidence / attachments tab ═══ */
+.evidence-upload-row{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;align-items:center;}
+.evidence-kind-select{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 13px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13px;direction:rtl;}
+.btn-upload-evidence{background:var(--cyber);color:#03181a;border:none;padding:10px 18px;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer;font-family:'Cairo',sans-serif;}
+.btn-upload-evidence:disabled{opacity:.5;cursor:default;}
+.evidence-hint{font-size:11px;color:var(--gray);width:100%;}
+.evidence-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;}
+.evidence-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px;}
+
+/* ═══ client portal tab (lawyer side) ═══ */
+.portal-share-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:26px;flex-wrap:wrap;}
+.portal-share-lbl{font-size:12px;color:var(--gray);max-width:520px;line-height:1.7;}
+.portal-sub-title{font-size:13.5px;font-weight:800;color:var(--gold);margin-bottom:12px;}
+.portal-request-form{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.portal-request-form input{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 13px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13px;direction:rtl;}
+.portal-request-form input#prTitle{flex:1;min-width:200px;}
+.portal-request-form input#prNote{flex:1;min-width:180px;}
+.portal-request-form button{background:var(--cyber);color:#03181a;border:none;padding:0 18px;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer;font-family:'Cairo',sans-serif;white-space:nowrap;}
+.portal-request-card{display:flex;justify-content:space-between;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:8px;gap:10px;flex-wrap:wrap;}
+.portal-request-title{font-size:13px;font-weight:700;}
+.portal-request-note{font-size:11.5px;color:var(--gray);margin-top:3px;}
+.portal-request-right{display:flex;align-items:center;gap:10px;}
+.portal-request-badge{font-size:10px;padding:3px 10px;border-radius:9px;font-weight:800;white-space:nowrap;}
+.portal-request-badge.pending{background:rgba(212,175,55,0.14);color:var(--gold);}
+.portal-request-badge.uploaded{background:rgba(0,255,178,0.12);color:var(--success);}
+.portal-messages{max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:14px;padding:4px 2px;}
+.portal-msg{max-width:70%;padding:9px 14px;border-radius:12px;font-size:13px;line-height:1.7;}
+.portal-msg .portal-msg-time{font-size:10px;opacity:.6;margin-top:3px;}
+.portal-msg.lawyer{align-self:flex-start;background:linear-gradient(120deg,rgba(212,175,55,0.16),rgba(212,175,55,0.06));border:1px solid rgba(212,175,55,0.25);}
+.portal-msg.client{align-self:flex-end;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.2);}
+.portal-reply-row{display:flex;gap:8px;}
+.portal-reply-row input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 13px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13px;direction:rtl;}
+.portal-reply-row button{background:linear-gradient(90deg,var(--gold),var(--gold-soft));color:#0A0A0D;border:none;padding:0 20px;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer;font-family:'Cairo',sans-serif;}
+.evidence-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;}
+.evidence-kind-badge{font-size:10px;padding:3px 10px;border-radius:10px;background:rgba(212,175,55,0.14);color:var(--gold);white-space:nowrap;}
+.evidence-thumb{width:100%;height:140px;object-fit:cover;border-radius:8px;margin-bottom:8px;background:#000;}
+.evidence-thumb.is-pdf{display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--gray);}
+.evidence-name{font-size:11.5px;color:var(--gray);margin-bottom:8px;word-break:break-all;}
+.evidence-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.gap-analysis-box{margin-top:10px;background:rgba(0,229,255,0.05);border:1px solid rgba(0,229,255,0.2);border-radius:9px;padding:10px 12px;font-size:12px;line-height:1.8;}
+.gap-analysis-box .lbl{font-size:10px;color:var(--cyber);font-weight:800;letter-spacing:.5px;margin-bottom:6px;}
+.gap-analysis-box ul{padding-inline-start:18px;margin-top:4px;}
+.gap-analysis-box li{margin-bottom:4px;}
+.gap-analyzing{font-size:11.5px;color:var(--cyber);margin-top:8px;}
+
+/* ═══ branch decision modal ═══ */
+.cw-modal-overlay{display:none;position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;padding:20px;}
+.cw-modal-overlay.show{display:flex;}
+.cw-modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:26px 22px;max-width:420px;width:100%;text-align:center;}
+.cw-modal .t{font-size:16px;font-weight:900;margin-bottom:8px;}
+.cw-modal .sub{font-size:12.5px;color:var(--gray);line-height:1.8;margin-bottom:20px;}
+.cw-modal-actions{display:flex;flex-direction:column;gap:10px;}
+.cw-modal-btn{padding:13px;border-radius:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;cursor:pointer;border:none;}
+.cw-modal-btn.referral{background:linear-gradient(90deg,var(--success),#00d99a);color:#03181a;}
+.cw-modal-btn.dismissal{background:linear-gradient(90deg,#ff8a5c,#ff6b6b);color:#1a0a06;}
+.cw-modal-btn.cancel{background:transparent;border:1px solid var(--border);color:var(--gray);}
+
+/* ═══ new case modal (form) ═══ */
+.cw-modal.form{max-width:480px;text-align:right;}
+.cw-modal.form .t{text-align:center;}
+.new-case-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 6px;text-align:right;}
+.new-case-grid .cw-field.full{grid-column:1 / -1;}
+@media (max-width:480px){.new-case-grid{grid-template-columns:1fr;}}
+.cw-field .req{color:#ff6b6b;}
+.new-case-actions{display:flex;gap:10px;margin-top:16px;}
+.new-case-actions .cw-modal-btn{flex:1;}
+.cw-modal-btn.primary{background:linear-gradient(90deg,var(--gold),var(--gold-soft));color:#0A0A0D;}
+.cw-field-hint{font-size:10.5px;color:var(--gray);margin-top:4px;line-height:1.6;}
+</style>
+</head>
+<body>
+
+<div class="top-nav">
+  <a href="/" class="nav-back">← الرئيسية</a>
+  <span class="nav-section">◈ ملفات القضايا</span>
+  <a href="/dashboard.html" style="font-size:11px;color:var(--gold);text-decoration:none;letter-spacing:1px;border:1px solid rgba(212,175,55,0.3);padding:6px 14px;border-radius:8px;">🔍 ظهورك في السوق</a>
+  <a href="dashboard.html" style="font-size:11px;color:var(--cyber);text-decoration:none;letter-spacing:1px;border:1px solid rgba(0,229,255,0.2);padding:6px 14px;border-radius:8px;">لوحة التحكم ◷</a>
+  <a href="/" class="nav-logo">LEGISTA</a>
+</div>
+
+<div class="wrap">
+
+  <div id="loginGate" class="login-gate" style="display:none;"><script>setTimeout(function(){var g=document.getElementById("loginGate");if(g&&g.style.display!=="none"){location.replace("/dashboard.html")}},1200)</script>
+    <div class="icon">🔒</div>
+    <div class="list-title">سجّل الدخول لعرض ملفات قضاياك</div>
+    <p style="color:var(--gray);font-size:13px;margin-top:8px;">ملفات القضايا خاصة بكل محامٍ مسجّل على حسابه.</p>
+  </div>
+
+  <!-- LIST VIEW -->
+  <div id="listView">
+    <div class="list-header">
+      <div class="list-title">ملفات <span>القضايا</span></div>
+      <div class="header-actions">
+        <a href="dashboard.html" class="btn-dashboard-link">◷ لوحة التحكم</a>
+        <button class="btn-new-case" id="btnNewCase">+ قضية جديدة</button>
+      </div>
+    </div>
+    <div class="search-box"><input id="caseSearchInput" placeholder="ابحث بالعنوان، رقم الدعوى، اسم الموكل أو الخصم، أو تاج..."></div>
+    <div class="filters" id="statusFilters">
+      <button class="filter-chip active" data-status="الكل">الكل</button>
+      <button class="filter-chip" data-status="نشطة">نشطة</button>
+      <button class="filter-chip" data-status="معلّقة">معلّقة</button>
+      <button class="filter-chip" data-status="مغلقة">مغلقة</button>
+    </div>
+    <div id="caseGrid" class="case-grid"></div>
+    <div id="emptyState" class="empty-state" style="display:none;">
+      <div class="icon">📁</div>
+      <div class="t">مفيش قضايا محفوظة لسه</div>
+      <div>ابدأ بإنشاء أول ملف قضية، وبعدين اربطه بالعقود والإنذارات والتحليل اللي بتولّده.</div>
+    </div>
+  </div>
+
+  <!-- DETAIL VIEW -->
+  <div id="detailView">
+    <div class="detail-back" id="btnBackToList">← رجوع لكل القضايا</div>
+    <div class="detail-head">
+      <div class="detail-title" id="detailTitle"></div>
+      <div class="detail-actions">
+        <button class="btn-sm" id="btnShareLink">🔗 رابط للموكل</button>
+        <button class="btn-sm danger" id="btnDeleteCase">حذف القضية</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-tab="stages">مراحل القضية<span class="tab-badge" id="tabBadge-stages" style="display:none;"></span></div>
+      <div class="tab" data-tab="info">بيانات القضية</div>
+      <div class="tab" data-tab="hearings">الجلسات<span class="tab-badge" id="tabBadge-hearings" style="display:none;"></span></div>
+      <div class="tab" data-tab="bailiff">أوراق المحضرين<span class="tab-badge" id="tabBadge-bailiff" style="display:none;"></span></div>
+      <div class="tab" data-tab="fees">الأتعاب<span class="tab-badge" id="tabBadge-fees" style="display:none;"></span></div>
+      <div class="tab" data-tab="documents">المستندات<span class="tab-badge" id="tabBadge-documents" style="display:none;"></span></div>
+      <div class="tab" data-tab="analyses">التحليل والدفوع<span class="tab-badge" id="tabBadge-analyses" style="display:none;"></span></div>
+      <div class="tab" data-tab="evidence">المرفقات والأدلة<span class="tab-badge" id="tabBadge-evidence" style="display:none;"></span></div>
+      <div class="tab" data-tab="portal">بوابة العميل<span class="tab-badge" id="tabBadge-portal" style="display:none;"></span></div>
+      <div class="tab" data-tab="notes">ملاحظات</div>
+    </div>
+
+    <div class="tab-panel paper active" id="panel-stages">
+      <div id="nextStepBox" class="next-step-box" style="display:none;">
+        <div class="lbl">◈ الخطوة الجاية</div>
+        <div class="val" id="nextStepVal">—</div>
+        <div class="sub" id="nextStepSub"></div>
+      </div>
+      <div id="stagesEmpty" class="empty-state" style="display:none;">
+        <div class="icon">🧭</div>
+        <div class="t">مفيش خطة مراحل للقضية دي لسه</div>
+        <div>حمّل خطة المراحل المقترحة حسب نوع القضية، أو ابدأ تضيف مراحلك بنفسك.</div>
+        <button class="btn-load-template" id="btnLoadTemplate">حمّل خطة المراحل المقترحة ✨</button>
+      </div>
+      <div class="stage-add-row">
+        <input id="newStageTitle" placeholder="اكتب اسم مرحلة جديدة وضيفها للخطة...">
+        <button id="btnAddStage">+ إضافة</button>
+      </div>
+      <div id="stagesList" class="stage-line"></div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-info">
+      <div class="info-grid">
+        <div class="cw-field"><label>عنوان القضية</label><input id="fTitle"></div>
+        <div class="cw-field"><label>نوع القضية</label><select id="fType"></select></div>
+        <div class="cw-field"><label>الحالة</label><select id="fStatus"></select></div>
+        <div class="cw-field"><label>رقم الدعوى/القضية</label><input id="fCaseNumber"></div>
+        <div class="cw-field"><label>اسم العميل</label><input id="fClient"></div>
+        <div class="cw-field"><label>اسم الخصم</label><input id="fOpponent"></div>
+        <div class="cw-field" id="fPoliceStationField" style="display:none;"><label>القسم/مركز الشرطة</label><input id="fPoliceStation"></div>
+        <div class="cw-field"><label>المحكمة</label><input id="fCourt"></div>
+        <div class="cw-field" style="grid-column:1/-1;">
+          <label>تاجات (افصل بينهم بفاصلة)</label>
+          <input id="fTags" placeholder="مثال: عاجل، متابعة قريبة">
+        </div>
+      </div>
+      <button class="btn-save-info" id="btnSaveInfo">حفظ البيانات</button>
+    </div>
+
+    <div class="tab-panel paper" id="panel-hearings">
+      <div class="hearing-form">
+        <div class="cw-field"><label>تاريخ الجلسة</label><input type="date" id="hDate"></div>
+        <div class="cw-field"><label>الجلسة القادمة (لو اتحددت)</label><input type="date" id="hNextDate"></div>
+        <div class="cw-field full"><label>اللي حصل في الجلسة</label><textarea id="hNotes" placeholder="ملخص اللي حصل، المرافعات، المستندات المقدمة..."></textarea></div>
+        <div class="cw-field full"><label>القرار/التأجيل</label><input id="hDecision" placeholder="مثال: تأجلت لتقديم مستندات - أو - صدر الحكم بـ..."></div>
+      </div>
+      <button class="btn-save-info" id="btnAddHearing" style="margin-bottom:20px;">+ إضافة جلسة</button>
+      <div id="hearingsList"></div>
+      <div id="hearingsEmpty" class="empty-state" style="display:none;">
+        <div class="icon">📅</div>
+        <div class="t">مفيش جلسات مسجّلة لسه</div>
+        <div>سجّل كل جلسة بتاريخها عشان تقدر تتابع مسار القضية بالتفصيل.</div>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-bailiff">
+      <div class="bailiff-form">
+        <div class="cw-field"><label>نوع الورقة</label>
+          <select id="bpType">
+            <option>إعلان</option>
+            <option>إنذار</option>
+            <option>تكليف بالحضور</option>
+            <option>محضر تسليم</option>
+            <option>صورة تنفيذية</option>
+            <option>أخرى</option>
+          </select>
+        </div>
+        <div class="cw-field"><label>رقم الورقة</label><input id="bpNumber" placeholder="مثال: ١٢٣٤ لسنة ٢٠٢٦"></div>
+        <div class="cw-field"><label>محضر المحكمة</label><input id="bpBailiff" placeholder="اسم المحضر"></div>
+        <div class="cw-field"><label>تاريخ تسليم الورقة</label><input type="date" id="bpDeliveryDate"></div>
+        <div class="cw-field"><label>اسم اللي استلم الورقة ومتى</label><input id="bpReceivedBy" placeholder="اسم المستلم"></div>
+        <div class="cw-field"><label>تاريخ الجلسة القادمة</label><input type="date" id="bpNextHearing"></div>
+        <div class="cw-field full"><label>ملاحظات</label><input id="bpNotes" placeholder="أي تفاصيل إضافية (اختياري)"></div>
+      </div>
+      <button class="btn-save-info" id="btnAddBailiffPaper" style="margin-bottom:20px;">+ إضافة ورقة</button>
+
+      <div class="bailiff-table-wrap" id="bailiffTableWrap" style="display:none;">
+        <div class="bailiff-table-scroll">
+          <table class="bailiff-table">
+            <thead>
+              <tr>
+                <th>نوع الورقة</th>
+                <th>رقم الورقة</th>
+                <th>محضر المحكمة</th>
+                <th>تاريخ التسليم</th>
+                <th>اسم المستلم</th>
+                <th>الجلسة القادمة</th>
+                <th>ملاحظات</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="bailiffTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="bailiffEmpty" class="empty-state" style="display:none;">
+        <div class="icon">📜</div>
+        <div class="t">مفيش أوراق محضرين مسجّلة لسه</div>
+        <div>سجّل كل ورقة (إعلان، إنذار، تكليف بالحضور...) بتفاصيلها عشان تتابع تسليمها بسهولة.</div>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-fees">
+      <div class="fee-summary">
+        <div class="fee-stat"><div class="lbl">الأتعاب المتفق عليها</div><div class="val" id="feeAgreedVal">٠</div></div>
+        <div class="fee-stat paid"><div class="lbl">إجمالي المدفوع</div><div class="val" id="feePaidVal">٠</div></div>
+        <div class="fee-stat remaining"><div class="lbl">المتبقي</div><div class="val" id="feeRemainingVal">٠</div></div>
+      </div>
+      <div class="fee-agreed-row">
+        <div class="cw-field"><label>الأتعاب المتفق عليها (جنيه)</label><input type="number" id="fFeeAgreed" min="0"></div>
+        <button class="btn-save-info" id="btnSaveFeeAgreed">حفظ</button>
+      </div>
+      <div class="payment-form">
+        <input type="number" id="pAmount" placeholder="المبلغ" min="0">
+        <input type="date" id="pDate">
+        <input id="pNote" placeholder="ملاحظة (اختياري)">
+        <button class="btn-save-info" id="btnAddPayment">+ إضافة دفعة</button>
+      </div>
+      <div id="paymentsList"></div>
+      <div id="paymentsEmpty" class="empty-state" style="display:none;">
+        <div class="icon">💰</div>
+        <div class="t">مفيش دفعات مسجّلة لسه</div>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-documents">
+      <div id="docsList"></div>
+      <div id="docsEmpty" class="empty-state" style="display:none;">
+        <div class="icon">📄</div>
+        <div class="t">مفيش مستندات محفوظة في القضية دي لسه</div>
+        <div>لما تولّد عقد أو إنذار أو صيغة جنحة، دوس "حفظ في ملف قضية" وهيظهر هنا.</div>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-analyses">
+      <div id="analysesList"></div>
+      <div id="analysesEmpty" class="empty-state" style="display:none;">
+        <div class="icon">🛡️</div>
+        <div class="t">مفيش تحليل محفوظ في القضية دي لسه</div>
+        <div>حلل القضية من صفحة "تحليل القضايا" واحفظ النتيجة هنا.</div>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-evidence">
+      <div class="evidence-upload-row">
+        <select class="evidence-kind-select" id="evidenceKindSelect">
+          <option value="محضر">محضر</option>
+          <option value="حكم">حكم</option>
+          <option value="عقد">عقد</option>
+          <option value="أخرى">مستند آخر</option>
+        </select>
+        <input type="file" id="evidenceFileInput" accept="image/*,application/pdf" multiple style="display:none">
+        <button class="btn-upload-evidence" id="btnUploadEvidence">+ رفع مستند/صورة</button>
+        <div class="evidence-hint">صور المحاضر والأحكام والعقود — أقصى حجم للملف الواحد بعد الضغط حوالي 700 كيلوبايت</div>
+      </div>
+      <div id="evidenceGrid" class="evidence-grid"></div>
+      <div id="evidenceEmpty" class="empty-state" style="display:none;">
+        <div class="icon">📎</div>
+        <div class="t">مفيش مرفقات في القضية دي لسه</div>
+        <div>ارفع صورة المحضر أو الحكم أو أي مستند تاني، ولو كان محضر تقدر تطلب تحليل ثغراته بالذكاء الاصطناعي.</div>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-portal">
+      <div class="portal-share-row">
+        <div class="portal-share-lbl">رابط بوابة العميل — شاركه مع موكلك عشان يشوف حالة قضيته ويرفع مستندات ويكلّمك</div>
+        <button class="btn-sm" id="btnCopyPortalLink">🔗 نسخ الرابط</button>
+      </div>
+
+      <div class="portal-sub-title">📄 مستندات مطلوبة من العميل</div>
+      <div class="portal-request-form">
+        <input id="prTitle" placeholder="اسم المستند المطلوب (مثال: صورة البطاقة، عقد الإيجار...)">
+        <input id="prNote" placeholder="ملاحظة توضيحية (اختياري)">
+        <button id="btnAddPortalRequest">+ طلب مستند</button>
+      </div>
+      <div id="portalRequestsList"></div>
+      <div id="portalRequestsEmpty" class="empty-state" style="display:none;">
+        <div class="icon">📄</div>
+        <div class="t">مفيش مستندات متطلوبة من العميل لسه</div>
+        <div>اطلب أي مستند محتاجه من الموكل، وهيقدر يرفعه من بوابة المتابعة بتاعته مباشرة.</div>
+      </div>
+
+      <div class="portal-sub-title" style="margin-top:30px;">💬 المحادثة مع العميل</div>
+      <div id="portalMessagesList" class="portal-messages"></div>
+      <div id="portalMessagesEmpty" class="empty-state" style="display:none;padding:30px 20px;">
+        <div class="icon">💬</div>
+        <div>مفيش رسايل لسه — لو العميل بعت سؤال هيظهر هنا.</div>
+      </div>
+      <div class="portal-reply-row">
+        <input id="portalReplyInput" placeholder="اكتب رد للعميل...">
+        <button id="btnSendPortalReply">إرسال</button>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-notes">
+      <div class="notes-box">
+        <textarea id="notesTextarea" placeholder="أي ملاحظات سريعة عن القضية... أفكار، تذكيرات، حاجات لازم تتابعها. منفصلة عن المستندات الرسمية."></textarea>
+      </div>
+      <button class="btn-save-info" id="btnSaveNotes" style="margin-top:12px;">حفظ الملاحظات</button>
+      <div class="notes-saved-hint" id="notesSavedHint"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BRANCH DECISION MODAL (يظهر لما تخلّص مرحلة "قرار النيابة" في قضية جنائية) -->
+<div class="cw-modal-overlay" id="branchModalOverlay">
+  <div class="cw-modal">
+    <div class="t">قرار النيابة إيه؟</div>
+    <div class="sub">حسب قرار النيابة، خطة مراحل القضية بعد كده هتختلف — اختار اللي حصل فعلًا عشان نبني الخطوات الجاية صح.</div>
+    <div class="cw-modal-actions">
+      <button class="cw-modal-btn referral" id="btnBranchReferral">تمت الإحالة للمحكمة</button>
+      <button class="cw-modal-btn dismissal" id="btnBranchDismissal">تم حفظ التحقيق</button>
+      <button class="cw-modal-btn cancel" id="btnBranchCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW CASE MODAL (نموذج شامل لإنشاء قضية جديدة) -->
+<div class="cw-modal-overlay" id="newCaseModalOverlay">
+  <div class="cw-modal form">
+    <div class="t">قضية جديدة</div>
+    <div class="sub" style="margin-bottom:0;">املأ بيانات القضية الأساسية عشان نجهّزلك خطة المراحل الصح من أول خطوة.</div>
+    <div class="new-case-grid">
+      <div class="cw-field full">
+        <label>عنوان القضية <span class="req">*</span></label>
+        <input id="ncTitle" placeholder="مثال: قضية نصب واحتيال - محمد أحمد">
+      </div>
+      <div class="cw-field">
+        <label>نوع القضية <span class="req">*</span></label>
+        <select id="ncType"></select>
+      </div>
+      <div class="cw-field">
+        <label>رقم الدعوى/القضية</label>
+        <input id="ncCaseNumber" placeholder="لو متاح لسه">
+      </div>
+      <div class="cw-field">
+        <label>اسم الموكل</label>
+        <input id="ncClient" placeholder="اسم العميل">
+      </div>
+      <div class="cw-field">
+        <label>اسم الخصم</label>
+        <input id="ncOpponent" placeholder="اسم الطرف التاني">
+      </div>
+      <div class="cw-field" id="ncPoliceStationField" style="display:none;">
+        <label>القسم/مركز الشرطة</label>
+        <input id="ncPoliceStation" placeholder="مثال: قسم شرطة مدينة نصر">
+      </div>
+      <div class="cw-field">
+        <label>المحكمة</label>
+        <input id="ncCourt" placeholder="لو محددة">
+      </div>
+    </div>
+    <div class="cw-field-hint">هيتحط خطة مراحل مقترحة تلقائيًا حسب نوع القضية اللي هتختاره، وتقدر تعدّلها بعدين من صفحة القضية.</div>
+    <div class="new-case-actions">
+      <button class="cw-modal-btn cancel" id="btnNewCaseCancel">إلغاء</button>
+      <button class="cw-modal-btn primary" id="btnNewCaseCreate">إنشاء القضية</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/social.js"></script>
+<script src="office-boot.js"></script>
+<script type="module">
+import './case-widget.js';
+import { initOfficeGate } from './office-gate.js';
+
+let allCases = [];
+let activeStatus = 'الكل';
+let currentCaseId = null;
+
+function getUser() {
+  const saved = localStorage.getItem('legista_user');
+  if (!saved) return null;
+  try { return JSON.parse(saved); } catch (e) { return null; }
+}
+
+async function boot() {
+  const user = getUser();
+  if (!user) {
+    document.getElementById('loginGate').style.display = 'block';
+    document.getElementById('listView').style.display = 'none';
+    return;
+  }
+  document.getElementById('listView').style.display = 'none';
+  initOfficeGate(user, async () => {
+    document.getElementById('listView').style.display = '';
+    await refreshCases();
+    const params = new URLSearchParams(location.search);
+    const caseId = params.get('case');
+    if (caseId) openDetail(caseId);
+  });
+}
+
+async function refreshCases() {
+  const user = getUser();
+  allCases = await window.CaseWidget.listCases(user.email);
+  renderList();
+}
+
+let searchQuery = '';
+
+function renderList() {
+  const grid = document.getElementById('caseGrid');
+  let filtered = activeStatus === 'الكل' ? allCases : allCases.filter(c => c.status === activeStatus);
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    filtered = filtered.filter(c => [
+      c.title, c.caseNumber, c.clientName, c.opponentName, ...(c.tags || [])
+    ].filter(Boolean).some(v => String(v).toLowerCase().includes(q)));
+  }
+  document.getElementById('emptyState').style.display = filtered.length ? 'none' : 'block';
+  grid.innerHTML = filtered.map(c => {
+    const prog = c.stageProgress || null;
+    const pct = prog && prog.total ? Math.round((prog.done / prog.total) * 100) : 0;
+    const dl = c.deadlineStatus === 'overdue' ? '⏰ فات الميعاد القانوني!' : (c.deadlineStatus === 'soon' ? '⏰ الميعاد قرب' : '');
+    return `
+    <div class="case-folder" data-id="${c.id}">
+      <div class="folder-ribbon status-${c.status}">${c.status}</div>
+      <div class="case-folder-title">${window.CaseWidget.escapeHTML(c.title)}</div>
+      <div class="case-folder-meta">
+        <div>◈ ${window.CaseWidget.escapeHTML(c.caseType || '—')}</div>
+        ${c.clientName ? `<div>👤 ${window.CaseWidget.escapeHTML(c.clientName)}</div>` : ''}
+        ${c.caseNumber ? `<div>#️⃣ ${window.CaseWidget.escapeHTML(c.caseNumber)}</div>` : ''}
+      </div>
+      ${(c.tags || []).length ? `<div class="tags-row">${c.tags.map(t => `<span class="tag-chip">${window.CaseWidget.escapeHTML(t)}</span>`).join('')}</div>` : ''}
+      ${prog ? `<div class="case-folder-progress"><div class="case-folder-progress-bar" style="width:${pct}%"></div></div>
+      <div class="case-folder-next">${c.currentStageTitle ? '◈ ' + window.CaseWidget.escapeHTML(c.currentStageTitle) : 'كل المراحل خلصت 🎉'}</div>` : ''}
+      ${dl ? `<div class="folder-deadline ${c.deadlineStatus}">${dl}</div>` : ''}
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.case-folder').forEach(card => {
+    card.addEventListener('click', () => {
+      card.classList.add('opening');
+      setTimeout(() => openDetail(card.dataset.id), 180);
+    });
+  });
+}
+
+document.getElementById('statusFilters').addEventListener('click', (e) => {
+  const chip = e.target.closest('.filter-chip');
+  if (!chip) return;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  activeStatus = chip.dataset.status;
+  renderList();
+});
+
+let searchDebounce;
+document.getElementById('caseSearchInput').addEventListener('input', (e) => {
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => { searchQuery = e.target.value.trim(); renderList(); }, 150);
+});
+
+/* ---------- new case modal ---------- */
+function togglePoliceStationField(selectEl, wrapEl) {
+  wrapEl.style.display = selectEl.value === 'جنائي' ? 'block' : 'none';
+}
+
+function openNewCaseModal() {
+  const overlay = document.getElementById('newCaseModalOverlay');
+  const typeSel = document.getElementById('ncType');
+  typeSel.innerHTML = window.CaseWidget.CASE_TYPES.map(t => `<option>${t}</option>`).join('');
+  document.getElementById('ncTitle').value = '';
+  document.getElementById('ncCaseNumber').value = '';
+  document.getElementById('ncClient').value = '';
+  document.getElementById('ncOpponent').value = '';
+  document.getElementById('ncPoliceStation').value = '';
+  document.getElementById('ncCourt').value = '';
+  const psField = document.getElementById('ncPoliceStationField');
+  togglePoliceStationField(typeSel, psField);
+  typeSel.onchange = () => togglePoliceStationField(typeSel, psField);
+  overlay.classList.add('show');
+  document.getElementById('ncTitle').focus();
+}
+function closeNewCaseModal() {
+  document.getElementById('newCaseModalOverlay').classList.remove('show');
+}
+
+document.getElementById('btnNewCase').addEventListener('click', openNewCaseModal);
+document.getElementById('btnNewCaseCancel').addEventListener('click', closeNewCaseModal);
+document.getElementById('newCaseModalOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'newCaseModalOverlay') closeNewCaseModal();
+});
+
+document.getElementById('btnNewCaseCreate').addEventListener('click', async () => {
+  const user = getUser();
+  const title = document.getElementById('ncTitle').value.trim();
+  if (!title) { window.CaseWidget.toast('لازم تكتب عنوان القضية'); document.getElementById('ncTitle').focus(); return; }
+  const caseType = document.getElementById('ncType').value;
+  const btn = document.getElementById('btnNewCaseCreate');
+  btn.disabled = true; btn.textContent = 'جارِ الإنشاء...';
+  try {
+    const created = await window.CaseWidget.createCase({
+      ownerEmail: user.email,
+      title,
+      caseType,
+      clientName: document.getElementById('ncClient').value.trim(),
+      opponentName: document.getElementById('ncOpponent').value.trim(),
+      courtName: document.getElementById('ncCourt').value.trim(),
+      caseNumber: document.getElementById('ncCaseNumber').value.trim(),
+      policeStation: document.getElementById('ncPoliceStation').value.trim(),
+    });
+    await window.CaseWidget.seedStagesFromTemplate(created.id, caseType);
+    closeNewCaseModal();
+    await refreshCases();
+    openDetail(created.id);
+  } catch (err) {
+    console.error('create case error', err);
+    window.CaseWidget.toast('حصل خطأ أثناء إنشاء القضية');
+  } finally {
+    btn.disabled = false; btn.textContent = 'إنشاء القضية';
+  }
+});
+
+async function openDetail(caseId) {
+  currentCaseId = caseId;
+  const c = await window.CaseWidget.getCase(caseId);
+  if (!c) { alert('القضية دي غير موجودة أو محذوفة'); return; }
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('detailView').style.display = 'block';
+  document.getElementById('detailTitle').textContent = c.title;
+
+  const typeSel = document.getElementById('fType');
+  typeSel.innerHTML = window.CaseWidget.CASE_TYPES.map(t => `<option ${t === c.caseType ? 'selected' : ''}>${t}</option>`).join('');
+  const statusSel = document.getElementById('fStatus');
+  statusSel.innerHTML = window.CaseWidget.CASE_STATUSES.map(s => `<option ${s === c.status ? 'selected' : ''}>${s}</option>`).join('');
+  document.getElementById('fTitle').value = c.title || '';
+  document.getElementById('fClient').value = c.clientName || '';
+  document.getElementById('fOpponent').value = c.opponentName || '';
+  document.getElementById('fCourt').value = c.courtName || '';
+  document.getElementById('fCaseNumber').value = c.caseNumber || '';
+  document.getElementById('fPoliceStation').value = c.policeStation || '';
+  document.getElementById('fTags').value = (c.tags || []).join('، ');
+  const fPsField = document.getElementById('fPoliceStationField');
+  fPsField.style.display = typeSel.value === 'جنائي' ? 'block' : 'none';
+  typeSel.onchange = () => { fPsField.style.display = typeSel.value === 'جنائي' ? 'block' : 'none'; };
+
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'stages'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-stages'));
+
+  history.replaceState(null, '', `case-file.html?case=${caseId}`);
+  await loadStages(caseId, c.caseType);
+  await loadDocuments(caseId);
+  await loadAnalyses(caseId);
+  await loadEvidence(caseId);
+  await loadHearings(caseId);
+  await loadBailiffPapers(caseId);
+  await loadFees(caseId, c);
+  await loadPortalTab(caseId);
+  await refreshAllTabBadges(caseId);
+  markTabSeen(caseId, 'stages');
+  loadNotes(c);
+}
+
+document.getElementById('btnBackToList').addEventListener('click', () => {
+  document.getElementById('detailView').style.display = 'none';
+  document.getElementById('listView').style.display = 'block';
+  history.replaceState(null, '', 'case-file.html');
+  refreshCases();
+});
+
+document.getElementById('btnSaveInfo').addEventListener('click', async () => {
+  const btn = document.getElementById('btnSaveInfo');
+  btn.disabled = true; btn.textContent = 'جارِ الحفظ...';
+  await window.CaseWidget.updateCase(currentCaseId, {
+    title: document.getElementById('fTitle').value.trim() || 'قضية بدون عنوان',
+    caseType: document.getElementById('fType').value,
+    status: document.getElementById('fStatus').value,
+    clientName: document.getElementById('fClient').value.trim(),
+    opponentName: document.getElementById('fOpponent').value.trim(),
+    courtName: document.getElementById('fCourt').value.trim(),
+    caseNumber: document.getElementById('fCaseNumber').value.trim(),
+    policeStation: document.getElementById('fPoliceStation').value.trim(),
+    tags: document.getElementById('fTags').value.split(/[،,]/).map(t => t.trim()).filter(Boolean),
+  });
+  document.getElementById('detailTitle').textContent = document.getElementById('fTitle').value.trim();
+  btn.disabled = false; btn.textContent = 'حفظ البيانات';
+  window.CaseWidget.toast('تم حفظ بيانات القضية ✓');
+});
+
+document.getElementById('btnDeleteCase').addEventListener('click', async () => {
+  if (!confirm('هتحذف القضية دي وكل المستندات والتحليلات المحفوظة فيها. متأكد؟')) return;
+  await window.CaseWidget.deleteCaseFully(currentCaseId);
+  document.getElementById('detailView').style.display = 'none';
+  document.getElementById('listView').style.display = 'block';
+  history.replaceState(null, '', 'case-file.html');
+  refreshCases();
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    markTabSeen(currentCaseId, tab.dataset.tab);
+  });
+});
+
+const TOOL_LABELS = { '3oqood': 'صياغة عقود', 'inzarat': 'إنذارات', 'junah': 'صيغ جنح', 'tahlil': 'تحليل قضايا' };
+
+async function loadDocuments(caseId) {
+  const docs = await window.CaseWidget.listSub(caseId, 'documents');
+  const list = document.getElementById('docsList');
+  document.getElementById('docsEmpty').style.display = docs.length ? 'none' : 'block';
+  list.innerHTML = docs.map(d => `
+    <div class="doc-card" data-id="${d.id}">
+      <div class="doc-card-top">
+        <span class="tool-badge">${TOOL_LABELS[d.sourceTool] || d.sourceTool}${d.templateName ? ' · ' + window.CaseWidget.escapeHTML(d.templateName) : ''}</span>
+        <span class="doc-time">${new Date(d.createdAt).toLocaleString('ar-EG')}</span>
+      </div>
+      <div class="doc-content">${window.CaseWidget.escapeHTML(d.content)}<div class="doc-fade"></div></div>
+      <div class="doc-actions">
+        <button class="link-btn expand-btn">عرض كامل</button>
+        <button class="link-btn copy-btn">نسخ</button>
+        <button class="link-btn danger del-btn">حذف</button>
+      </div>
+    </div>`).join('');
+  list.querySelectorAll('.doc-card').forEach(card => {
+    const id = card.dataset.id;
+    card.querySelector('.expand-btn').addEventListener('click', () => {
+      const box = card.querySelector('.doc-content');
+      box.classList.toggle('expanded');
+      card.querySelector('.expand-btn').textContent = box.classList.contains('expanded') ? 'طيّ' : 'عرض كامل';
+    });
+    card.querySelector('.copy-btn').addEventListener('click', () => {
+      navigator.clipboard.writeText(card.querySelector('.doc-content').textContent);
+      window.CaseWidget.toast('تم النسخ ✓');
+    });
+    card.querySelector('.del-btn').addEventListener('click', async () => {
+      if (!confirm('حذف المستند ده؟')) return;
+      await window.CaseWidget.deleteSubDoc(caseId, 'documents', id);
+      loadDocuments(caseId);
+    });
+  });
+}
+
+async function loadAnalyses(caseId) {
+  const analyses = await window.CaseWidget.listSub(caseId, 'analyses');
+  const list = document.getElementById('analysesList');
+  document.getElementById('analysesEmpty').style.display = analyses.length ? 'none' : 'block';
+  list.innerHTML = analyses.map(a => `
+    <div class="analysis-card" data-id="${a.id}">
+      <div class="doc-card-top">
+        <span class="tool-badge">تحليل الذكاء الاصطناعي</span>
+        <span class="doc-time">${new Date(a.createdAt).toLocaleString('ar-EG')}</span>
+      </div>
+      ${a.summary ? `<p style="font-size:13px;line-height:1.8;margin-bottom:10px;">${window.CaseWidget.escapeHTML(a.summary)}</p>` : ''}
+      ${(a.defenses || []).map((d, i) => `
+        <div class="defense-card">
+          <div class="defense-top">
+            <span class="defense-name">${window.CaseWidget.escapeHTML(d.title || '')}</span>
+            <span class="priority-badge ${d.priority || 'متوسط'}">${d.priority || 'متوسط'}</span>
+          </div>
+          <div class="defense-why">${window.CaseWidget.escapeHTML(d.reason || '')}</div>
+          <label class="defense-select"><input type="checkbox" class="defense-check" data-idx="${i}" ${((a.selectedDefenses || []).includes(i)) ? 'checked' : ''}> اعتمد هذا الدفع في القضية</label>
+        </div>`).join('')}
+      <div class="doc-actions">
+        <button class="link-btn danger del-analysis-btn">حذف التحليل</button>
+      </div>
+    </div>`).join('');
+  list.querySelectorAll('.analysis-card').forEach(card => {
+    const id = card.dataset.id;
+    card.querySelectorAll('.defense-check').forEach(chk => {
+      chk.addEventListener('change', async () => {
+        const checks = card.querySelectorAll('.defense-check');
+        const selected = Array.from(checks).filter(c => c.checked).map(c => parseInt(c.dataset.idx));
+        await window.CaseWidget.updateSubDoc(caseId, 'analyses', id, { selectedDefenses: selected });
+        window.CaseWidget.toast('تم تحديث الدفوع المعتمدة ✓');
+      });
+    });
+    card.querySelector('.del-analysis-btn').addEventListener('click', async () => {
+      if (!confirm('حذف التحليل ده؟')) return;
+      await window.CaseWidget.deleteSubDoc(caseId, 'analyses', id);
+      loadAnalyses(caseId);
+    });
+  });
+}
+
+async function loadStages(caseId, caseType) {
+  let stages = await window.CaseWidget.listSub(caseId, 'stages');
+  stages.sort((a, b) => a.order - b.order);
+
+  document.getElementById('stagesEmpty').style.display = stages.length ? 'none' : 'block';
+  document.getElementById('btnLoadTemplate').onclick = async () => {
+    document.getElementById('btnLoadTemplate').disabled = true;
+    await window.CaseWidget.seedStagesFromTemplate(caseId, caseType);
+    await loadStages(caseId, caseType);
+  };
+
+  renderStages(caseId, stages);
+  await syncCaseProgress(caseId, stages);
+}
+
+function renderStages(caseId, stages) {
+  const active = stages.find(s => s.status === 'جارية');
+  const nextBox = document.getElementById('nextStepBox');
+  if (active) {
+    nextBox.style.display = 'block';
+    document.getElementById('nextStepVal').textContent = active.title;
+    const after = stages.filter(s => s.order > active.order && s.status === 'لسه')[0];
+    document.getElementById('nextStepSub').textContent = after
+      ? `دي المرحلة الجارية دلوقتي. لما تخلّصها، الخطوة اللي بعدها هتبقى: "${after.title}".`
+      : 'دي آخر مرحلة في الخطة — لما تخلّصها هتكون القضية خلصت كل مراحلها.';
+  } else if (stages.length) {
+    nextBox.style.display = 'block';
+    document.getElementById('nextStepVal').textContent = 'كل المراحل خلصت 🎉';
+    document.getElementById('nextStepSub').textContent = 'تقدر تضيف مرحلة جديدة لو فيه إجراء تاني مطلوب.';
+  } else {
+    nextBox.style.display = 'none';
+  }
+
+  const list = document.getElementById('stagesList');
+  list.innerHTML = stages.map(s => {
+    const dl = window.CaseWidget.computeDeadlineInfo(s);
+    const dlBadge = dl ? `<span class="deadline-badge ${dl.status}">${
+      dl.status === 'overdue' ? `⏰ فات الميعاد بـ ${Math.abs(dl.daysLeft)} يوم` :
+      dl.status === 'soon' ? `⏰ باقي ${dl.daysLeft} يوم على الميعاد` :
+      `باقي ${dl.daysLeft} يوم على الميعاد`
+    }</span>` : '';
+    return `
+    <div class="stage-item" data-id="${s.id}" data-status="${s.status}" data-order="${s.order}" data-decision="${s.isDecision ? '1' : '0'}">
+      <div class="stage-dot"></div>
+      <div class="stage-card">
+        <div class="stage-top">
+          <div class="stage-title">${window.CaseWidget.escapeHTML(s.title)}</div>
+          <div class="stage-status-badge ${s.status}">${s.status}</div>
+        </div>
+        <div class="stage-actions">
+          ${s.status !== 'مكتملة' ? `<button class="link-btn done-btn">✓ اعتبرها خلصت</button>` : `<button class="link-btn reopen-btn">↺ رجّعها جارية</button>`}
+          <label class="stage-auto-toggle"><input type="checkbox" class="auto-check" ${s.isAuto ? 'checked' : ''}> تنفيذ تلقائي</label>
+          ${s.isAuto && s.status !== 'مكتملة' ? `<button class="stage-run-auto run-btn">⚡ نفّذها دلوقتي</button>` : ''}
+          <button class="link-btn danger stage-del-btn">حذف</button>
+        </div>
+        ${s.status === 'جارية' ? `
+        <div class="stage-deadline-row">
+          الميعاد القانوني (أيام):
+          <input type="number" min="1" class="deadline-days-input" value="${s.deadlineDays || ''}" placeholder="—">
+          ${dlBadge}
+        </div>` : (dlBadge ? `<div class="stage-deadline-row">${dlBadge}</div>` : '')}
+      </div>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('.stage-item').forEach(item => {
+    const id = item.dataset.id;
+    const order = parseInt(item.dataset.order);
+
+    item.querySelector('.done-btn')?.addEventListener('click', async () => {
+      if (item.dataset.decision === '1') {
+        openBranchModal(caseId, id, order);
+        return;
+      }
+      await window.CaseWidget.updateSubDoc(caseId, 'stages', id, { status: 'مكتملة' });
+      await window.CaseWidget.advanceAfterStage(caseId, order);
+      window.CaseWidget.toast('تمام، المرحلة خلصت ✓');
+      loadStages(caseId, currentCaseType());
+    });
+    item.querySelector('.reopen-btn')?.addEventListener('click', async () => {
+      await window.CaseWidget.updateSubDoc(caseId, 'stages', id, { status: 'جارية', startedAt: Date.now() });
+      loadStages(caseId, currentCaseType());
+    });
+    item.querySelector('.auto-check').addEventListener('change', async (e) => {
+      await window.CaseWidget.updateSubDoc(caseId, 'stages', id, { isAuto: e.target.checked });
+      loadStages(caseId, currentCaseType());
+    });
+    item.querySelector('.deadline-days-input')?.addEventListener('change', async (e) => {
+      const days = parseInt(e.target.value, 10);
+      await window.CaseWidget.updateSubDoc(caseId, 'stages', id, { deadlineDays: isNaN(days) || days <= 0 ? null : days });
+      window.CaseWidget.toast('تم حفظ الميعاد ✓');
+      loadStages(caseId, currentCaseType());
+    });
+    item.querySelector('.run-btn')?.addEventListener('click', async () => {
+      const btn = item.querySelector('.run-btn');
+      btn.disabled = true; btn.textContent = 'جارِ التنفيذ...';
+      const title = item.querySelector('.stage-title').textContent;
+      await window.CaseWidget.saveDocumentToCase(caseId, {
+        sourceTool: 'auto-stage',
+        templateName: title,
+        content: `📌 تنفيذ تلقائي للمرحلة: ${title}\n\nدي مسودة أولية مبدئية — التوليد الفعلي (ربط تحليل القضايا وصياغة العقود/الإنذارات) هيتفعّل في التحديث الجاي، وبعدها هتتولّد هنا محتوى حقيقي بدل المسودة دي.`,
+      });
+      await window.CaseWidget.updateSubDoc(caseId, 'stages', id, { status: 'مكتملة' });
+      await window.CaseWidget.advanceAfterStage(caseId, order);
+      window.CaseWidget.toast('تم التنفيذ (نسخة أولية) وحُفظت في المستندات ✓');
+      loadStages(caseId, currentCaseType());
+      loadDocuments(caseId);
+    });
+    item.querySelector('.stage-del-btn').addEventListener('click', async () => {
+      if (!confirm('حذف المرحلة دي؟')) return;
+      await window.CaseWidget.deleteSubDoc(caseId, 'stages', id);
+      loadStages(caseId, currentCaseType());
+    });
+  });
+}
+
+function currentCaseType() {
+  return document.getElementById('fType').value;
+}
+
+async function syncCaseProgress(caseId, stages) {
+  const done = stages.filter(s => s.status === 'مكتملة').length;
+  const active = stages.find(s => s.status === 'جارية');
+  // نجيب أقرب ميعاد بين كل المراحل "الجارية" (ممكن يبقى فيه أكتر من واحدة لو اتعملها reopen)
+  let deadlineStatus = null, deadlineDate = null, deadlineStageTitle = '';
+  stages.filter(s => s.status === 'جارية').forEach(s => {
+    const info = window.CaseWidget.computeDeadlineInfo(s);
+    if (!info) return;
+    if (deadlineStatus === null || info.dueDate < deadlineDate) {
+      deadlineStatus = info.status; deadlineDate = info.dueDate; deadlineStageTitle = s.title;
+    }
+  });
+  const fields = {
+    stageProgress: { done, total: stages.length },
+    currentStageTitle: active ? active.title : (stages.length ? '' : ''),
+    deadlineStatus, deadlineDate, deadlineStageTitle,
+  };
+  await window.CaseWidget.updateCase(caseId, fields);
+  const idx = allCases.findIndex(c => c.id === caseId);
+  if (idx > -1) Object.assign(allCases[idx], fields);
+}
+
+document.getElementById('btnAddStage').addEventListener('click', async () => {
+  const input = document.getElementById('newStageTitle');
+  const title = input.value.trim();
+  if (!title) return;
+  const existing = await window.CaseWidget.listSub(currentCaseId, 'stages');
+  await window.CaseWidget.addSubDoc(currentCaseId, 'stages', {
+    title, order: existing.length, status: existing.length ? 'لسه' : 'جارية', isAuto: false, note: '',
+    deadlineDays: null, startedAt: existing.length ? null : Date.now(),
+  });
+  input.value = '';
+  loadStages(currentCaseId, currentCaseType());
+});
+
+/* ---------- branch decision modal (قرار النيابة) ---------- */
+function openBranchModal(caseId, stageId, order) {
+  const overlay = document.getElementById('branchModalOverlay');
+  overlay.classList.add('show');
+  const close = () => overlay.classList.remove('show');
+  document.getElementById('btnBranchCancel').onclick = close;
+  overlay.onclick = (e) => { if (e.target === overlay) close(); };
+  document.getElementById('btnBranchReferral').onclick = async () => {
+    close();
+    await window.CaseWidget.updateSubDoc(caseId, 'stages', stageId, { status: 'مكتملة' });
+    await window.CaseWidget.branchStagesAfterDecision(caseId, order, 'referral');
+    window.CaseWidget.toast('تمام، اتسجلت الإحالة وبُنيت خطوات مرحلة المحكمة ✓');
+    loadStages(caseId, currentCaseType());
+  };
+  document.getElementById('btnBranchDismissal').onclick = async () => {
+    close();
+    await window.CaseWidget.updateSubDoc(caseId, 'stages', stageId, { status: 'مكتملة' });
+    await window.CaseWidget.branchStagesAfterDecision(caseId, order, 'dismissal');
+    window.CaseWidget.toast('تمام، اتسجل الحفظ وبُنيت خطوات التظلم ✓');
+    loadStages(caseId, currentCaseType());
+  };
+}
+
+/* ---------- client share link ---------- */
+document.getElementById('btnShareLink').addEventListener('click', () => {
+  const url = `${location.origin}/office/case-status.html?id=${currentCaseId}`;
+  navigator.clipboard.writeText(url).then(() => {
+    window.CaseWidget.toast('اتنسخ اللينك ✓ ابعته للموكل يتابع منه حالة القضية');
+  }).catch(() => {
+    prompt('انسخ اللينك ده وابعته للموكل:', url);
+  });
+});
+
+/* ---------- evidence / attachments tab ---------- */
+const EVIDENCE_MAX_BYTES = 700 * 1024; // أقصى حجم بعد الضغط عشان يفضل بعيد عن حد الـ 1MB بتاع مستند الفايرستور
+let evidenceIdSeq = 0;
+
+function downscaleEvidenceImage(dataUrl, maxDim, quality) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+async function compressEvidenceImage(file) {
+  const raw = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+  // نحاول بجودة/أبعاد بتقل تدريجيًا لحد ما نوصل تحت الحد الأقصى
+  const attempts = [[1400, 0.75], [1100, 0.65], [800, 0.55], [600, 0.45]];
+  for (const [maxDim, quality] of attempts) {
+    const out = await downscaleEvidenceImage(raw, maxDim, quality);
+    if (!out) break;
+    const base64Len = out.split(',')[1]?.length || 0;
+    if (base64Len * 0.75 <= EVIDENCE_MAX_BYTES) return out;
+  }
+  return null; // معرفناش نضغطها كفاية
+}
+
+document.getElementById('btnUploadEvidence').addEventListener('click', () => {
+  document.getElementById('evidenceFileInput').click();
+});
+document.getElementById('evidenceFileInput').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  const kind = document.getElementById('evidenceKindSelect').value;
+  const btn = document.getElementById('btnUploadEvidence');
+  btn.disabled = true;
+  for (const file of files) {
+    try {
+      let mimeType = file.type || 'application/octet-stream';
+      let base64;
+      if (mimeType.startsWith('image/')) {
+        const compressed = await compressEvidenceImage(file);
+        if (!compressed) { window.CaseWidget.toast(`الصورة "${file.name}" كبيرة جدًا حتى بعد الضغط`); continue; }
+        mimeType = 'image/jpeg';
+        base64 = compressed.split(',')[1];
+      } else {
+        if (file.size > EVIDENCE_MAX_BYTES) { window.CaseWidget.toast(`الملف "${file.name}" أكبر من الحد المسموح (700 كيلوبايت)`); continue; }
+        base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+      await window.CaseWidget.saveEvidenceToCase(currentCaseId, { kind, name: file.name, mimeType, data: base64 });
+    } catch (err) {
+      console.error('evidence upload error', err);
+      window.CaseWidget.toast('حصل خطأ أثناء رفع مستند');
+    }
+  }
+  btn.disabled = false;
+  e.target.value = '';
+  loadEvidence(currentCaseId);
+});
+
+function buildGapAnalysisPrompt() {
+  return `أنت محامٍ جنائي مصري خبير في فحص محاضر الشرطة والنيابة. مطلوب منك تفحص صورة المحضر المرفقة بدقة وتحدد أي ثغرات أو نقاط ضعف إجرائية أو موضوعية فيها ممكن الدفاع يستفيد منها — زي عيوب في إجراءات القبض أو التفتيش، تناقضات بين أقوال الشهود، غياب توقيعات أو اعتماد رسمي، عدم إثبات إذن النيابة أو التلبس بشكل صحيح، أو أي بيانات جوهرية ناقصة.
+
+اعتمد فقط على اللي تقدر تقرأه فعلًا من الصورة، ولو جزء غير واضح قول كده صراحة بدل ما تخمّن.
+
+رد بصيغة JSON فقط بدون أي نص إضافي قبله أو بعده وبدون علامات \`\`\`، بالشكل ده بالظبط:
+{
+  "readable": true,
+  "summary": "ملخص موجز لمحتوى المحضر كما تقرأه من الصورة",
+  "gaps": ["ثغرة أو نقطة ضعف محددة يستفيد منها الدفاع", "..."],
+  "missing_elements": ["بيان أو إجراء جوهري ناقص إن وُجد", "..."]
+}
+لو الصورة مش واضحة خالص أو مش محضر أصلًا، رجّع "readable": false مع "summary" يوضح ليه.`;
+}
+async function analyzeEvidenceGaps(caseId, evidenceItem, btn, box) {
+  btn.disabled = true;
+  box.style.display = 'block';
+  box.innerHTML = `<div class="gap-analyzing">بيحلل ثغرات المحضر...</div>`;
+  try {
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        max_completion_tokens: 1200,
+        messages: [
+          { role: 'system', content: buildGapAnalysisPrompt() },
+          { role: 'user', content: [{ type: 'image', mimeType: evidenceItem.mimeType, data: evidenceItem.data }] },
+        ],
+      }),
+    });
+    const data = await res.json();
+    const raw = data?.choices?.[0]?.message?.content || '';
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+    if (!parsed) throw new Error('bad_response');
+    await window.CaseWidget.updateSubDoc(caseId, 'evidence', evidenceItem.id, { gapAnalysis: parsed });
+    renderGapAnalysisBox(box, parsed);
+    btn.style.display = 'none';
+  } catch (err) {
+    console.error('gap analysis error', err);
+    box.innerHTML = `<div class="gap-analyzing" style="color:#ff8a5c">حصل خطأ أثناء التحليل، جرّب تاني</div>`;
+    btn.disabled = false;
+  }
+}
+function renderGapAnalysisBox(box, g) {
+  if (!g.readable) {
+    box.innerHTML = `<div class="gap-analysis-box"><div class="lbl">⚠ تعذّر التحليل</div>${window.CaseWidget.escapeHTML(g.summary || 'الصورة غير واضحة بما يكفي')}</div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div class="gap-analysis-box">
+      <div class="lbl">◈ تحليل ثغرات المحضر</div>
+      ${g.summary ? `<p>${window.CaseWidget.escapeHTML(g.summary)}</p>` : ''}
+      ${(g.gaps || []).length ? `<div style="margin-top:6px;font-weight:800;">ثغرات يستفيد منها الدفاع:</div><ul>${g.gaps.map(x => `<li>${window.CaseWidget.escapeHTML(x)}</li>`).join('')}</ul>` : ''}
+      ${(g.missing_elements || []).length ? `<div style="margin-top:6px;font-weight:800;">عناصر ناقصة:</div><ul>${g.missing_elements.map(x => `<li>${window.CaseWidget.escapeHTML(x)}</li>`).join('')}</ul>` : ''}
+    </div>`;
+}
+
+async function loadEvidence(caseId) {
+  const items = await window.CaseWidget.listSub(caseId, 'evidence');
+  const grid = document.getElementById('evidenceGrid');
+  document.getElementById('evidenceEmpty').style.display = items.length ? 'none' : 'block';
+  grid.innerHTML = items.map(it => `
+    <div class="evidence-card" data-id="${it.id}">
+      <div class="evidence-card-top">
+        <span class="evidence-kind-badge">${window.CaseWidget.escapeHTML(it.kind)}</span>
+      </div>
+      ${it.mimeType === 'application/pdf'
+        ? `<div class="evidence-thumb is-pdf">📄</div>`
+        : `<img class="evidence-thumb" src="data:${it.mimeType};base64,${it.data}">`}
+      <div class="evidence-name">${window.CaseWidget.escapeHTML(it.name || '')}</div>
+      <div class="evidence-actions">
+        ${it.kind === 'محضر' && it.mimeType !== 'application/pdf' && !it.gapAnalysis ? `<button class="link-btn analyze-btn">🔍 تحليل الثغرات بالذكاء الاصطناعي</button>` : ''}
+        <button class="link-btn danger del-evidence-btn">حذف</button>
+      </div>
+      <div class="gap-box" style="display:${it.gapAnalysis ? 'block' : 'none'}"></div>
+    </div>`).join('');
+
+  grid.querySelectorAll('.evidence-card').forEach(card => {
+    const id = card.dataset.id;
+    const item = items.find(x => x.id === id);
+    const box = card.querySelector('.gap-box');
+    if (item.gapAnalysis) renderGapAnalysisBox(box, item.gapAnalysis);
+    card.querySelector('.analyze-btn')?.addEventListener('click', (e) => analyzeEvidenceGaps(caseId, item, e.target, box));
+    card.querySelector('.del-evidence-btn').addEventListener('click', async () => {
+      if (!confirm('حذف المرفق ده؟')) return;
+      await window.CaseWidget.deleteSubDoc(caseId, 'evidence', id);
+      loadEvidence(caseId);
+    });
+  });
+}
+
+/* ---------- portal tab (client portal) ---------- */
+document.getElementById('btnCopyPortalLink').addEventListener('click', () => {
+  const url = `${location.origin}/office/case-status.html?id=${currentCaseId}`;
+  navigator.clipboard.writeText(url).then(() => {
+    window.CaseWidget.toast('اتنسخ لينك بوابة العميل ✓');
+  }).catch(() => {
+    prompt('انسخ اللينك ده وابعته للموكل:', url);
+  });
+});
+
+function fmtPortalTime(ms) {
+  if (!ms) return '';
+  return new Date(ms).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+/* ═══ نظام شارة "فيه جديد" فوق التابات (شامل كل التابات) ═══
+   لكل تاب فيه قايمة عناصر (مراحل / جلسات / مستندات / تحليلات / أدلة / بوابة العميل)
+   بنسجّل في المتصفح آخر وقت المحامي فتح فيه التاب ده لنفس القضية بالظبط.
+   أي عنصر جديد اتضاف بعد الوقت ده بيتحسب "جديد" وبيظهر رقمه كشارة حمرا جنب اسم التاب.
+   بمجرد ما يدوس على التاب، بيتسجّل إنه شافه والشارة بتختفي فورًا.
+   تابات "بيانات القضية" و"ملاحظات" مالهاش شارة لإنها مش قوايم عناصر بتتزود. */
+const TAB_BADGE_CONFIG = {
+  stages:    { subs: [{ name: 'stages',    timeField: 'createdAt' }] },
+  hearings:  { subs: [{ name: 'hearings',  timeField: 'createdAt' }] },
+  fees:      { subs: [{ name: 'payments',  timeField: 'createdAt' }] },
+  documents: { subs: [{ name: 'documents', timeField: 'createdAt' }] },
+  analyses:  { subs: [{ name: 'analyses',  timeField: 'createdAt' }] },
+  evidence:  { subs: [{ name: 'evidence',  timeField: 'createdAt' }] },
+  portal:    { subs: [
+    { name: 'messages',       timeField: 'createdAt', filter: (m) => m.sender === 'client' },
+    { name: 'portalRequests', timeField: 'uploadedAt', filter: (r) => r.status === 'uploaded' },
+  ] },
+  bailiff:   { subs: [{ name: 'bailiffPapers', timeField: 'createdAt' }] },
+};
+
+function tabSeenKey(caseId, tabKey) {
+  return `legista_tab_seen_${caseId}_${tabKey}`;
+}
+function getTabLastSeen(caseId, tabKey) {
+  return Number(localStorage.getItem(tabSeenKey(caseId, tabKey))) || 0;
+}
+function markTabSeen(caseId, tabKey) {
+  if (!TAB_BADGE_CONFIG[tabKey]) return;
+  localStorage.setItem(tabSeenKey(caseId, tabKey), String(Date.now()));
+  const badge = document.getElementById('tabBadge-' + tabKey);
+  if (badge) badge.style.display = 'none';
+}
+
+async function computeTabNewCount(caseId, tabKey) {
+  const cfg = TAB_BADGE_CONFIG[tabKey];
+  if (!cfg) return 0;
+  const lastSeen = getTabLastSeen(caseId, tabKey);
+  let count = 0;
+  for (const sub of cfg.subs) {
+    const items = await window.CaseWidget.listSub(caseId, sub.name);
+    count += items.filter(it => {
+      if (sub.filter && !sub.filter(it)) return false;
+      return window.CaseWidget.toMillis(it[sub.timeField]) > lastSeen;
+    }).length;
+  }
+  return count;
+}
+
+function renderTabBadge(tabKey, count) {
+  const badge = document.getElementById('tabBadge-' + tabKey);
+  if (!badge) return;
+  if (count > 0) {
+    badge.textContent = count > 9 ? '9+' : String(count);
+    badge.style.display = 'inline-flex';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+async function refreshAllTabBadges(caseId) {
+  await Promise.all(Object.keys(TAB_BADGE_CONFIG).map(async (key) => {
+    renderTabBadge(key, await computeTabNewCount(caseId, key));
+  }));
+}
+
+async function loadPortalTab(caseId) {
+  const requests = await window.CaseWidget.listSub(caseId, 'portalRequests');
+  requests.sort((a, b) => window.CaseWidget.toMillis(b.createdAt) - window.CaseWidget.toMillis(a.createdAt));
+  const reqList = document.getElementById('portalRequestsList');
+  document.getElementById('portalRequestsEmpty').style.display = requests.length ? 'none' : 'block';
+  reqList.innerHTML = requests.map(r => `
+    <div class="portal-request-card" data-id="${r.id}">
+      <div class="row-main">
+        <div class="portal-request-title">${window.CaseWidget.escapeHTML(r.title)}</div>
+        ${r.note ? `<div class="portal-request-note">${window.CaseWidget.escapeHTML(r.note)}</div>` : ''}
+        ${r.status === 'uploaded' && r.fileName ? `<div class="portal-request-note">📎 ${window.CaseWidget.escapeHTML(r.fileName)}</div>` : ''}
+      </div>
+      <div class="portal-request-right">
+        ${r.status === 'uploaded' && r.data ? `<button class="link-btn view-upload-btn">عرض</button>` : ''}
+        <span class="portal-request-badge ${r.status}">${r.status === 'uploaded' ? 'اترفع ✓' : 'مستنيين العميل'}</span>
+        <button class="link-btn danger del-request-btn">حذف</button>
+      </div>
+    </div>`).join('');
+  reqList.querySelectorAll('.portal-request-card').forEach(card => {
+    const id = card.dataset.id;
+    const item = requests.find(x => x.id === id);
+    card.querySelector('.view-upload-btn')?.addEventListener('click', () => {
+      const win = window.open('');
+      win.document.write(`<img src="data:${item.mimeType};base64,${item.data}" style="max-width:100%">`);
+    });
+    card.querySelector('.del-request-btn').addEventListener('click', async () => {
+      if (!confirm('حذف طلب المستند ده؟')) return;
+      await window.CaseWidget.deleteSubDoc(caseId, 'portalRequests', id);
+      loadPortalTab(caseId);
+    });
+  });
+
+  const messages = await window.CaseWidget.listSub(caseId, 'messages');
+  messages.sort((a, b) => window.CaseWidget.toMillis(a.createdAt) - window.CaseWidget.toMillis(b.createdAt));
+  const msgList = document.getElementById('portalMessagesList');
+  document.getElementById('portalMessagesEmpty').style.display = messages.length ? 'none' : 'block';
+  msgList.innerHTML = messages.map(m => `
+    <div class="portal-msg ${m.sender === 'client' ? 'client' : 'lawyer'}">
+      <div>${window.CaseWidget.escapeHTML(m.text)}</div>
+      <div class="portal-msg-time">${m.sender === 'client' ? 'الموكل' : 'انت'} · ${fmtPortalTime(window.CaseWidget.toMillis(m.createdAt))}</div>
+    </div>`).join('');
+  msgList.scrollTop = msgList.scrollHeight;
+}
+
+document.getElementById('btnAddPortalRequest').addEventListener('click', async () => {
+  const title = document.getElementById('prTitle').value.trim();
+  if (!title) { window.CaseWidget.toast('لازم تكتب اسم المستند المطلوب'); return; }
+  const note = document.getElementById('prNote').value.trim();
+  await window.CaseWidget.requestDocumentFromClient(currentCaseId, { title, note });
+  document.getElementById('prTitle').value = '';
+  document.getElementById('prNote').value = '';
+  window.CaseWidget.toast('تم إرسال الطلب للعميل ✓');
+  loadPortalTab(currentCaseId);
+});
+
+document.getElementById('btnSendPortalReply').addEventListener('click', async () => {
+  const input = document.getElementById('portalReplyInput');
+  const text = input.value.trim();
+  if (!text) return;
+  await window.CaseWidget.sendPortalMessage(currentCaseId, { sender: 'lawyer', text });
+  input.value = '';
+  loadPortalTab(currentCaseId);
+});
+document.getElementById('portalReplyInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('btnSendPortalReply').click();
+});
+
+/* ---------- hearings tab ---------- */
+async function loadHearings(caseId) {
+  const items = await window.CaseWidget.listSub(caseId, 'hearings');
+  items.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  const list = document.getElementById('hearingsList');
+  document.getElementById('hearingsEmpty').style.display = items.length ? 'none' : 'block';
+  list.innerHTML = items.map(h => `
+    <div class="hearing-card" data-id="${h.id}">
+      <div class="hearing-card-top">
+        <span class="hearing-date">📅 ${h.date ? new Date(h.date).toLocaleDateString('ar-EG') : '—'}</span>
+        <button class="link-btn danger del-hearing-btn">حذف</button>
+      </div>
+      ${h.notes ? `<div class="hearing-notes">${window.CaseWidget.escapeHTML(h.notes)}</div>` : ''}
+      ${h.decision ? `<div class="hearing-decision">◈ ${window.CaseWidget.escapeHTML(h.decision)}</div>` : ''}
+      ${h.nextHearingDate ? `<div class="hearing-next">الجلسة القادمة: ${new Date(h.nextHearingDate).toLocaleDateString('ar-EG')}</div>` : ''}
+    </div>`).join('');
+  list.querySelectorAll('.del-hearing-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('حذف الجلسة دي؟')) return;
+      const id = btn.closest('.hearing-card').dataset.id;
+      await window.CaseWidget.deleteSubDoc(caseId, 'hearings', id);
+      loadHearings(caseId);
+    });
+  });
+}
+
+document.getElementById('btnAddHearing').addEventListener('click', async () => {
+  const date = document.getElementById('hDate').value;
+  if (!date) { window.CaseWidget.toast('لازم تحدد تاريخ الجلسة'); return; }
+  const nextHearingDate = document.getElementById('hNextDate').value;
+  const notes = document.getElementById('hNotes').value.trim();
+  const decision = document.getElementById('hDecision').value.trim();
+  await window.CaseWidget.addSubDoc(currentCaseId, 'hearings', { date, nextHearingDate, notes, decision });
+  if (nextHearingDate) await window.CaseWidget.updateCase(currentCaseId, { nextHearingDate });
+  document.getElementById('hDate').value = '';
+  document.getElementById('hNextDate').value = '';
+  document.getElementById('hNotes').value = '';
+  document.getElementById('hDecision').value = '';
+  window.CaseWidget.toast('تم تسجيل الجلسة ✓');
+  loadHearings(currentCaseId);
+});
+
+/* ---------- bailiff papers tab (أوراق المحضرين) ---------- */
+async function loadBailiffPapers(caseId) {
+  const items = await window.CaseWidget.listSub(caseId, 'bailiffPapers');
+  items.sort((a, b) => {
+    const da = a.deliveryDate ? new Date(a.deliveryDate).getTime() : window.CaseWidget.toMillis(a.createdAt);
+    const db = b.deliveryDate ? new Date(b.deliveryDate).getTime() : window.CaseWidget.toMillis(b.createdAt);
+    return db - da;
+  });
+  const wrap = document.getElementById('bailiffTableWrap');
+  const body = document.getElementById('bailiffTableBody');
+  document.getElementById('bailiffEmpty').style.display = items.length ? 'none' : 'block';
+  wrap.style.display = items.length ? 'block' : 'none';
+  const cell = (v) => v ? window.CaseWidget.escapeHTML(v) : '<span class="bp-empty-cell">—</span>';
+  const dateCell = (v) => v ? new Date(v).toLocaleDateString('ar-EG') : '<span class="bp-empty-cell">—</span>';
+  body.innerHTML = items.map(p => `
+    <tr data-id="${p.id}">
+      <td><span class="bp-type-pill">${cell(p.paperType)}</span></td>
+      <td class="bp-num">${cell(p.paperNumber)}</td>
+      <td>${cell(p.bailiffName)}</td>
+      <td class="bp-date">${dateCell(p.deliveryDate)}</td>
+      <td>${cell(p.receivedBy)}</td>
+      <td class="bp-date">${dateCell(p.nextHearingDate)}</td>
+      <td class="bp-notes">${cell(p.notes)}</td>
+      <td><button class="link-btn danger del-bp-btn">حذف</button></td>
+    </tr>`).join('');
+  body.querySelectorAll('.del-bp-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('حذف الورقة دي؟')) return;
+      const id = btn.closest('tr').dataset.id;
+      await window.CaseWidget.deleteSubDoc(caseId, 'bailiffPapers', id);
+      loadBailiffPapers(caseId);
+    });
+  });
+}
+
+document.getElementById('btnAddBailiffPaper').addEventListener('click', async () => {
+  const paperType = document.getElementById('bpType').value;
+  const paperNumber = document.getElementById('bpNumber').value.trim();
+  const bailiffName = document.getElementById('bpBailiff').value.trim();
+  const deliveryDate = document.getElementById('bpDeliveryDate').value;
+  const receivedBy = document.getElementById('bpReceivedBy').value.trim();
+  const nextHearingDate = document.getElementById('bpNextHearing').value;
+  const notes = document.getElementById('bpNotes').value.trim();
+  if (!paperNumber && !bailiffName && !deliveryDate) {
+    window.CaseWidget.toast('اكتب تفاصيل الورقة الأول');
+    return;
+  }
+  await window.CaseWidget.addSubDoc(currentCaseId, 'bailiffPapers', {
+    paperType, paperNumber, bailiffName, deliveryDate, receivedBy, nextHearingDate, notes,
+  });
+  document.getElementById('bpNumber').value = '';
+  document.getElementById('bpBailiff').value = '';
+  document.getElementById('bpDeliveryDate').value = '';
+  document.getElementById('bpReceivedBy').value = '';
+  document.getElementById('bpNextHearing').value = '';
+  document.getElementById('bpNotes').value = '';
+  window.CaseWidget.toast('تم تسجيل الورقة ✓');
+  loadBailiffPapers(currentCaseId);
+});
+
+/* ---------- fees tab ---------- */
+function fmtMoney(n) {
+  return (Number(n) || 0).toLocaleString('ar-EG') + ' ج.م';
+}
+async function syncPaymentsTotal(caseId) {
+  const payments = await window.CaseWidget.listSub(caseId, 'payments');
+  const total = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  await window.CaseWidget.updateCase(caseId, { paymentsTotal: total });
+  return { payments, total };
+}
+async function loadFees(caseId, c) {
+  document.getElementById('fFeeAgreed').value = c.feeAgreed || '';
+  const { payments, total } = await syncPaymentsTotal(caseId);
+  const agreed = Number(c.feeAgreed) || 0;
+  document.getElementById('feeAgreedVal').textContent = fmtMoney(agreed);
+  document.getElementById('feePaidVal').textContent = fmtMoney(total);
+  document.getElementById('feeRemainingVal').textContent = fmtMoney(agreed - total);
+  payments.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  const list = document.getElementById('paymentsList');
+  document.getElementById('paymentsEmpty').style.display = payments.length ? 'none' : 'block';
+  list.innerHTML = payments.map(p => `
+    <div class="payment-card" data-id="${p.id}">
+      <div>
+        <span class="payment-amount">${fmtMoney(p.amount)}</span>
+        ${p.note ? ` <span class="payment-meta">— ${window.CaseWidget.escapeHTML(p.note)}</span>` : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="payment-meta">${p.date ? new Date(p.date).toLocaleDateString('ar-EG') : ''}</span>
+        <button class="link-btn danger del-payment-btn">حذف</button>
+      </div>
+    </div>`).join('');
+  list.querySelectorAll('.del-payment-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('حذف الدفعة دي؟')) return;
+      const id = btn.closest('.payment-card').dataset.id;
+      await window.CaseWidget.deleteSubDoc(caseId, 'payments', id);
+      const cc = await window.CaseWidget.getCase(caseId);
+      loadFees(caseId, cc);
+    });
+  });
+}
+
+document.getElementById('btnSaveFeeAgreed').addEventListener('click', async () => {
+  const val = parseFloat(document.getElementById('fFeeAgreed').value) || 0;
+  await window.CaseWidget.updateCase(currentCaseId, { feeAgreed: val });
+  window.CaseWidget.toast('تم حفظ الأتعاب المتفق عليها ✓');
+  const cc = await window.CaseWidget.getCase(currentCaseId);
+  loadFees(currentCaseId, cc);
+});
+
+document.getElementById('btnAddPayment').addEventListener('click', async () => {
+  const amount = parseFloat(document.getElementById('pAmount').value);
+  if (!amount || amount <= 0) { window.CaseWidget.toast('لازم تكتب مبلغ صحيح'); return; }
+  const date = document.getElementById('pDate').value || new Date().toISOString().slice(0, 10);
+  const note = document.getElementById('pNote').value.trim();
+  await window.CaseWidget.addSubDoc(currentCaseId, 'payments', { amount, date, note });
+  document.getElementById('pAmount').value = '';
+  document.getElementById('pDate').value = '';
+  document.getElementById('pNote').value = '';
+  window.CaseWidget.toast('تم تسجيل الدفعة ✓');
+  const cc = await window.CaseWidget.getCase(currentCaseId);
+  loadFees(currentCaseId, cc);
+});
+
+/* ---------- notes tab ---------- */
+function loadNotes(c) {
+  document.getElementById('notesTextarea').value = c.quickNotes || '';
+  document.getElementById('notesSavedHint').textContent = '';
+}
+document.getElementById('btnSaveNotes').addEventListener('click', async () => {
+  const btn = document.getElementById('btnSaveNotes');
+  btn.disabled = true;
+  await window.CaseWidget.updateCase(currentCaseId, { quickNotes: document.getElementById('notesTextarea').value });
+  btn.disabled = false;
+  document.getElementById('notesSavedHint').textContent = 'اتحفظت آخر مرة ' + new Date().toLocaleTimeString('ar-EG');
+  window.CaseWidget.toast('تم حفظ الملاحظات ✓');
+});
+
+boot();
+</script>
+</body>
+</html>

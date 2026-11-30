@@ -38,7 +38,7 @@
     <div id="single" hidden><a class="back" href="feed.html">كل المنشورات</a></div>
     <div id="hiddenWarn" class="warn" hidden>بروفايلك مخفي عن الزوار، وعلشان كده مش هتقدر تنشر ولا تتفاعل. فعّل «إظهار بروفايلي للزوار» من <a href="dashboard.html?panel=1">لوحتك</a>.</div>
     <div id="list">
-      <section id="today" class="soc-card today-card" aria-label="شغلي النهارده"><div class="today-h"><div><h1 id="hello" class="today-hello"></h1><p id="activeN" class="today-sub"></p></div><button id="focusBtn" type="button" class="soc-btn focus-btn" aria-pressed="false" title="إخفاء الأعمدة الجانبية">⛶ تركيز</button></div><div id="todayItems" class="today-items"></div><a href="office.html" class="office-btn"><span class="ob-door" aria-hidden="true"></span><span><b>ادخل مكتبك</b><small>شغلك كله قدامك: قضايا، جلسات، استشارات، ومحفظة</small></span></a></section>
+      <section id="today" class="soc-card today-card" aria-label="شغلي النهارده"><div class="today-h"><div><h1 id="hello" class="today-hello"></h1><p id="activeN" class="today-sub"></p></div><button id="focusBtn" type="button" class="soc-btn focus-btn" aria-pressed="false" title="إخفاء الأعمدة الجانبية">⛶ تركيز</button></div><div id="todayItems" class="today-items"></div><a href="/office/dashboard.html" class="office-btn"><span class="ob-door" aria-hidden="true"></span><span><b>ادخل مكتبك</b><small>شغلك كله قدامك: قضايا، جلسات، استشارات، ومحفظة</small></span></a></section>
       <div id="composer" class="soc-card composer-card"></div>
       <div class="feed-tabs" role="tablist" aria-label="نوع المنشورات">
         <button class="tab" role="tab" data-mode="all" aria-selected="true" type="button">منشورات الزمايل</button>
@@ -104,7 +104,7 @@
     ]);
     if (cs.status === 'fulfilled') {
       cs.value.map(c => ({ c, d: S.nextHearing(c) })).filter(x => x.d && x.d >= todayISO).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 2)
-        .forEach(x => items.push(`<a href="calendar.html">📅 ${esc(x.d === todayISO ? 'النهارده' : fmtD(x.d))} — ${esc(x.c.title)}</a>`));
+        .forEach(x => items.push(`<a href="/office/case-file.html">📅 ${esc(x.d === todayISO ? 'النهارده' : fmtD(x.d))} — ${esc(x.c.title)}</a>`));
     }
     if (gs.status === 'fulfilled') {
       const owned = gs.value.filter(g => g.owner_id === meId && g.join_mode === 'approval');
