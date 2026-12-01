@@ -127,7 +127,10 @@ a{color:inherit;}
 .btn-sm{font-size:12px;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--white);cursor:pointer;font-family:'Cairo',sans-serif;}
 .btn-sm.danger{color:#ff6b6b;border-color:rgba(255,107,107,0.3);}
 
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:22px;flex-wrap:wrap;}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:22px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none;
+  mask-image:linear-gradient(to left, transparent, black 16px, black calc(100% - 16px), transparent);
+  -webkit-mask-image:linear-gradient(to left, transparent, black 16px, black calc(100% - 16px), transparent);}
+.tabs::-webkit-scrollbar{display:none;}
 
 /* ═══ hearings tab ═══ */
 .hearing-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:640px;margin-bottom:20px;}
@@ -187,7 +190,8 @@ table.bailiff-table tbody tr:hover{background:rgba(212,175,55,0.045);}
 .notes-box textarea{width:100%;min-height:260px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13.5px;line-height:1.9;direction:rtl;resize:vertical;outline:none;}
 .notes-box textarea:focus{border-color:var(--cyber);}
 .notes-saved-hint{font-size:11px;color:var(--gray);margin-top:8px;}
-.tab{position:relative;padding:10px 18px;font-size:13px;font-weight:700;color:var(--gray);cursor:pointer;border-bottom:2px solid transparent;display:inline-flex;align-items:center;}
+.tab{position:relative;padding:10px 18px;font-size:13px;font-weight:700;color:var(--gray);cursor:pointer;border-bottom:2px solid transparent;display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;}
+@media (max-width:640px){.tab{padding:9px 13px;font-size:12px;}}
 .tab.active{color:var(--gold);border-color:var(--gold);}
 .tab-panel{display:none;}
 .tab-panel.active{display:block;}
@@ -928,6 +932,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     tab.classList.add('active');
     document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
     markTabSeen(currentCaseId, tab.dataset.tab);
+    tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
 });
 document.getElementById('btnBackToList').addEventListener('click', saveNotesIfChanged);
