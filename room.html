@@ -394,8 +394,15 @@
   document.addEventListener('click', e => { const b = e.target.closest('.cs-stars [data-star]'); if (b) { starSel = +b.dataset.star; paintStars(); } });
   const filesBox = () => `<aside class="cs-box"><h2>الملفات</h2><div id="files"></div></aside>`;
 
+  function chatBoxHtml() {
+    return `<aside class="cs-box" style="margin-top:12px"><h2 style="margin:0 0 8px">💬 المحادثة مع ${ROLE === 'client' ? 'المحامي' : 'الموكل'}</h2>
+      <div class="cs-chat" id="chatlog"></div>
+      <form class="cs-chatform" id="chatform" autocomplete="off"><input id="chatin" maxlength="1000" placeholder="اكتب رسالة..." aria-label="رسالة"><button type="submit">إرسال</button></form>
+      ${ROLE === 'client' ? `<div id="repWrap" class="cs-rep"><small>التواصل جوه ليجانو بس لحمايتك.</small> <button type="button" id="flagBtn">🚩 بلّغ عن محاولة تواصل برّه المنصة</button></div>` : ''}</aside>`;
+  }
   function viewFinal() {
     const s = st.status;
+    const canChat = ['confirmed', 'released'].includes(s);
     const M = {
       released: ROLE === 'lawyer' ? `<h2>✅ تمّت الاستشارة</h2><p>اتضاف <b>${earn()} ج</b> لمحفظتك (بعد خصم عمولة المنصة).</p>${st.client_stars ? `<p>تقييم الموكل: <b>${'★'.repeat(st.client_stars)}${'☆'.repeat(5 - st.client_stars)}</b></p>` : ''}${st.client_note ? `<p>ملاحظة الموكل: «${esc(st.client_note)}»</p>` : ''}<a class="soc-btn primary" href="consultations.html">رجوع للاستشارات</a>` : `<h2>✅ شكراً ليك</h2><p>اتأكدت الاستشارة وراحت الفلوس للمحامي.</p>${st.my_stars ? `<p>تقييمك: <b>${'★'.repeat(st.my_stars)}${'☆'.repeat(5 - st.my_stars)}</b></p>` : `<div class="cs-stars" id="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} نجوم">☆</button>`).join('')}<small>قيّم المحامي (اختياري)</small></div><textarea id="rnote" class="f-i" rows="2" maxlength="500" placeholder="ملاحظات (اختياري)" style="margin:8px 0"></textarea><button class="soc-btn primary" data-a="rate" type="button">ابعت التقييم</button> `}<a class="soc-btn" href="/lawyer/${esc(st.lawyer.id)}">صفحة المحامي</a>`,
       confirmed: ROLE === 'lawyer' ? `<h2>✅ الموكل أكّد الاستشارة</h2><p>صافي ربحك <b>${earn()} ج</b>. المنصة بتراجع وتحوّلهم لمحفظتك قريب، وهيوصلك إشعار.</p><a class="soc-btn primary" href="consultations.html">رجوع للاستشارات</a>` : `<h2>✅ شكراً ليك</h2><p>تأكيدك اتسجّل. المنصة هتحوّل مستحقات المحامي. تقدر تتابع كل استشاراتك من «حسابي».</p><a class="soc-btn primary" href="account.html">حسابي</a>`,
@@ -404,7 +411,8 @@
       cancelled: `<h2>الاستشارة اتلغت</h2><p>مفيش أي مبلغ اتسحب.</p>`,
       expired: `<h2>انتهى الوقت</h2><p>الطلب انتهى من غير ما تتم الاستشارة. مفيش أي مبلغ اتسحب.</p>`,
     };
-    set(`<div class="cs-box">${M[s] || ''}</div>${sumHtml()}`);
+    set(`<div class="cs-box">${M[s] || ''}</div>${sumHtml()}${canChat ? chatBoxHtml() : ''}`);
+    if (canChat) renderChat();
     if (FINAL.includes(s)) { stopPing(); try { if (ROLE === 'client') localStorage.removeItem('lg_ct'); } catch {} }
   }
 
@@ -573,8 +581,8 @@
   }
   function updateSum() { const b = $('sumBox'); if (b) b.innerHTML = sumHtml(); }
   async function refreshExtras() {
-    const s = st.status; if (!['accepted', 'live', 'awaiting_confirm', 'disputed', 'released'].includes(s)) return;
-    if (['accepted', 'live', 'awaiting_confirm'].includes(s) && $('chatlog')) { try { const l = await C.msgs(cid(), tk()), first = !msgsLoaded; msgsLoaded = true; l.forEach(m => addMsg({ mid: m.mid, from: m.from, body: m.body }, first)); } catch {} }
+    const s = st.status; if (!['accepted', 'live', 'awaiting_confirm', 'disputed', 'released', 'confirmed'].includes(s)) return;
+    if (['accepted', 'live', 'awaiting_confirm', 'confirmed', 'released'].includes(s) && $('chatlog')) { try { const l = await C.msgs(cid(), tk()), first = !msgsLoaded; msgsLoaded = true; l.forEach(m => addMsg({ mid: m.mid, from: m.from, body: m.body }, first)); } catch {} }
     if (ROLE === 'client' && !summaryText && !(FINAL.includes(s) && sumTried)) {
       sumTried = FINAL.includes(s);
       try { const x = await C.summaryGet(cid(), tk()); if (x && x.summary) { summaryText = x.summary; S.toast('المحامي بعتلك ملخص الاستشارة'); updateSum(); } } catch {}

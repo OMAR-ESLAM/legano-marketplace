@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<meta charset="UTF-8"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>الرسائل | Legano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Syne:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="js/social.css">
+<style>
+  :root { color-scheme: light; --background:#F8FAFB; --foreground:#1E293B; --card:#FFFFFF; --border:#E2E8F0; --muted-foreground:#64748B; --secondary:#EEF2F7; --gold:#0F172A; --gold-soft:#92620C; }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Cairo', sans-serif; background: var(--background); color: var(--foreground); line-height: 1.7; }
+  .logo-text { font-family: 'Syne', sans-serif; font-weight: 800; letter-spacing: 5px; font-size: 18px; text-decoration: none; background: linear-gradient(90deg, #0F172A, #92620C); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .top { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 20px; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  #navSlot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  main.wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 17px; margin: 0 0 12px; font-weight: 900; }
+  .msg-app { display: grid; grid-template-columns: 300px 1fr; gap: 14px; height: calc(100vh - 140px); min-height: 440px; }
+  .msg-list { overflow: hidden auto; }
+  .msg-list .soc-card { padding: 0; }
+  .m-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .m-head h2 { margin: 0; font-size: 14.5px; }
+  .m-new { border: 0; background: var(--gold); color: #fff; border-radius: 50%; width: 30px; height: 30px; font-size: 18px; font-weight: 900; cursor: pointer; line-height: 1; }
+  .conv-row { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-bottom: 1px solid var(--border); cursor: pointer; text-decoration: none; color: inherit; position: relative; }
+  .conv-row:hover, .conv-row.on { background: var(--secondary); }
+  .conv-row .txt { min-width: 0; flex: 1; }
+  .conv-row b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conv-row small { display: block; color: var(--muted-foreground); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conv-row.unread b, .conv-row.unread small { color: var(--foreground); font-weight: 800; }
+  .conv-row .dot { width: 9px; height: 9px; border-radius: 50%; background: #DC2626; flex: none; }
+  .kind-tag { font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: 99px; background: var(--secondary); color: var(--gold-soft); flex: none; }
+  .thread { display: flex; flex-direction: column; min-height: 0; }
+  .thread .soc-card { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .t-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .t-head b { font-size: 14px; }
+  .t-back { display: none; border: 0; background: none; font-size: 18px; cursor: pointer; padding: 2px 4px; }
+  .t-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 7px; }
+  .t-msg { max-width: 72%; padding: 8px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.7; word-break: break-word; }
+  .t-msg.me { align-self: flex-start; background: var(--gold); color: #fff; border-bottom-left-radius: 4px; }
+  .t-msg.them { align-self: flex-end; background: var(--secondary); border-bottom-right-radius: 4px; }
+  .t-form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
+  .t-form input { flex: 1; min-width: 0; font-family: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 12px; }
+  .t-form button { font-family: inherit; font-weight: 700; font-size: 13px; padding: 9px 16px; border-radius: 12px; border: 0; background: var(--gold); color: #fff; cursor: pointer; }
+  .search-box { padding: 10px 12px; border-bottom: 1px solid var(--border); position: relative; }
+  .search-box input { width: 100%; font-family: inherit; font-size: 13.5px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; }
+  .sres { position: absolute; left: 12px; right: 12px; top: 54px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.12); z-index: 5; max-height: 260px; overflow: auto; }
+  .sres a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; text-decoration: none; color: inherit; }
+  .sres a:hover { background: var(--secondary); }
+  @media (max-width: 760px) {
+    .msg-app { grid-template-columns: 1fr; height: calc(100vh - 110px); }
+    body.open-thread .msg-list { display: none; }
+    body:not(.open-thread) .thread { display: none; }
+    .t-back { display: inline-block; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><a class="logo-text" href="index.html?browse=1">LEGANO</a><div id="navSlot"></div></header>
+<main class="wrap">
+  <div id="gate" class="soc-card" style="padding:30px;text-align:center" hidden><h1 style="margin:0 0 8px">الرسائل</h1><p>سجّل دخول بحسابك كمحامي علشان تشوف رسائلك.</p><a class="soc-btn primary" style="margin-top:10px" href="dashboard.html">دخول المحامين</a></div>
+  <div id="app" hidden>
+    <h1>الرسائل</h1>
+    <div class="msg-app">
+      <div class="msg-list">
+        <div class="soc-card" style="height:100%;display:flex;flex-direction:column">
+          <div class="m-head"><h2>المحادثات</h2><button class="m-new" id="bNew" type="button" title="محادثة جديدة مع زميل">+</button></div>
+          <div class="search-box" id="searchBox" hidden><input id="searchIn" placeholder="دوّر على اسم زميل..." autocomplete="off"><div class="sres" id="sres" hidden></div></div>
+          <div id="list" style="flex:1;overflow:auto" aria-live="polite"><div class="empty" style="border:0">بنحمّل...</div></div>
+        </div>
+      </div>
+      <div class="thread">
+        <div class="soc-card">
+          <div id="noThread" class="empty" style="border:0;margin:auto">اختار محادثة من القايمة، أو ابدأ محادثة جديدة مع زميل.</div>
+          <div id="threadBox" hidden style="display:flex;flex-direction:column;height:100%;min-height:0">
+            <div class="t-head"><button class="t-back" id="bBack" type="button" aria-label="رجوع">→</button><span class="avatar sm" id="tAv"></span><b id="tName"></b></div>
+            <div class="t-log" id="tLog"></div>
+            <form class="t-form" id="tForm" autocomplete="off"><input id="tIn" maxlength="4000" placeholder="اكتب رسالة..." aria-label="رسالة"><button type="submit">إرسال</button></form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="js/social.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id), S = window.Social, esc = S.esc;
+  S.mountNav($('navSlot'));
+  const q = new URLSearchParams(location.search);
+
+  if (!S.me()) { $('gate').hidden = false; return; }
+  $('app').hidden = false;
+
+  let convs = [], authorsMap = {}, curId = q.get('c') || null, msgs = [], lastId = 0, poll = null;
+
+  function fmtTime(d) { if (!d) return ''; const dt = new Date(d), now = new Date(); const sameDay = dt.toDateString() === now.toDateString(); return sameDay ? dt.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : dt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }); }
+
+  async function loadList() {
+    try { convs = await S.DM.conversations(); } catch (e) { $('list').innerHTML = `<div class="empty" style="border:0">${esc(S.friendly(e))}</div>`; return; }
+    const ids = convs.map(c => c.other);
+    authorsMap = await S.authors(ids);
+    renderList();
+  }
+  function renderList() {
+    const rows = convs.filter(c => authorsMap[c.other]);
+    $('list').innerHTML = rows.length ? rows.map(c => {
+      const a = authorsMap[c.other];
+      return `<a href="#" class="conv-row${c.id === curId ? ' on' : ''}${c.unread ? ' unread' : ''}" data-id="${esc(c.id)}" data-other="${esc(c.other)}">
+        ${S.avatar(a)}<div class="txt"><b>${esc(a.display_name)}</b><small>${c.last_body ? esc(c.last_body) : 'ابدأوا المحادثة'}</small></div>
+        ${c.unread ? '<span class="dot"></span>' : ''}</a>`;
+    }).join('') : '<div class="empty" style="border:0">لسه مفيش محادثات. اضغط + وابدأ محادثة مع زميل.</div>';
+  }
+
+  function openThreadUI() { document.body.classList.add('open-thread'); $('noThread').hidden = true; $('threadBox').hidden = false; $('threadBox').style.display = 'flex'; }
+  function closeThreadUI() { document.body.classList.remove('open-thread'); curId = null; $('noThread').hidden = false; $('threadBox').hidden = true; history.replaceState(null, '', 'messages.html'); renderList(); }
+
+  async function openConv(id, otherId) {
+    curId = id; history.replaceState(null, '', 'messages.html?c=' + id);
+    const a = authorsMap[otherId] || (otherId ? (await S.authors([otherId]))[otherId] : null);
+    if (a) { $('tAv').outerHTML = S.avatar(a, 'sm').replace('class="avatar', 'id="tAv" class="avatar'); $('tName').textContent = a.display_name; }
+    openThreadUI(); renderList();
+    msgs = []; lastId = 0; $('tLog').innerHTML = '<div class="empty" style="border:0">بنحمّل الرسائل...</div>';
+    await loadMsgs(); clearInterval(poll); poll = setInterval(loadMsgs, 4000);
+    try { await S.DM.markRead(id); const r = convs.find(x => x.id === id); if (r) r.unread = false; } catch {}
+  }
+  async function loadMsgs() {
+    if (!curId) return;
+    try {
+      const rows = await S.DM.messages(curId);
+      if (rows.length === msgs.length) return;
+      msgs = rows; renderLog();
+    } catch {}
+  }
+  function renderLog() {
+    const l = $('tLog'); const atEnd = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
+    l.innerHTML = msgs.length ? msgs.map(m => `<div class="t-msg ${m.sender_id === S.me() ? 'me' : 'them'}" dir="auto">${esc(m.body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:inherit">$1</a>')}</div>`).join('') : '<div class="empty" style="border:0">ابدأ المحادثة هنا.</div>';
+    if (atEnd) l.scrollTop = l.scrollHeight;
+  }
+
+  $('list').addEventListener('click', e => { const a = e.target.closest('.conv-row'); if (!a) return; e.preventDefault(); openConv(a.dataset.id, a.dataset.other); });
+  $('bBack').addEventListener('click', () => { clearInterval(poll); closeThreadUI(); });
+  $('tForm').addEventListener('submit', async e => {
+    e.preventDefault(); const i = $('tIn'), body = i.value.trim(); if (!body || !curId) return;
+    const mid = 'm' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4);
+    i.value = '';
+    try { await S.DM.send(curId, body, mid); await loadMsgs(); const r = convs.find(x => x.id === curId); if (r) { r.last_message_at = new Date().toISOString(); r.last_body = body; } }
+    catch (er) { S.toast(S.friendly(er)); i.value = body; }
+  });
+
+  // ---- بدء محادثة جديدة: دوّر على زميل بالاسم ----
+  $('bNew').addEventListener('click', () => { const b = $('searchBox'); b.hidden = !b.hidden; if (!b.hidden) $('searchIn').focus(); });
+  let searchT = null;
+  $('searchIn').addEventListener('input', () => {
+    clearTimeout(searchT); const v = $('searchIn').value;
+    searchT = setTimeout(async () => {
+      if (v.trim().length < 2) { $('sres').hidden = true; return; }
+      try {
+        const rows = await S.searchLawyers(v);
+        const r = rows.filter(x => x.id !== S.me());
+        $('sres').innerHTML = r.length ? r.map(a => `<a href="#" data-start="${esc(a.id)}">${S.avatar(a)}<span>${esc(a.display_name)}${a.city ? ' • ' + esc(a.city) : ''}</span></a>`).join('') : '<div style="padding:10px 12px;color:var(--muted-foreground);font-size:13px">مفيش نتائج</div>';
+        $('sres').hidden = false;
+      } catch {}
+    }, 250);
+  });
+  $('sres').addEventListener('click', async e => {
+    const a = e.target.closest('[data-start]'); if (!a) return; e.preventDefault();
+    const other = a.dataset.start;
+    try {
+      const id = await S.DM.start(other);
+      $('searchBox').hidden = true; $('searchIn').value = ''; $('sres').hidden = true;
+      if (!convs.some(c => c.id === id)) convs.unshift({ id, other, last_message_at: null, last_body: null, unread: false });
+      await openConv(id, other);
+    } catch (er) { S.toast(S.friendly(er)); }
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('#searchBox') && !e.target.closest('#bNew')) $('sres').hidden = true; });
+
+  await loadList();
+  if (curId) { const c = convs.find(x => x.id === curId); if (c) await openConv(c.id, c.other); }
+  setInterval(loadList, 15000);
+})();
+</script>
+</body>
+</html>

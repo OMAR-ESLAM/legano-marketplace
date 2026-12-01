@@ -256,6 +256,7 @@
       if (r.status === 'requested') return reqCard(r);
       const act = r.status === 'requested' ? `<span><button class="soc-btn primary" data-a="acc" data-id="${esc(r.id)}" type="button">قبول</button> <button class="soc-btn" data-a="rej" data-id="${esc(r.id)}" type="button">رفض</button></span>`
         : ['accepted', 'live'].includes(r.status) ? `<a class="soc-btn primary" href="room.html?c=${esc(r.id)}">ادخل الغرفة</a>`
+        : ['confirmed', 'released'].includes(r.status) ? `<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span style="font-weight:800">${esc(C.ST[r.status] || r.status)}</span><a class="soc-btn" href="room.html?c=${esc(r.id)}">💬 المحادثة</a></span>`
         : `<span style="font-weight:800">${esc(C.ST[r.status] || r.status)}</span>`;
       return `<div class="cs-row${r.status === 'requested' ? ' new' : ''}"><div><b>${esc(r.client_name)}</b> • ${S.num(r.price)} ج<small>${esc(r.client_topic)}</small><small>${fmt(r.created_at)}</small></div>${act}</div>`;
     }).join('') : '<div class="empty">مفيش استشارات لسه. فعّل «أنا أونلاين» علشان تظهر للموكلين.</div>';

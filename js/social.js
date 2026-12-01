@@ -284,6 +284,7 @@
     cons: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></svg>',
     tools: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',
     plus: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    msg: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L3 20.5l1.6-5.1A8 8 0 1 1 21 12z"/></svg>',
   };
   // الزائر (الموكل) مفيش له منشورات ولا إشعارات. المحامي: 4 أيقونات + قايمة حسابه، وعلى الموبايل شريط سفلي.
   // ---------- شريط الموكل (بعد التسجيل): صورته ورصيده وقايمة حسابه ----------
@@ -321,6 +322,7 @@
     const item = (h, label, icon, extra = '') => `<a href="${h}" class="nav-ic${act(h)}" aria-label="${label}" title="${label}"${act(h) ? ' aria-current="page"' : ''}>${icon}<span class="nav-lb">${label}</span>${extra}</a>`;
     el.innerHTML = item('feed.html', 'المنشورات', IC.home) + item('groups.html', 'الجروبات', IC.groups) + item('/office/case-file.html', 'قضاياي', IC.cases) + item('referrals.html', 'الإنابات', IC.ref) + item('calendar.html', 'المفكرة', IC.cal) + item('tools.html', 'الأدوات', IC.tools)
       + item('consultations.html', 'استشارات', IC.cons, '<span class="nav-live" aria-hidden="true"></span><span class="nav-earn">اكسب 💰</span>').replace('class="nav-ic','class="nav-ic nav-hot')
+      + item('messages.html', 'الرسائل', IC.msg, '<span class="nav-dot nav-dot-msg" hidden></span>')
       + item('notifications.html', 'الإشعارات', BELL, '<span class="nav-dot" hidden></span>')
       + `<div class="nav-me"><button type="button" class="nav-av" id="navAv" aria-haspopup="menu" aria-expanded="false" aria-label="حسابي"><span class="avatar sm">${esc('؟')}</span></button>
         <div class="nav-menu" id="navMenu" role="menu" hidden>
@@ -340,7 +342,7 @@
       const t = (h, label, icon, extra = '') => `<a href="${h}" class="tb-i${act(h)}" aria-label="${label}">${icon}<span>${label}</span>${extra}</a>`;
       tb.innerHTML = t('feed.html', 'الرئيسية', IC.home) + t('groups.html', 'الجروبات', IC.groups)
         + `<a href="feed.html?compose=1" class="tb-plus" id="tbPlus" aria-label="منشور جديد">${IC.plus}</a>`
-        + t('consultations.html', 'استشارات', IC.cons, '<span class="nav-live"></span>').replace('class="tb-i','class="tb-i nav-hot') + t('/office/case-file.html', 'قضاياي', IC.cases) + t('notifications.html', 'الإشعارات', BELL, '<span class="nav-dot tb-dot" hidden></span>') + t('referrals.html', 'الإنابات', IC.ref) + t('calendar.html', 'المفكرة', IC.cal) + t('tools.html', 'الأدوات', IC.tools);
+        + t('consultations.html', 'استشارات', IC.cons, '<span class="nav-live"></span>').replace('class="tb-i','class="tb-i nav-hot') + t('/office/case-file.html', 'قضاياي', IC.cases) + t('messages.html', 'الرسائل', IC.msg, '<span class="nav-dot nav-dot-msg tb-dot" hidden></span>') + t('notifications.html', 'الإشعارات', BELL, '<span class="nav-dot tb-dot" hidden></span>') + t('referrals.html', 'الإنابات', IC.ref) + t('calendar.html', 'المفكرة', IC.cal) + t('tools.html', 'الأدوات', IC.tools);
       document.body.appendChild(tb); document.body.classList.add('has-tabbar');
       tb.querySelector('#tbPlus').addEventListener('click', e => { const c = document.querySelector('.comp-input'); if (c) { e.preventDefault(); c.click(); } });
     }
@@ -348,7 +350,8 @@
     // صورتي + عدّاد الإشعارات
     authors([me()]).then(m => { const a = m[me()]; if (a) btn.innerHTML = avatar(a, 'sm'); }).catch(() => {});
     const n = await unreadCount();
-    if (n) document.querySelectorAll('.nav-dot').forEach(d => { d.textContent = n > 99 ? '99+' : n; d.hidden = false; });
+    if (n) document.querySelectorAll('.nav-dot:not(.nav-dot-msg)').forEach(d => { d.textContent = n > 99 ? '99+' : n; d.hidden = false; });
+    try { const dn = await DM.unreadCount(); if (dn) document.querySelectorAll('.nav-dot-msg').forEach(d => { d.textContent = dn > 99 ? '99+' : dn; d.hidden = false; }); } catch {}
   }
 
   // ---------- كارت المنشور ----------
@@ -834,13 +837,23 @@
     ST: { requested: 'في انتظار رد المحامي', accepted: 'مقبولة: في انتظار الموافقة والدخول', live: 'جارية', awaiting_confirm: 'في انتظار تأكيد الموكل', confirmed: 'الموكل أكّد، في انتظار تحويل المنصة لمحفظتك', released: 'تمّت وتحوّلت للمحفظة', disputed: 'قيد المراجعة', refunded: 'اتردّت للموكل', cancelled: 'اتلغت', expired: 'انتهت من غير رد' },
   };
 
+  // ---------- رسائل بين زميل وزميل (بدون أي قيود على المحتوى) ----------
+  const DM = {
+    start: other => rpc('dm_start', { p_other: other }),
+    send: async (conv, body, mid) => { await rpc('dm_send', { p_conv: conv, p_body: body, p_mid: mid }); },
+    conversations: () => rpc('dm_conversations', {}),
+    messages: conv => call(`/rest/v1/lawyer_dm_messages?select=id,sender_id,body,created_at&conversation_id=eq.${conv}&order=id.asc&limit=500`),
+    markRead: conv => rpc('dm_mark_read', { p_conv: conv }),
+    unreadCount: () => rpc('dm_unread_count', {}),
+  };
+
   try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[0-9a-f]{8}$/i.test(r)) localStorage.setItem('lg_ref', r.toLowerCase()); } catch {}
   window.Social = {
-    Consult,
+    Consult, DM,
     listMarket, listMyReferrals, listTaken, createReferral, setReferralStatus, deleteReferral, makeOffer, withdrawOffer, acceptOffer, referralContact, referralStats, reviewPeer, myPeerReviews, peerChip, lawyersInfo, STAGES, todayISO, nextHearing, listCases, createCase, updateCase, deleteCase, addCaseUpdate, deleteCaseUpdate, caseLink, getCaseByToken, rateCase,
     setJoinMode, requestJoin, cancelRequest, myRequests, listRequests, reviewRequest, addGroupMember, removeGroupMember, searchLawyers, listGroups, myGroups, getGroup, createGroup, joinGroup, leaveGroup, deleteGroup, groupMembers,
     me, call, esc, badge, badges, avatar, ago, num, stars, toast, needLogin, friendly, TOPICS, AUDIENCES, REACTIONS, topicLabel, audLabel,
     listPosts, mount, mountComposer, mountNav, mountProfilePosts, profileSocial, follow, unfollow,
-    unreadCount, listNotifications, markAllRead, nameHTML, ratingStatus, rate, deviceId, photoUrl,
+    unreadCount, listNotifications, markAllRead, nameHTML, ratingStatus, rate, deviceId, photoUrl, authors,
   };
 })();
