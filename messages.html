@@ -16,41 +16,45 @@
   .logo-text { font-family: 'Syne', sans-serif; font-weight: 800; letter-spacing: 5px; font-size: 18px; text-decoration: none; background: linear-gradient(90deg, #0F172A, #92620C); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
   .top { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 20px; background: rgba(255,255,255,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
   #navSlot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  main.wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
-  h1 { font-size: 17px; margin: 0 0 12px; font-weight: 900; }
-  .msg-app { display: grid; grid-template-columns: 300px 1fr; gap: 14px; height: calc(100vh - 140px); min-height: 440px; }
-  .msg-list { overflow: hidden auto; }
-  .msg-list .soc-card { padding: 0; }
-  .m-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-  .m-head h2 { margin: 0; font-size: 14.5px; }
-  .m-new { border: 0; background: var(--gold); color: #fff; border-radius: 50%; width: 30px; height: 30px; font-size: 18px; font-weight: 900; cursor: pointer; line-height: 1; }
-  .conv-row { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-bottom: 1px solid var(--border); cursor: pointer; text-decoration: none; color: inherit; position: relative; }
+  main.wrap { max-width: 980px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; min-height: 0; }
+  h1 { font-size: 17px; margin: 0 0 12px; font-weight: 900; flex: none; }
+  .msg-app { display: grid; grid-template-columns: 300px 1fr; gap: 16px; flex: 1; min-height: 0; height: calc(100dvh - 150px); }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 2px 10px rgba(15,23,42,.05); overflow: hidden; height: 100%; display: flex; flex-direction: column; min-height: 0; }
+  .msg-list { min-height: 0; }
+  .m-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--border); flex: none; }
+  .m-head h2 { margin: 0; font-size: 15px; font-weight: 900; color: var(--gold); }
+  .m-new { border: 0; background: linear-gradient(135deg, var(--gold), var(--gold-soft)); color: #fff; border-radius: 50%; width: 34px; height: 34px; font-size: 19px; font-weight: 900; cursor: pointer; line-height: 1; box-shadow: 0 3px 10px rgba(146,98,12,.35); transition: transform .12s; }
+  .m-new:hover { transform: scale(1.07); }
+  #list { flex: 1; overflow-y: auto; min-height: 0; }
+  .conv-row { display: flex; align-items: center; gap: 11px; padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; text-decoration: none; color: inherit; position: relative; transition: background .12s; }
+  .conv-row:last-child { border-bottom: 0; }
   .conv-row:hover, .conv-row.on { background: var(--secondary); }
   .conv-row .txt { min-width: 0; flex: 1; }
-  .conv-row b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .conv-row small { display: block; color: var(--muted-foreground); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conv-row b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conv-row small { display: block; color: var(--muted-foreground); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .conv-row.unread b, .conv-row.unread small { color: var(--foreground); font-weight: 800; }
-  .conv-row .dot { width: 9px; height: 9px; border-radius: 50%; background: #DC2626; flex: none; }
-  .kind-tag { font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: 99px; background: var(--secondary); color: var(--gold-soft); flex: none; }
-  .thread { display: flex; flex-direction: column; min-height: 0; }
-  .thread .soc-card { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  .t-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
-  .t-head b { font-size: 14px; }
-  .t-back { display: none; border: 0; background: none; font-size: 18px; cursor: pointer; padding: 2px 4px; }
-  .t-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 7px; }
-  .t-msg { max-width: 72%; padding: 8px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.7; word-break: break-word; }
-  .t-msg.me { align-self: flex-start; background: var(--gold); color: #fff; border-bottom-left-radius: 4px; }
-  .t-msg.them { align-self: flex-end; background: var(--secondary); border-bottom-right-radius: 4px; }
-  .t-form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
-  .t-form input { flex: 1; min-width: 0; font-family: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 12px; }
-  .t-form button { font-family: inherit; font-weight: 700; font-size: 13px; padding: 9px 16px; border-radius: 12px; border: 0; background: var(--gold); color: #fff; cursor: pointer; }
-  .search-box { padding: 10px 12px; border-bottom: 1px solid var(--border); position: relative; }
+  .conv-row .dot { width: 9px; height: 9px; border-radius: 50%; background: #DC2626; flex: none; box-shadow: 0 0 0 3px rgba(220,38,38,.15); }
+  .thread { min-height: 0; }
+  .thread .panel { background: var(--background); }
+  .t-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); flex: none; background: var(--card); }
+  .t-head b { font-size: 14.5px; }
+  .t-back { display: none; border: 0; background: none; font-size: 20px; cursor: pointer; padding: 2px 6px; color: var(--gold-soft); }
+  .t-log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .t-msg { max-width: 72%; padding: 9px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.7; word-break: break-word; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .t-msg.me { align-self: flex-start; background: linear-gradient(135deg, var(--gold), #1E293B); color: #fff; border-bottom-left-radius: 4px; }
+  .t-msg.them { align-self: flex-end; background: #fff; border: 1px solid var(--border); border-bottom-right-radius: 4px; }
+  .t-form { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); background: var(--card); flex: none; }
+  .t-form input { flex: 1; min-width: 0; font-family: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--secondary); }
+  .t-form input:focus { outline: 0; border-color: var(--gold-soft); background: #fff; }
+  .t-form button { font-family: inherit; font-weight: 800; font-size: 13px; padding: 10px 18px; border-radius: 99px; border: 0; background: linear-gradient(135deg, var(--gold), var(--gold-soft)); color: #fff; cursor: pointer; }
+  .search-box { padding: 12px 16px; border-bottom: 1px solid var(--border); position: relative; flex: none; }
   .search-box input { width: 100%; font-family: inherit; font-size: 13.5px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; }
-  .sres { position: absolute; left: 12px; right: 12px; top: 54px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.12); z-index: 5; max-height: 260px; overflow: auto; }
-  .sres a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; text-decoration: none; color: inherit; }
+  .sres { position: absolute; left: 16px; right: 16px; top: 58px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.12); z-index: 5; max-height: 260px; overflow: auto; }
+  .sres a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; text-decoration: none; color: inherit; font-size: 13.5px; }
   .sres a:hover { background: var(--secondary); }
+  #noThread { display: flex; align-items: center; justify-content: center; flex: 1; }
   @media (max-width: 760px) {
-    .msg-app { grid-template-columns: 1fr; height: calc(100vh - 110px); }
+    .msg-app { grid-template-columns: 1fr; height: calc(100dvh - 118px); }
     body.open-thread .msg-list { display: none; }
     body:not(.open-thread) .thread { display: none; }
     .t-back { display: inline-block; }
@@ -65,15 +69,15 @@
     <h1>الرسائل</h1>
     <div class="msg-app">
       <div class="msg-list">
-        <div class="soc-card" style="height:100%;display:flex;flex-direction:column">
+        <div class="panel">
           <div class="m-head"><h2>المحادثات</h2><button class="m-new" id="bNew" type="button" title="محادثة جديدة مع زميل">+</button></div>
           <div class="search-box" id="searchBox" hidden><input id="searchIn" placeholder="دوّر على اسم زميل..." autocomplete="off"><div class="sres" id="sres" hidden></div></div>
-          <div id="list" style="flex:1;overflow:auto" aria-live="polite"><div class="empty" style="border:0">بنحمّل...</div></div>
+          <div id="list" aria-live="polite"><div class="empty" style="border:0">بنحمّل...</div></div>
         </div>
       </div>
       <div class="thread">
-        <div class="soc-card">
-          <div id="noThread" class="empty" style="border:0;margin:auto">اختار محادثة من القايمة، أو ابدأ محادثة جديدة مع زميل.</div>
+        <div class="panel">
+          <div id="noThread" class="empty" style="border:0">اختار محادثة من القايمة، أو ابدأ محادثة جديدة مع زميل.</div>
           <div id="threadBox" hidden style="display:flex;flex-direction:column;height:100%;min-height:0">
             <div class="t-head"><button class="t-back" id="bBack" type="button" aria-label="رجوع">→</button><span class="avatar sm" id="tAv"></span><b id="tName"></b></div>
             <div class="t-log" id="tLog"></div>
@@ -94,7 +98,7 @@
   if (!S.me()) { $('gate').hidden = false; return; }
   $('app').hidden = false;
 
-  let convs = [], authorsMap = {}, curId = q.get('c') || null, msgs = [], lastId = 0, poll = null;
+  let convs = [], authorsMap = {}, curId = q.get('c') || null, msgs = [], loadedOnce = false, poll = null;
 
   function fmtTime(d) { if (!d) return ''; const dt = new Date(d), now = new Date(); const sameDay = dt.toDateString() === now.toDateString(); return sameDay ? dt.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : dt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }); }
 
@@ -122,7 +126,7 @@
     const a = authorsMap[otherId] || (otherId ? (await S.authors([otherId]))[otherId] : null);
     if (a) { $('tAv').outerHTML = S.avatar(a, 'sm').replace('class="avatar', 'id="tAv" class="avatar'); $('tName').textContent = a.display_name; }
     openThreadUI(); renderList();
-    msgs = []; lastId = 0; $('tLog').innerHTML = '<div class="empty" style="border:0">بنحمّل الرسائل...</div>';
+    msgs = []; loadedOnce = false; $('tLog').innerHTML = '<div class="empty" style="border:0">بنحمّل الرسائل...</div>';
     await loadMsgs(); clearInterval(poll); poll = setInterval(loadMsgs, 4000);
     try { await S.DM.markRead(id); const r = convs.find(x => x.id === id); if (r) r.unread = false; } catch {}
   }
@@ -130,8 +134,8 @@
     if (!curId) return;
     try {
       const rows = await S.DM.messages(curId);
-      if (rows.length === msgs.length) return;
-      msgs = rows; renderLog();
+      if (loadedOnce && rows.length === msgs.length) return;
+      loadedOnce = true; msgs = rows; renderLog();
     } catch {}
   }
   function renderLog() {
