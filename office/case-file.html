@@ -438,6 +438,7 @@ table.bailiff-table tbody tr:hover{background:rgba(212,175,55,0.045);}
           <input id="fTags" placeholder="مثال: عاجل، متابعة قريبة">
         </div>
       </div>
+      <div id="caseDatesHint" style="color:var(--gray);font-size:11.5px;margin:4px 2px 14px;"></div>
       <button class="btn-save-info" id="btnSaveInfo">حفظ البيانات</button>
     </div>
 
@@ -855,6 +856,9 @@ async function openDetail(caseId) {
   document.getElementById('fCaseNumber').value = c.caseNumber || '';
   document.getElementById('fPoliceStation').value = c.policeStation || '';
   document.getElementById('fTags').value = (c.tags || []).join('، ');
+  const createdTxt = c.createdAt ? new Date(c.createdAt).toLocaleDateString('ar-EG') : '—';
+  const updatedTxt = c.updatedAt ? new Date(c.updatedAt).toLocaleDateString('ar-EG') : '—';
+  document.getElementById('caseDatesHint').textContent = `اتفتحت القضية: ${createdTxt} · آخر تحديث: ${updatedTxt}`;
   const fPsField = document.getElementById('fPoliceStationField');
   fPsField.style.display = typeSel.value === 'جنائي' ? 'block' : 'none';
   typeSel.onchange = () => { fPsField.style.display = typeSel.value === 'جنائي' ? 'block' : 'none'; };
@@ -916,7 +920,9 @@ document.getElementById('btnDeleteCase').addEventListener('click', async () => {
 });
 
 document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => {
+  tab.addEventListener('click', async () => {
+    const leavingNotes = document.getElementById('panel-notes').classList.contains('active') && tab.dataset.tab !== 'notes';
+    if (leavingNotes) await saveNotesIfChanged();
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     tab.classList.add('active');
@@ -924,6 +930,8 @@ document.querySelectorAll('.tab').forEach(tab => {
     markTabSeen(currentCaseId, tab.dataset.tab);
   });
 });
+document.getElementById('btnBackToList').addEventListener('click', saveNotesIfChanged);
+window.addEventListener('beforeunload', () => { saveNotesIfChanged(); });
 
 const TOOL_LABELS = { '3oqood': 'صياغة عقود', 'inzarat': 'إنذارات', 'junah': 'صيغ جنح', 'tahlil': 'تحليل قضايا' };
 
@@ -1706,14 +1714,24 @@ document.getElementById('btnAddPayment').addEventListener('click', async () => {
 });
 
 /* ---------- notes tab ---------- */
+let lastSavedNotes = '';
 function loadNotes(c) {
   document.getElementById('notesTextarea').value = c.quickNotes || '';
+  lastSavedNotes = c.quickNotes || '';
   document.getElementById('notesSavedHint').textContent = '';
+}
+async function saveNotesIfChanged() {
+  const val = document.getElementById('notesTextarea').value;
+  if (val === lastSavedNotes || !currentCaseId) return;
+  await window.CaseWidget.updateCase(currentCaseId, { quickNotes: val });
+  lastSavedNotes = val;
+  document.getElementById('notesSavedHint').textContent = 'اتحفظت تلقائي ' + new Date().toLocaleTimeString('ar-EG');
 }
 document.getElementById('btnSaveNotes').addEventListener('click', async () => {
   const btn = document.getElementById('btnSaveNotes');
   btn.disabled = true;
   await window.CaseWidget.updateCase(currentCaseId, { quickNotes: document.getElementById('notesTextarea').value });
+  lastSavedNotes = document.getElementById('notesTextarea').value;
   btn.disabled = false;
   document.getElementById('notesSavedHint').textContent = 'اتحفظت آخر مرة ' + new Date().toLocaleTimeString('ar-EG');
   window.CaseWidget.toast('تم حفظ الملاحظات ✓');
