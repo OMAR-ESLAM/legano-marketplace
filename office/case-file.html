@@ -23,6 +23,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--white);}
 a{color:inherit;}
 
 .top-nav{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:200;}
+@media (max-width:420px){.top-nav{padding:0 12px;gap:8px;} .nav-section{display:none;}}
 .nav-back{font-size:11px;color:var(--cyber);text-decoration:none;letter-spacing:1px;border:1px solid rgba(0,229,255,0.2);padding:6px 14px;border-radius:8px;}
 .nav-back:hover{background:rgba(0,229,255,0.07);}
 .nav-section{font-size:11px;letter-spacing:3px;color:var(--gray);font-weight:600;}
@@ -355,8 +356,6 @@ table.bailiff-table tbody tr:hover{background:rgba(212,175,55,0.045);}
 <div class="top-nav">
   <a href="/" class="nav-back">← الرئيسية</a>
   <span class="nav-section">◈ ملفات القضايا</span>
-  <a href="/dashboard.html" style="font-size:11px;color:var(--gold);text-decoration:none;letter-spacing:1px;border:1px solid rgba(212,175,55,0.3);padding:6px 14px;border-radius:8px;">🔍 ظهورك في السوق</a>
-  <a href="dashboard.html" id="navDashLink" style="font-size:11px;color:var(--cyber);text-decoration:none;letter-spacing:1px;border:1px solid rgba(0,229,255,0.2);padding:6px 14px;border-radius:8px;position:relative;">لوحة التحكم ◷<span id="navAlertBadge" style="display:none;position:absolute;top:-7px;left:-7px;background:#ff6b6b;color:#fff;border-radius:9px;font-size:10px;font-weight:800;padding:1px 6px;"></span></a>
   <a href="/" class="nav-logo">Legano</a>
 </div>
 
@@ -713,18 +712,7 @@ async function boot() {
     const params = new URLSearchParams(location.search);
     const caseId = params.get('case');
     if (caseId) openDetail(caseId);
-    refreshAlertBadge(user);
   });
-}
-
-async function refreshAlertBadge(user) {
-  try {
-    const summary = await window.CaseWidget.getDashboardSummary(user.email);
-    const n = summary.deadlines.length;
-    const badge = document.getElementById('navAlertBadge');
-    badge.style.display = n ? 'block' : 'none';
-    badge.textContent = n > 9 ? '9+' : String(n);
-  } catch (e) {}
 }
 
 async function refreshCases() {
