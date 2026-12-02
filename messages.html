@@ -47,9 +47,29 @@
   .t-tick { font-size: 10.5px; opacity: .8; margin-inline-start: 5px; letter-spacing: -2px; }
   .t-tick.seen { color: #67E8F9; opacity: 1; }
   .t-img { max-width: 220px; max-height: 260px; border-radius: 11px; display: block; object-fit: cover; }
-  .t-audio { max-width: 230px; display: block; height: 34px; }
   .t-media-btn { border: 1px solid var(--border); background: var(--secondary); color: inherit; padding: 8px 13px; border-radius: 12px; font-size: 12.5px; cursor: pointer; font-family: inherit; }
   .t-msg.me .t-media-btn { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.3); }
+  .voice-player { display: flex; align-items: center; gap: 8px; width: 228px; max-width: 100%; height: 38px; padding: 0 2px; }
+  .voice-player audio { display: none; }
+  .vp-play { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px; padding: 0; line-height: 1; }
+  .t-msg.me .vp-play { background: #fff; color: var(--gold); }
+  .t-msg.them .vp-play { background: linear-gradient(135deg, var(--gold), var(--gold-soft)); color: #fff; }
+  .vp-spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(128,128,128,.35); border-top-color: currentColor; animation: vpspin .7s linear infinite; }
+  @keyframes vpspin { to { transform: rotate(360deg); } }
+  .vp-wave { position: relative; flex: 1; height: 22px; cursor: pointer; min-width: 0; }
+  .vp-bars { position: absolute; inset: 0; display: flex; align-items: center; gap: 2px; }
+  .vp-bars span { width: 2.5px; border-radius: 2px; flex: none; }
+  .vp-bars-bg span { background: rgba(255,255,255,.38); }
+  .t-msg.them .vp-bars-bg span { background: #D8DEE8; }
+  .vp-bars-fg { overflow: hidden; width: 0%; }
+  .vp-bars-fg span { background: #67E8F9; }
+  .t-msg.them .vp-bars-fg span { background: var(--gold-soft); }
+  .vp-time { flex: none; font-size: 11px; font-variant-numeric: tabular-nums; opacity: .85; min-width: 30px; text-align: center; }
+  .vp-speed { flex: none; border: 0; border-radius: 99px; font-size: 11px; font-weight: 800; padding: 3px 8px; cursor: pointer; font-family: inherit; }
+  .t-msg.me .vp-speed { background: rgba(255,255,255,.18); color: #fff; }
+  .t-msg.them .vp-speed { background: var(--secondary); color: var(--gold-soft); }
+  .voice-player.vp-loading .vp-play { opacity: .75; cursor: default; }
+  .voice-player.vp-loading .vp-speed { opacity: .5; pointer-events: none; }
   .t-form { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--card); flex: none; }
   .t-form input { flex: 1; min-width: 0; font-family: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--secondary); }
   .t-form input:focus { outline: 0; border-color: var(--gold-soft); background: #fff; }
@@ -118,6 +138,8 @@
 
   let convs = [], authorsMap = {}, curId = q.get('c') || null, msgs = [], loadedOnce = false, poll = null, curOtherRead = null;
   const mediaCache = new Map();
+  const fetchingMedia = new Set();
+  let curPlayingAudio = null;
 
   function fmtTime(d) { if (!d) return ''; const dt = new Date(d), now = new Date(); const sameDay = dt.toDateString() === now.toDateString(); return sameDay ? dt.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : dt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }); }
   function fmtDur(s) { s = Math.max(0, Math.round(s || 0)); const m = Math.floor(s / 60), sec = s % 60; return m + ':' + String(sec).padStart(2, '0'); }
@@ -181,13 +203,63 @@
       }
     }, { once: true });
   }
+  function seededBars(seed, count) {
+    count = count || 24;
+    let x = (Math.abs(Number(seed)) || 1) % 2147483647; if (x <= 0) x += 2147483646;
+    const out = [];
+    for (let i = 0; i < count; i++) { x = (x * 16807) % 2147483647; out.push(4 + Math.round((x / 2147483647) * 15)); }
+    return out;
+  }
+  function voicePlayerHtml(m) {
+    const bars = seededBars(m.id).map(h => `<span style="height:${h}px"></span>`).join('');
+    const loaded = mediaCache.has(m.id);
+    const src = loaded ? mediaCache.get(m.id).url : '';
+    return `<div class="voice-player${loaded ? '' : ' vp-loading'}" data-mid="${m.id}" data-dur="${m.media_duration || 0}">
+      <button type="button" class="vp-play" aria-label="تشغيل">${loaded ? '▶' : '<span class="vp-spinner"></span>'}</button>
+      <div class="vp-wave"><div class="vp-bars vp-bars-bg">${bars}</div><div class="vp-bars vp-bars-fg" style="width:0%">${bars}</div></div>
+      <span class="vp-time">${fmtDur(m.media_duration || 0)}</span>
+      <button type="button" class="vp-speed" data-rate="1">1×</button>
+      <audio preload="auto"${src ? ` src="${src}"` : ''}></audio>
+    </div>`;
+  }
+  function wireVoiceAudio(mid) {
+    const el = $('tLog').querySelector(`.voice-player[data-mid="${mid}"]`); if (!el) return;
+    const audio = el.querySelector('audio'); const fg = el.querySelector('.vp-bars-fg');
+    const timeEl = el.querySelector('.vp-time'); const playBtn = el.querySelector('.vp-play');
+    const totalDur = Number(el.dataset.dur) || 0;
+    audio.addEventListener('timeupdate', () => {
+      const d = totalDur || audio.duration || 0;
+      fg.style.width = (d ? Math.min(100, (audio.currentTime / d) * 100) : 0) + '%';
+      timeEl.textContent = fmtDur(audio.currentTime);
+    });
+    audio.addEventListener('ended', () => { fg.style.width = '0%'; timeEl.textContent = fmtDur(totalDur); playBtn.textContent = '▶'; if (curPlayingAudio === audio) curPlayingAudio = null; });
+    audio.addEventListener('pause', () => { playBtn.textContent = '▶'; });
+    audio.addEventListener('play', () => { playBtn.textContent = '⏸'; });
+    fixRecordedAudioDuration(audio);
+  }
+  async function ensureVoiceLoaded(m) {
+    if (mediaCache.has(m.id) || fetchingMedia.has(m.id)) { if (mediaCache.has(m.id)) wireVoiceAudio(m.id); return; }
+    fetchingMedia.add(m.id);
+    try {
+      const d = await S.DM.media(curId, m.id);
+      if (d) {
+        const cleanB64 = String(d.b64 || '').replace(/[\r\n\s]/g, '');
+        const url = URL.createObjectURL(b64ToBlob(cleanB64, d.mime));
+        mediaCache.set(m.id, { url });
+        const el = $('tLog').querySelector(`.voice-player[data-mid="${m.id}"]`);
+        if (el) {
+          el.classList.remove('vp-loading');
+          el.querySelector('.vp-play').textContent = '▶';
+          el.querySelector('audio').src = url;
+          wireVoiceAudio(m.id);
+        }
+      }
+    } catch {} finally { fetchingMedia.delete(m.id); }
+  }
   function mediaHtml(m) {
-    if (mediaCache.has(m.id)) {
-      const d = mediaCache.get(m.id);
-      return m.kind === 'image' ? `<img src="${d.url}" class="t-img" alt="صورة">` : `<audio controls src="${d.url}" class="t-audio"></audio>`;
-    }
-    if (m.kind === 'image') return `<button type="button" class="t-media-btn" data-mid="${m.id}">📷 اضغط لعرض الصورة</button>`;
-    return `<button type="button" class="t-media-btn" data-mid="${m.id}">🎤 رسالة صوتية${m.media_duration ? ' (' + fmtDur(m.media_duration) + ')' : ''} — اضغط للتشغيل</button>`;
+    if (m.kind === 'voice') return voicePlayerHtml(m);
+    if (mediaCache.has(m.id)) { const d = mediaCache.get(m.id); return `<img src="${d.url}" class="t-img" alt="صورة">`; }
+    return `<button type="button" class="t-media-btn" data-mid="${m.id}">📷 اضغط لعرض الصورة</button>`;
   }
   function renderLog() {
     const l = $('tLog'); const atEnd = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
@@ -198,10 +270,35 @@
       const tick = mine ? `<span class="t-tick${seen ? ' seen' : ''}">${seen ? '✓✓' : '✓'}</span>` : '';
       return `<div class="t-msg ${mine ? 'me' : 'them'}${m.kind && m.kind !== 'text' ? ' media' : ''}" dir="auto">${body}${tick}</div>`;
     }).join('') : '<div class="empty" style="border:0">ابدأ المحادثة هنا.</div>';
-    l.querySelectorAll('audio.t-audio').forEach(fixRecordedAudioDuration);
+    msgs.forEach(m => { if (m.kind === 'voice') ensureVoiceLoaded(m); });
     if (atEnd) l.scrollTop = l.scrollHeight;
   }
   $('tLog').addEventListener('click', async e => {
+    const playBtn = e.target.closest('.vp-play');
+    if (playBtn) {
+      const el = playBtn.closest('.voice-player'); if (!el || el.classList.contains('vp-loading')) return;
+      const audio = el.querySelector('audio'); if (!audio || !audio.src) return;
+      if (curPlayingAudio && curPlayingAudio !== audio) curPlayingAudio.pause();
+      if (audio.paused) { curPlayingAudio = audio; audio.play().catch(() => {}); } else { audio.pause(); }
+      return;
+    }
+    const speedBtn = e.target.closest('.vp-speed');
+    if (speedBtn) {
+      const el = speedBtn.closest('.voice-player'); const audio = el && el.querySelector('audio');
+      const rates = [1, 1.5, 2]; const idx = (rates.indexOf(Number(speedBtn.dataset.rate)) + 1) % rates.length; const nr = rates[idx];
+      speedBtn.dataset.rate = nr; speedBtn.textContent = nr + '×';
+      if (audio) audio.playbackRate = nr;
+      return;
+    }
+    const wave = e.target.closest('.vp-wave');
+    if (wave) {
+      const el = wave.closest('.voice-player'); const audio = el && el.querySelector('audio'); if (!audio || !audio.src) return;
+      const totalDur = Number(el.dataset.dur) || audio.duration || 0; if (!totalDur) return;
+      const rect = wave.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (rect.right - e.clientX) / rect.width));
+      audio.currentTime = ratio * totalDur;
+      return;
+    }
     const b = e.target.closest('.t-media-btn'); if (!b) return;
     const mid = Number(b.dataset.mid); const m = msgs.find(x => x.id === mid); if (!m) return;
     b.textContent = 'بنحمّل...'; b.disabled = true;
