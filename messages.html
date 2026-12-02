@@ -164,6 +164,23 @@
       try { await S.DM.markRead(curId); } catch {}
     } catch {}
   }
+  function b64ToBlob(b64, mime) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime || 'application/octet-stream' });
+  }
+  function fixRecordedAudioDuration(audio) {
+    audio.addEventListener('loadedmetadata', () => {
+      if (audio.duration === Infinity || isNaN(audio.duration)) {
+        audio.currentTime = 1e101;
+        audio.addEventListener('timeupdate', function onTU() {
+          audio.removeEventListener('timeupdate', onTU);
+          audio.currentTime = 0;
+        }, { once: true });
+      }
+    }, { once: true });
+  }
   function mediaHtml(m) {
     if (mediaCache.has(m.id)) {
       const d = mediaCache.get(m.id);
@@ -181,6 +198,7 @@
       const tick = mine ? `<span class="t-tick${seen ? ' seen' : ''}">${seen ? '✓✓' : '✓'}</span>` : '';
       return `<div class="t-msg ${mine ? 'me' : 'them'}${m.kind && m.kind !== 'text' ? ' media' : ''}" dir="auto">${body}${tick}</div>`;
     }).join('') : '<div class="empty" style="border:0">ابدأ المحادثة هنا.</div>';
+    l.querySelectorAll('audio.t-audio').forEach(fixRecordedAudioDuration);
     if (atEnd) l.scrollTop = l.scrollHeight;
   }
   $('tLog').addEventListener('click', async e => {
@@ -191,7 +209,9 @@
       const d = await S.DM.media(curId, mid);
       if (!d) { b.textContent = 'الملف اتمسح أو مش موجود'; return; }
       const cleanB64 = String(d.b64 || '').replace(/[\r\n\s]/g, '');
-      mediaCache.set(mid, { url: `data:${d.mime || 'application/octet-stream'};base64,${cleanB64}` });
+      const blob = b64ToBlob(cleanB64, d.mime);
+      const url = URL.createObjectURL(blob);
+      mediaCache.set(mid, { url });
       renderLog();
     } catch (er) { b.textContent = 'فشل التحميل، جرّب تاني'; b.disabled = false; }
   });
