@@ -190,7 +190,8 @@
     try {
       const d = await S.DM.media(curId, mid);
       if (!d) { b.textContent = 'الملف اتمسح أو مش موجود'; return; }
-      mediaCache.set(mid, { url: `data:${d.mime || 'application/octet-stream'};base64,${d.b64}` });
+      const cleanB64 = String(d.b64 || '').replace(/[\r\n\s]/g, '');
+      mediaCache.set(mid, { url: `data:${d.mime || 'application/octet-stream'};base64,${cleanB64}` });
       renderLog();
     } catch (er) { b.textContent = 'فشل التحميل، جرّب تاني'; b.disabled = false; }
   });
