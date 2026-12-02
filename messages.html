@@ -20,7 +20,7 @@
   h1 { font-size: 17px; margin: 0 0 12px; font-weight: 900; flex: none; }
   .msg-app { display: grid; grid-template-columns: 300px 1fr; gap: 16px; flex: 1; min-height: 0; height: calc(100dvh - 150px); }
   .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 2px 10px rgba(15,23,42,.05); overflow: hidden; height: 100%; display: flex; flex-direction: column; min-height: 0; }
-  .msg-list { min-height: 0; }
+  .msg-list { min-height: 0; min-width: 0; }
   .m-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--border); flex: none; }
   .m-head h2 { margin: 0; font-size: 15px; font-weight: 900; color: var(--gold); }
   .m-new { border: 0; background: linear-gradient(135deg, var(--gold), var(--gold-soft)); color: #fff; border-radius: 50%; width: 34px; height: 34px; font-size: 19px; font-weight: 900; cursor: pointer; line-height: 1; box-shadow: 0 3px 10px rgba(146,98,12,.35); transition: transform .12s; }
@@ -34,7 +34,7 @@
   .conv-row small { display: block; color: var(--muted-foreground); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .conv-row.unread b, .conv-row.unread small { color: var(--foreground); font-weight: 800; }
   .conv-row .dot { width: 9px; height: 9px; border-radius: 50%; background: #DC2626; flex: none; box-shadow: 0 0 0 3px rgba(220,38,38,.15); }
-  .thread { min-height: 0; }
+  .thread { min-height: 0; min-width: 0; }
   .thread .panel { background: var(--background); }
   .t-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); flex: none; background: var(--card); }
   .t-head b { font-size: 14.5px; }
@@ -43,10 +43,21 @@
   .t-msg { max-width: 72%; padding: 9px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.7; word-break: break-word; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
   .t-msg.me { align-self: flex-start; background: linear-gradient(135deg, var(--gold), #1E293B); color: #fff; border-bottom-left-radius: 4px; }
   .t-msg.them { align-self: flex-end; background: #fff; border: 1px solid var(--border); border-bottom-right-radius: 4px; }
-  .t-form { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); background: var(--card); flex: none; }
+  .t-msg.media { padding: 7px; }
+  .t-tick { font-size: 10.5px; opacity: .8; margin-inline-start: 5px; letter-spacing: -2px; }
+  .t-tick.seen { color: #67E8F9; opacity: 1; }
+  .t-img { max-width: 220px; max-height: 260px; border-radius: 11px; display: block; object-fit: cover; }
+  .t-audio { max-width: 230px; display: block; height: 34px; }
+  .t-media-btn { border: 1px solid var(--border); background: var(--secondary); color: inherit; padding: 8px 13px; border-radius: 12px; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+  .t-msg.me .t-media-btn { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.3); }
+  .t-form { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--card); flex: none; }
   .t-form input { flex: 1; min-width: 0; font-family: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--secondary); }
   .t-form input:focus { outline: 0; border-color: var(--gold-soft); background: #fff; }
-  .t-form button { font-family: inherit; font-weight: 800; font-size: 13px; padding: 10px 18px; border-radius: 99px; border: 0; background: linear-gradient(135deg, var(--gold), var(--gold-soft)); color: #fff; cursor: pointer; }
+  .t-form button[type="submit"] { font-family: inherit; font-weight: 800; font-size: 13px; padding: 10px 18px; border-radius: 99px; border: 0; background: linear-gradient(135deg, var(--gold), var(--gold-soft)); color: #fff; cursor: pointer; flex: none; }
+  .t-ic { border: 0; background: none; font-size: 20px; cursor: pointer; padding: 6px; line-height: 1; color: var(--gold-soft); flex: none; }
+  .t-ic.rec { color: #DC2626; animation: tpulse 1s infinite; }
+  #recTime { font-size: 12px; color: #DC2626; font-weight: 800; flex: none; }
+  @keyframes tpulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
   .search-box { padding: 12px 16px; border-bottom: 1px solid var(--border); position: relative; flex: none; }
   .search-box input { width: 100%; font-family: inherit; font-size: 13.5px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; }
   .sres { position: absolute; left: 16px; right: 16px; top: 58px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.12); z-index: 5; max-height: 260px; overflow: auto; }
@@ -81,7 +92,14 @@
           <div id="threadBox" hidden style="display:flex;flex-direction:column;height:100%;min-height:0">
             <div class="t-head"><button class="t-back" id="bBack" type="button" aria-label="رجوع">→</button><span class="avatar sm" id="tAv"></span><b id="tName"></b></div>
             <div class="t-log" id="tLog"></div>
-            <form class="t-form" id="tForm" autocomplete="off"><input id="tIn" maxlength="4000" placeholder="اكتب رسالة..." aria-label="رسالة"><button type="submit">إرسال</button></form>
+            <form class="t-form" id="tForm" autocomplete="off">
+              <input type="file" id="tFile" accept="image/*" hidden>
+              <button type="button" class="t-ic" id="bAttach" title="إرفاق صورة">📎</button>
+              <button type="button" class="t-ic" id="bMic" title="تسجيل صوتي">🎙️</button>
+              <span id="recTime" hidden>0:00</span>
+              <input id="tIn" maxlength="4000" placeholder="اكتب رسالة..." aria-label="رسالة">
+              <button type="submit">إرسال</button>
+            </form>
           </div>
         </div>
       </div>
@@ -98,15 +116,21 @@
   if (!S.me()) { $('gate').hidden = false; return; }
   $('app').hidden = false;
 
-  let convs = [], authorsMap = {}, curId = q.get('c') || null, msgs = [], loadedOnce = false, poll = null;
+  let convs = [], authorsMap = {}, curId = q.get('c') || null, msgs = [], loadedOnce = false, poll = null, curOtherRead = null;
+  const mediaCache = new Map();
 
   function fmtTime(d) { if (!d) return ''; const dt = new Date(d), now = new Date(); const sameDay = dt.toDateString() === now.toDateString(); return sameDay ? dt.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : dt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }); }
+  function fmtDur(s) { s = Math.max(0, Math.round(s || 0)); const m = Math.floor(s / 60), sec = s % 60; return m + ':' + String(sec).padStart(2, '0'); }
+  function genMid() { return 'm' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); }
+  function fileToB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); }); }
+  function touchConvPreview(text) { const r = convs.find(x => x.id === curId); if (r) { r.last_message_at = new Date().toISOString(); r.last_body = text; } }
 
   async function loadList() {
     try { convs = await S.DM.conversations(); } catch (e) { $('list').innerHTML = `<div class="empty" style="border:0">${esc(S.friendly(e))}</div>`; return; }
     const ids = convs.map(c => c.other);
     authorsMap = await S.authors(ids);
     renderList();
+    if (curId) { const c = convs.find(x => x.id === curId); if (c) { curOtherRead = c.other_last_read || null; if (loadedOnce) renderLog(); } }
   }
   function renderList() {
     const rows = convs.filter(c => authorsMap[c.other]);
@@ -126,7 +150,8 @@
     const a = authorsMap[otherId] || (otherId ? (await S.authors([otherId]))[otherId] : null);
     if (a) { $('tAv').outerHTML = S.avatar(a, 'sm').replace('class="avatar', 'id="tAv" class="avatar'); $('tName').textContent = a.display_name; }
     openThreadUI(); renderList();
-    msgs = []; loadedOnce = false; $('tLog').innerHTML = '<div class="empty" style="border:0">بنحمّل الرسائل...</div>';
+    msgs = []; loadedOnce = false; curOtherRead = (convs.find(x => x.id === id) || {}).other_last_read || null;
+    $('tLog').innerHTML = '<div class="empty" style="border:0">بنحمّل الرسائل...</div>';
     await loadMsgs(); clearInterval(poll); poll = setInterval(loadMsgs, 4000);
     try { await S.DM.markRead(id); const r = convs.find(x => x.id === id); if (r) r.unread = false; } catch {}
   }
@@ -136,13 +161,39 @@
       const rows = await S.DM.messages(curId);
       if (loadedOnce && rows.length === msgs.length) return;
       loadedOnce = true; msgs = rows; renderLog();
+      try { await S.DM.markRead(curId); } catch {}
     } catch {}
+  }
+  function mediaHtml(m) {
+    if (mediaCache.has(m.id)) {
+      const d = mediaCache.get(m.id);
+      return m.kind === 'image' ? `<img src="${d.url}" class="t-img" alt="صورة">` : `<audio controls src="${d.url}" class="t-audio"></audio>`;
+    }
+    if (m.kind === 'image') return `<button type="button" class="t-media-btn" data-mid="${m.id}">📷 اضغط لعرض الصورة</button>`;
+    return `<button type="button" class="t-media-btn" data-mid="${m.id}">🎤 رسالة صوتية${m.media_duration ? ' (' + fmtDur(m.media_duration) + ')' : ''} — اضغط للتشغيل</button>`;
   }
   function renderLog() {
     const l = $('tLog'); const atEnd = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
-    l.innerHTML = msgs.length ? msgs.map(m => `<div class="t-msg ${m.sender_id === S.me() ? 'me' : 'them'}" dir="auto">${esc(m.body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:inherit">$1</a>')}</div>`).join('') : '<div class="empty" style="border:0">ابدأ المحادثة هنا.</div>';
+    l.innerHTML = msgs.length ? msgs.map(m => {
+      const mine = m.sender_id === S.me();
+      const body = m.kind && m.kind !== 'text' ? mediaHtml(m) : esc(m.body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:inherit">$1</a>');
+      const seen = mine && curOtherRead && new Date(m.created_at) <= new Date(curOtherRead);
+      const tick = mine ? `<span class="t-tick${seen ? ' seen' : ''}">${seen ? '✓✓' : '✓'}</span>` : '';
+      return `<div class="t-msg ${mine ? 'me' : 'them'}${m.kind && m.kind !== 'text' ? ' media' : ''}" dir="auto">${body}${tick}</div>`;
+    }).join('') : '<div class="empty" style="border:0">ابدأ المحادثة هنا.</div>';
     if (atEnd) l.scrollTop = l.scrollHeight;
   }
+  $('tLog').addEventListener('click', async e => {
+    const b = e.target.closest('.t-media-btn'); if (!b) return;
+    const mid = Number(b.dataset.mid); const m = msgs.find(x => x.id === mid); if (!m) return;
+    b.textContent = 'بنحمّل...'; b.disabled = true;
+    try {
+      const d = await S.DM.media(curId, mid);
+      if (!d) { b.textContent = 'الملف اتمسح أو مش موجود'; return; }
+      mediaCache.set(mid, { url: `data:${d.mime || 'application/octet-stream'};base64,${d.b64}` });
+      renderLog();
+    } catch (er) { b.textContent = 'فشل التحميل، جرّب تاني'; b.disabled = false; }
+  });
 
   $('list').addEventListener('click', e => { const a = e.target.closest('.conv-row'); if (!a) return; e.preventDefault(); openConv(a.dataset.id, a.dataset.other); });
   $('bBack').addEventListener('click', () => { clearInterval(poll); closeThreadUI(); });
@@ -180,6 +231,45 @@
     } catch (er) { S.toast(S.friendly(er)); }
   });
   document.addEventListener('click', e => { if (!e.target.closest('#searchBox') && !e.target.closest('#bNew')) $('sres').hidden = true; });
+
+  // ---- إرفاق صورة ----
+  $('bAttach').addEventListener('click', () => { if (curId) $('tFile').click(); });
+  $('tFile').addEventListener('change', async () => {
+    const f = $('tFile').files[0]; $('tFile').value = ''; if (!f || !curId) return;
+    if (!/^image\//.test(f.type)) { S.toast('إرفاق الصور بس متاح'); return; }
+    if (f.size > 6000000) { S.toast('الصورة أكبر من 6 ميجا'); return; }
+    try { const b64 = await fileToB64(f); await S.DM.sendMedia(curId, 'image', f.type, f.name, b64, null, genMid()); await loadMsgs(); touchConvPreview('📷 صورة'); renderList(); }
+    catch (er) { S.toast(S.friendly(er)); }
+  });
+
+  // ---- تسجيل صوتي: دوس تاني يبدأ، دوس تاني يوقف ويبعت ----
+  let mediaRec = null, recChunks = [], recStart = 0, recTimer = null, recMaxT = null;
+  $('bMic').addEventListener('click', async () => {
+    if (!curId) return;
+    if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { S.toast('متصفحك ما بيدعمش التسجيل الصوتي'); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recChunks = [];
+      const mt = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(x => window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x));
+      mediaRec = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined);
+      mediaRec.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+      mediaRec.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        clearInterval(recTimer); clearTimeout(recMaxT); $('bMic').classList.remove('rec'); $('recTime').hidden = true;
+        const dur = Math.round((Date.now() - recStart) / 1000);
+        const blob = new Blob(recChunks, { type: (mediaRec && mediaRec.mimeType) || 'audio/webm' });
+        mediaRec = null;
+        if (dur < 1 || blob.size < 300) return;
+        if (blob.size > 7000000) { S.toast('التسجيل طويل أوي'); return; }
+        try { const b64 = await fileToB64(blob); await S.DM.sendMedia(curId, 'voice', blob.type, 'voice', b64, dur, genMid()); await loadMsgs(); touchConvPreview('🎤 رسالة صوتية'); renderList(); }
+        catch (er) { S.toast(S.friendly(er)); }
+      };
+      mediaRec.start(); recStart = Date.now(); $('bMic').classList.add('rec'); $('recTime').hidden = false; $('recTime').textContent = '0:00';
+      recTimer = setInterval(() => { $('recTime').textContent = fmtDur((Date.now() - recStart) / 1000); }, 500);
+      recMaxT = setTimeout(() => { if (mediaRec && mediaRec.state === 'recording') mediaRec.stop(); }, 90000);
+    } catch (er) { S.toast('محتاجين إذن الميكروفون من المتصفح'); }
+  });
 
   await loadList();
   if (curId) { const c = convs.find(x => x.id === curId); if (c) await openConv(c.id, c.other); }

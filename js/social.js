@@ -842,9 +842,11 @@
     start: other => rpc('dm_start', { p_other: other }),
     send: async (conv, body, mid) => { await rpc('dm_send', { p_conv: conv, p_body: body, p_mid: mid }); },
     conversations: () => rpc('dm_conversations', {}),
-    messages: conv => call(`/rest/v1/lawyer_dm_messages?select=id,sender_id,body,created_at&conversation_id=eq.${conv}&order=id.asc&limit=500`),
+    messages: conv => call(`/rest/v1/lawyer_dm_messages?select=id,sender_id,body,created_at,kind,mime,media_name,media_duration&conversation_id=eq.${conv}&order=id.asc&limit=500`),
     markRead: conv => rpc('dm_mark_read', { p_conv: conv }),
     unreadCount: () => rpc('dm_unread_count', {}),
+    sendMedia: (conv, kind, mime, name, b64, duration, mid) => rpc('dm_send_media', { p_conv: conv, p_kind: kind, p_mime: mime, p_name: name, p_b64: b64, p_duration: duration || null, p_mid: mid }),
+    media: (conv, msgId) => rpc('dm_media_get', { p_conv: conv, p_msg_id: msgId }),
   };
 
   try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[0-9a-f]{8}$/i.test(r)) localStorage.setItem('lg_ref', r.toLowerCase()); } catch {}
