@@ -261,7 +261,10 @@ body { background:#F5F1E8; }
     </div>
     <div class="view" id="view-lawyers">
       <div class="section-title">المحامين</div>
-      <input class="search-bar" id="lSearch" placeholder="ابحث بالاسم أو المحافظة...">
+      <div class="file-toolbar">
+        <input class="search-bar" id="lSearch" placeholder="ابحث بالاسم أو المحافظة..." style="flex:1;margin:0">
+        <button class="upload-btn" id="bExportPhones">⬇️ تصدير أرقام المحامين (CSV)</button>
+      </div>
       <div id="lawyersWrap"><div class="loading-msg">جارٍ التحميل...</div></div>
     </div>
     <div class="view" id="view-reports">
@@ -591,6 +594,37 @@ function renderLawyers() {
   });
 }
 $('lSearch').oninput = renderLawyers;
+
+/* تصدير أرقام المحامين (CSV) */
+async function exportLawyerPhones() {
+  const btn = $('bExportPhones'); btn.disabled = true; const prevTxt = btn.textContent; btn.textContent = 'جارٍ التجهيز...';
+  try {
+    const [lawyers, contacts] = await Promise.all([
+      api('/rest/v1/lawyers?select=id,display_name,city,verification_status,is_public,suspended'),
+      api('/rest/v1/lawyer_contacts?select=lawyer_id,phone')
+    ]);
+    const phoneMap = new Map(contacts.map(c => [c.lawyer_id, c.phone]));
+    const statusAr = { verified: 'موثّق', pending: 'قيد المراجعة', rejected: 'مرفوض', unverified: 'غير موثّق' };
+    const csvEsc = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const header = ['الاسم', 'رقم التليفون', 'المحافظة', 'حالة التوثيق', 'ظاهر للزوار', 'موقوف'];
+    const lines = [header.map(csvEsc).join(',')];
+    lawyers.forEach(l => {
+      const phone = phoneMap.get(l.id) || '';
+      if (!phone) return; // متسجّلش رقم أصلاً، متعرضش سطر فاضي
+      lines.push([l.display_name || '', phone, l.city || '', statusAr[l.verification_status] || l.verification_status || '', l.is_public ? 'نعم' : 'لا', l.suspended ? 'نعم' : 'لا'].map(csvEsc).join(','));
+    });
+    const csv = '﻿' + lines.join('\r\n'); // BOM عشان إكسل يفتحها عربي صح
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `legano-lawyer-phones-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast(`اتصدّر ${lines.length - 1} رقم`);
+  } catch (e) { toast('خطأ: ' + e.message); }
+  btn.disabled = false; btn.textContent = prevTxt;
+}
+$('bExportPhones').onclick = exportLawyerPhones;
 
 
 
