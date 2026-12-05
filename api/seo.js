@@ -16,6 +16,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const ld = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, '');
 const cut = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const photo = p => p ? `${SU}/storage/v1/object/public/lawyer-photos/${p.split('/').map(encodeURIComponent).join('/')}` : '';
+const postImg = p => p ? `${SU}/storage/v1/object/public/post-images/${p.split('/').map(encodeURIComponent).join('/')}` : '';
 
 function origin(req) {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
@@ -40,6 +41,7 @@ async function page(base, file) {
 }
 const listUrl = (cat, city) => '/lawyers' + (cat ? '/' + cat : '') + (city ? '/' + encodeURIComponent(city) : '');
 const lawyerUrl = id => '/lawyer/' + id;
+const postUrl = id => '/post/' + id;
 
 // بيحقن الـhead والمحتوى. base href علشان المسارات النسبية (js/…) تشتغل من /lawyer/xxx و/lawyers/a/b
 function inject(html, { title, desc, canonical, image, robots, jsonld, ssr, anchor, preset, keepRedirect, replaceLd, before }) {
@@ -87,6 +89,7 @@ async function sitemap(req, res, base) {
   for (const k of Object.keys(CATS)) urls.add(base + '/qa/c/' + k);
   const lm = new Map();
   try { for (const q of await rpcSb('qa_sitemap')) { urls.add(base + '/qa/' + q.id); if (q.created_at) lm.set(base + '/qa/' + q.id, String(q.created_at).slice(0, 10)); } } catch {}
+  try { for (const p of await sb(`posts?select=id,created_at&order=created_at.desc&limit=3000`)) { urls.add(base + postUrl(p.id)); if (p.created_at) lm.set(base + postUrl(p.id), String(p.created_at).slice(0, 10)); } } catch {}
   urls.add(base + '/privacy.html'); urls.add(base + '/terms.html');
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + [...urls].slice(0, 45000).map(u => `<url><loc>${esc(u)}</loc>${lm.get(u) ? `<lastmod>${lm.get(u)}</lastmod>` : ''}</url>`).join('\n') + '\n</urlset>\n';
@@ -112,6 +115,42 @@ async function lawyer(req, res, base, id) {
   const ssr = `<article id="ssr" class="py-8"><h1 class="text-2xl font-extrabold">${esc(l.display_name)}${l.verified ? ' (موثّق)' : ''}</h1><p class="mt-2 text-sm">${esc(bits.join(' • '))}</p>${l.bio ? `<p class="mt-3 text-sm">${esc(l.bio)}</p>` : ''}`
     + (cats.length ? `<p class="mt-3 text-sm">${cats.map(k => { const key = Object.keys(CATS).find(x => CATS[x] === k); return `<a href="${listUrl(key, l.city)}">محامي ${esc(k)}${l.city ? ' في ' + esc(l.city) : ''}</a>`; }).join(' • ')}</p>` : '') + '</article>';
   send(res, 200, 'text/html; charset=utf-8', inject(html, { title, desc, canonical, image: photo(l.photo_path), jsonld: [person, crumbs], ssr, anchor: /<div id="app"[^>]*>/ }));
+}
+
+// ---------- منشورات المحامين ----------
+async function post(req, res, base, id) {
+  if (!UUID.test(id || '')) return send(res, 404, 'text/plain; charset=utf-8', 'غير موجود', 'public, s-maxage=60');
+  const [rows, html] = await Promise.all([
+    sb(`posts?select=id,author_id,body,topic,image_path,created_at,likes_count,comments_count&id=eq.${id}`),
+    page(base, 'feed.html')
+  ]);
+  const p = rows[0];
+  // posts_read_anon (RLS) بتفلتر لوحدها: مينفعش يرجع إلا منشور عام (مش جروب، ظاهر، لمحامي ظاهر ومش موقوف)
+  if (!p) return send(res, 404, 'text/html; charset=utf-8', inject(html, { title: 'المنشور غير متاح | ' + SITE_NAME, desc: 'المنشور ده مش متاح.', canonical: base + '/', robots: 'noindex,follow' }), 'public, s-maxage=60');
+  const authors = await sb(`lawyers?select=id,display_name,city,photo_path,verification_status&id=eq.${p.author_id}`);
+  const a = authors[0];
+  if (!a) return send(res, 404, 'text/html; charset=utf-8', inject(html, { title: 'المنشور غير متاح | ' + SITE_NAME, desc: 'المنشور ده مش متاح.', canonical: base + '/', robots: 'noindex,follow' }), 'public, s-maxage=60');
+  a.verified = a.verification_status;
+  const what = CATS[p.topic] || '';
+  const title = cut(p.body, 60) + (what ? ' - ' + what : '') + ' | ' + a.display_name + ' - ' + SITE_NAME;
+  const desc = cut(p.body, 158);
+  const canonical = base + postUrl(p.id);
+  const image = postImg(p.image_path) || photo(a.photo_path);
+  const posting = { '@context': 'https://schema.org', '@type': 'DiscussionForumPosting', headline: cut(p.body, 110), articleBody: p.body, datePublished: p.created_at, inLanguage: 'ar-EG', url: canonical,
+    author: { '@type': 'Person', name: a.display_name, url: base + lawyerUrl(a.id) },
+    interactionStatistic: [
+      { '@type': 'InteractionCounter', interactionType: 'https://schema.org/LikeAction', userInteractionCount: p.likes_count || 0 },
+      { '@type': 'InteractionCounter', interactionType: 'https://schema.org/CommentAction', userInteractionCount: p.comments_count || 0 }
+    ], image: image || undefined };
+  const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: SITE_NAME, item: base + '/' }, { '@type': 'ListItem', position: 2, name: a.display_name, item: base + lawyerUrl(a.id) }, { '@type': 'ListItem', position: 3, name: cut(p.body, 50), item: canonical }] };
+  const ssr = `<article id="ssr" style="max-width:720px;margin:24px auto;padding:0 16px;line-height:1.9">`
+    + `<p style="font-size:13px"><a href="${lawyerUrl(a.id)}"><b>${esc(a.display_name)}</b></a>${a.city ? ' — ' + esc(a.city) : ''}${a.verified === 'verified' ? ' • محامي موثّق' : ''}</p>`
+    + `<p style="font-size:15px;white-space:pre-line">${esc(p.body)}</p>`
+    + (image ? `<img src="${esc(image)}" alt="" style="max-width:100%;border-radius:12px;margin-top:8px">` : '')
+    + `<p style="font-size:12px;color:#777;margin-top:10px">${what ? esc(what) + ' • ' : ''}${esc(new Date(p.created_at).toLocaleDateString('ar-EG'))}${p.likes_count ? ' • ' + p.likes_count + ' إعجاب' : ''}${p.comments_count ? ' • ' + p.comments_count + ' تعليق' : ''}</p>`
+    + `<p style="margin-top:14px"><a href="${lawyerUrl(a.id)}">شوف بروفايل ${esc(a.display_name)}</a></p>`
+    + `</article>`;
+  send(res, 200, 'text/html; charset=utf-8', inject(html, { title, desc, canonical, image, jsonld: [posting, crumbs], ssr, anchor: /<div id="layout"[^>]*>/, before: true }), 'public, s-maxage=600, stale-while-revalidate=3600');
 }
 
 async function list(req, res, base, cat, city) {
@@ -200,6 +239,7 @@ module.exports = async (req, res) => {
     if (r === 'robots') return await robots(req, res, base);
     if (r === 'sitemap') return await sitemap(req, res, base);
     if (r === 'lawyer') return await lawyer(req, res, base, String(q.id || ''));
+    if (r === 'post') return await post(req, res, base, String(q.id || ''));
     if (r === 'list') return await list(req, res, base, String(q.cat || ''), (() => { const c = String(q.city || ''); try { return decodeURIComponent(c); } catch { return c; } })());
     if (r === 'qa_list') return await qaList(req, res, base, String(q.cat || ''));
     if (r === 'question') return await question(req, res, base, String(q.id || ''));

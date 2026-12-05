@@ -61,6 +61,10 @@
       "destination": "/api/seo?r=lawyer&id=:id"
     },
     {
+      "source": "/post/:id",
+      "destination": "/api/seo?r=post&id=:id"
+    },
+    {
       "source": "/match",
       "destination": "/match.html"
     },
