@@ -40,7 +40,7 @@ function render(l, similar) {
   const isMe = S.me() === l.id;
   document.title = `${p.displayName} | ${SITE}`;
   const photo = /^(https:\/\/|data:image\/)/.test(p.photoBase64 || '')
-    ? `<img src="${esc(p.photoBase64)}" alt="" class="absolute inset-0 h-full w-full object-cover">`
+    ? `<img src="${esc(p.photoBase64)}" alt="${esc(p.displayName || 'محامي')}${p.city ? ' - محامي في ' + esc(p.city) : ''}" class="absolute inset-0 h-full w-full object-cover" loading="lazy">`
     : `<i data-lucide="scale" class="text-gold-c" style="width:44px;height:44px;"></i>`;
 
   const chips = (p.specialties || []).map(k => `<span class="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold chip-inactive"><i data-lucide="${CATEGORY_ICONS[k] || 'tag'}" style="width:13px;height:13px;"></i>${esc(catLabel(k))}</span>`).join('');

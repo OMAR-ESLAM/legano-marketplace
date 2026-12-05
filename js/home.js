@@ -161,7 +161,7 @@ function renderGrid(lawyers) {
     const sp = p.specialties || [];
     const line = sp.length ? sp.map(categoryLabel).join(' - ') : `محامي مسجّل على ${SITE}`;
     const photo = /^(https:\/\/|data:image\/)/.test(p.photoBase64 || '')
-      ? `<img src="${esc(p.photoBase64)}" class="absolute inset-0 h-full w-full object-cover" alt="">`
+      ? `<img src="${esc(p.photoBase64)}" class="absolute inset-0 h-full w-full object-cover" alt="${esc(p.displayName || l.name || 'محامي')} - محامي على Legano" loading="lazy">`
       : `<i data-lucide="scale" class="text-gold-c" style="width:34px;height:34px;"></i>`;
     const isFav = fav.has(l.id);
     return `
