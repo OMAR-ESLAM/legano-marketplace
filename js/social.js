@@ -850,6 +850,52 @@
   };
 
   try { const r = new URLSearchParams(location.search).get('ref'); if (r && /^[0-9a-f]{8}$/i.test(r)) localStorage.setItem('lg_ref', r.toLowerCase()); } catch {}
+
+  // ---------- ترويسة المكتب (تظهر فوق أي مستند مطبوع من أدوات الصياغة) ----------
+  const LH_KEY = 'lg_letterhead';
+  function getLetterhead() {
+    try { return JSON.parse(localStorage.getItem(LH_KEY) || 'null'); } catch { return null; }
+  }
+  function setLetterhead(o) {
+    try { localStorage.setItem(LH_KEY, JSON.stringify(o || {})); } catch {}
+    return o;
+  }
+  function editLetterhead() {
+    const cur = getLetterhead() || {};
+    const office = prompt('اسم المكتب أو اسمك الكامل (هيظهر فوق كل مستند تطبعه):', cur.office || '');
+    if (office === null) return cur;
+    const lawyer = prompt('صفتك (مثال: المحامي / المحامية):', cur.lawyer || 'المحامي');
+    if (lawyer === null) return cur;
+    const phone = prompt('رقم تليفون للتواصل (اختياري - سيب فاضي لو مش عايز):', cur.phone || '');
+    const o = { office: (office || '').trim(), lawyer: (lawyer || '').trim(), phone: (phone === null ? (cur.phone || '') : phone).trim() };
+    setLetterhead(o);
+    return o;
+  }
+  function letterheadHTML(subject) {
+    const l = getLetterhead() || {};
+    const office = esc(l.office || '');
+    const lawyer = esc(l.lawyer || '');
+    const phone = esc(l.phone || '');
+    const head = (office || lawyer || phone) ? `
+      <div class="lh-head">
+        ${office ? `<div class="lh-office">${office}</div>` : ''}
+        ${lawyer ? `<div class="lh-lawyer">${lawyer}</div>` : ''}
+        ${phone ? `<div class="lh-phone">ت: ${phone}</div>` : ''}
+      </div>
+      <div class="lh-rule"></div>` : '';
+    const box = subject ? `<div class="lh-subject"><span class="lh-subject-label">الموضوع</span><span class="lh-subject-text">${esc(subject)}</span></div>` : '';
+    return head + box;
+  }
+  const LH_CSS = `
+    .lh-head{text-align:center;margin-bottom:10px}
+    .lh-office{font-weight:900;font-size:19px;color:#111}
+    .lh-lawyer{font-size:13px;color:#444;margin-top:2px}
+    .lh-phone{font-size:12px;color:#777;margin-top:2px}
+    .lh-rule{height:3px;background:linear-gradient(90deg,#B08D57,#E8C784,#B08D57);border-radius:3px;margin:10px 0 24px}
+    .lh-subject{border:1.5px solid #B08D57;border-radius:8px;padding:10px 16px;margin-bottom:24px;display:flex;gap:8px;align-items:baseline;background:#FBF7EF}
+    .lh-subject-label{font-weight:900;font-size:14px;color:#8A6A2E;white-space:nowrap}
+    .lh-subject-text{font-size:14px;font-weight:700;color:#222}`;
+
   window.Social = {
     Consult, DM,
     listMarket, listMyReferrals, listTaken, createReferral, setReferralStatus, deleteReferral, makeOffer, withdrawOffer, acceptOffer, referralContact, referralStats, reviewPeer, myPeerReviews, peerChip, lawyersInfo, STAGES, todayISO, nextHearing, listCases, createCase, updateCase, deleteCase, addCaseUpdate, deleteCaseUpdate, caseLink, getCaseByToken, rateCase,
@@ -857,5 +903,6 @@
     me, call, esc, badge, badges, avatar, ago, num, stars, toast, needLogin, friendly, TOPICS, AUDIENCES, REACTIONS, topicLabel, audLabel,
     listPosts, mount, mountComposer, mountNav, mountProfilePosts, profileSocial, follow, unfollow,
     unreadCount, listNotifications, markAllRead, nameHTML, ratingStatus, rate, deviceId, photoUrl, authors,
+    getLetterhead, setLetterhead, editLetterhead, letterheadHTML, LH_CSS,
   };
 })();

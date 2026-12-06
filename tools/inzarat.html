@@ -534,6 +534,7 @@ function withLegistaDb() {}
         <span class="output-label">✓ المحرر القانوني المُولَّد</span>
         <div class="output-actions">
           <button class="btn-copy" onclick="copyOutput()">نسخ النص</button>
+          <button class="btn-copy" onclick="editOfficeLetterhead()">بيانات المكتب</button>
           <button class="btn-print" onclick="printOutput()">طباعة</button>
         </div>
       </div>
@@ -870,17 +871,24 @@ function copyOutput(){
     btn.textContent='✓ تم النسخ'; setTimeout(()=>btn.textContent='نسخ النص',2000);
   });
 }
+function editOfficeLetterhead() { if (window.Social) window.Social.editLetterhead(); }
+
 function printOutput(){
   const t = document.getElementById('outputBox').textContent;
+  let lh = window.Social ? window.Social.getLetterhead() : null;
+  if (window.Social && (!lh || !lh.office)) lh = window.Social.editLetterhead();
+  const lhHTML = window.Social ? window.Social.letterheadHTML(currentTmpl ? currentTmpl.title : '') : '';
+  const lhCSS = window.Social ? window.Social.LH_CSS : '';
   const w=window.open('','_blank');
   w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>إنذار | Legano</title>
   <style>
     body{font-family:'Cairo',Arial,sans-serif;padding:60px;line-height:2.2;font-size:15px;direction:rtl;color:#2A2A2E}
-    h3{margin-bottom:30px;text-align:center;font-size:19px;font-weight:900;color:#EEF2F7;padding-bottom:16px;border-bottom:1px solid #ddd}
+    h3{margin-bottom:30px;text-align:center;font-size:19px;font-weight:900;color:#111;padding-bottom:16px;border-bottom:1px solid #ddd}
     pre{white-space:pre-wrap;font-family:inherit}
     .footer{margin-top:40px;font-size:11px;color:#999;text-align:center}
+    ${lhCSS}
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
-  </style></head><body><h3>${currentTmpl.title}</h3><pre>${t}</pre>
+  </style></head><body>${lhHTML}<h3>${currentTmpl.title}</h3><pre>${t}</pre>
 <!-- ===================== PAYWALL OVERLAY ===================== -->
 `);
   w.document.close(); w.print();

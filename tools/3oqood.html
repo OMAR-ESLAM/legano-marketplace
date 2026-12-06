@@ -356,6 +356,7 @@ function withLegistaDb() {}
         <span class="output-label">✓ العقد القانوني المُولَّد</span>
         <div class="output-actions">
           <button class="btn-copy" onclick="copyOutput()">نسخ النص</button>
+          <button class="btn-copy" onclick="editOfficeLetterhead()">بيانات المكتب</button>
           <button class="btn-print" onclick="printOutput()">طباعة</button>
         </div>
       </div>
@@ -4187,8 +4188,14 @@ function copyOutput() {
   });
 }
 
+function editOfficeLetterhead() { if (window.Social) window.Social.editLetterhead(); }
+
 function printOutput() {
   const content = document.getElementById('outputBox').innerHTML;
+  let lh = window.Social ? window.Social.getLetterhead() : null;
+  if (window.Social && (!lh || !lh.office)) lh = window.Social.editLetterhead();
+  const lhHTML = window.Social ? window.Social.letterheadHTML(currentTemplate ? currentTemplate.name : '') : '';
+  const lhCSS = window.Social ? window.Social.LH_CSS : '';
   const win = window.open('', '_blank');
   win.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8">
     <style>
@@ -4196,8 +4203,9 @@ function printOutput() {
       p { margin-bottom: 18px; text-align: justify; text-indent: 2em; }
       p:first-child { text-indent: 0; font-weight: 900; font-size: 19px; text-align: center; margin-bottom: 30px; padding-bottom: 16px; border-bottom: 1px solid #ddd; }
       p.doc-heading { text-indent: 0; text-align: center; font-weight: 800; font-size: 15px; margin: 28px 0 14px; }
+      ${lhCSS}
       @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
-    </style></head><body>${content}</body></html>`);
+    </style></head><body>${lhHTML}${content}</body></html>`);
   win.document.close();
   win.print();
 }

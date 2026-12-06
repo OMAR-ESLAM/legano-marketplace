@@ -380,6 +380,7 @@ function withLegistaDb() {}
         <span class="output-label">◈ الصيغة المولّدة</span>
         <div class="output-actions">
           <button class="btn-copy" onclick="copyOutput()">نسخ</button>
+          <button class="btn-copy" onclick="editOfficeLetterhead()">بيانات المكتب</button>
           <button class="btn-print" onclick="printOutput()">طباعة</button>
         </div>
       </div>
@@ -1171,11 +1172,17 @@ function copyOutput() {
     document.getElementById('aiMsg').textContent='✓ تم النسخ إلى الحافظة.';
   });
 }
+function editOfficeLetterhead() { if (window.Social) window.Social.editLetterhead(); }
+
 function printOutput() {
   const box = document.getElementById('outputBox');
   const text = Array.from(box.querySelectorAll('p')).map(p=>p.textContent).join('\n\n');
+  let lh = window.Social ? window.Social.getLetterhead() : null;
+  if (window.Social && (!lh || !lh.office)) lh = window.Social.editLetterhead();
+  const lhHTML = window.Social ? window.Social.letterheadHTML(currentTmpl ? currentTmpl.title : '') : '';
+  const lhCSS = window.Social ? window.Social.LH_CSS : '';
   const w = window.open('','_blank');
-  w.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><style>body{font-family:'Cairo',Arial,sans-serif;font-size:15px;line-height:2.2;padding:60px;direction:rtl;text-align:justify;color:#2A2A2E;}p{margin-bottom:18px;text-indent:2em;}@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');</style></head><body><pre style="white-space:pre-wrap;font-family:inherit;">${text}</pre>
+  w.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><style>body{font-family:'Cairo',Arial,sans-serif;font-size:15px;line-height:2.2;padding:60px;direction:rtl;text-align:justify;color:#2A2A2E;}p{margin-bottom:18px;text-indent:2em;}${lhCSS}@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');</style></head><body>${lhHTML}<pre style="white-space:pre-wrap;font-family:inherit;">${text}</pre>
 `);
   w.document.close();
   w.print();
