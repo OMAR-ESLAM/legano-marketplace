@@ -132,7 +132,7 @@ textarea.field-input { min-height: 90px; resize: vertical; line-height: 1.7; }
 
 .output-box { background: #FFFFFF; border: 1px solid rgba(0,0,0,0.08); border-radius: 4px; padding: 70px 60px; direction: rtl; font-size: 14px; line-height: 2.3; color: #2A2A2E; font-family: 'Cairo', sans-serif; max-width: 780px; margin: 0 auto; box-shadow: 0 2px 6px rgba(0,0,0,0.06), 0 12px 40px rgba(0,0,0,0.10); border-top: 4px solid var(--gold); position: relative; }
 .output-box p { margin-bottom: 20px; text-align: justify; text-indent: 2em; line-height: 2.2; opacity: 0; animation: fadeInPara 0.4s forwards; }
-.output-box p:first-child { text-indent: 0; font-weight: 900; color: #EEF2F7; text-align: center; font-size: 20px; letter-spacing: 1px; margin-bottom: 36px; padding-bottom: 20px; border-bottom: 1px solid rgba(0,0,0,0.1); }
+.output-box .doc-body p:first-child { text-indent: 0; font-weight: 900; color: #2A2A2E; text-align: center; font-size: 20px; letter-spacing: 1px; margin-bottom: 36px; padding-bottom: 20px; border-bottom: 1px solid rgba(0,0,0,0.1); }
 .output-box p.doc-heading { text-indent: 0; text-align: center; font-weight: 800; color: var(--gold-soft); font-size: 15px; letter-spacing: 1px; margin: 34px 0 18px; }
 .output-box p:last-child { margin-bottom: 0; }
 @keyframes fadeInPara { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
@@ -1094,15 +1094,23 @@ async function generateDocument() {
   const outBox = document.getElementById('outputBox');
   outArea.classList.add('show');
   outBox.className='output-box generating';
-  outBox.textContent='';
+  outBox.innerHTML='';
   outArea.scrollIntoView({behavior:'smooth', block:'start'});
+  if (window.Social) {
+    let lh = window.Social.getLetterhead();
+    if (!lh || !lh.office) lh = window.Social.editLetterhead();
+    outBox.insertAdjacentHTML('beforeend', window.Social.letterheadHTML(currentTmpl.title));
+  }
+  const docBody = document.createElement('div');
+  docBody.className = 'doc-body';
+  outBox.appendChild(docBody);
   animateSteps();
   document.getElementById('infoStatus').textContent='جارٍ التوليد...';
   document.getElementById('infoStatus').className='info-val cyber';
   try {
     const result = filledTemplate;
     outBox.className='output-box';
-    await typeText(outBox, result);
+    await typeText(docBody, result);
     document.getElementById('infoStatus').textContent='✓ مكتمل';
     document.getElementById('infoStatus').className='info-val active';
     document.getElementById('aiMsg').textContent='✓ تم توليد الصيغة بنجاح.';
@@ -1110,7 +1118,7 @@ async function generateDocument() {
     markUsed();
   } catch(err) {
     outBox.className='output-box';
-    await typeText(outBox, filledTemplate);
+    await typeText(docBody, filledTemplate);
     document.getElementById('infoStatus').textContent='✓ مكتمل (محلي)';
     document.getElementById('infoStatus').className='info-val active';
     finishSteps();
@@ -1177,8 +1185,6 @@ function editOfficeLetterhead() { if (window.Social) window.Social.editLetterhea
 function printOutput() {
   const box = document.getElementById('outputBox');
   const text = Array.from(box.querySelectorAll('p')).map(p=>p.textContent).join('\n\n');
-  let lh = window.Social ? window.Social.getLetterhead() : null;
-  if (window.Social && (!lh || !lh.office)) lh = window.Social.editLetterhead();
   const lhHTML = window.Social ? window.Social.letterheadHTML(currentTmpl ? currentTmpl.title : '') : '';
   const lhCSS = window.Social ? window.Social.LH_CSS : '';
   const w = window.open('','_blank');

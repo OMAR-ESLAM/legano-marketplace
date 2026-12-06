@@ -170,10 +170,10 @@ textarea.field-input { min-height: 90px; resize: vertical; line-height: 1.7; }
   opacity: 0;
   animation: fadeInPara 0.4s forwards;
 }
-.output-box p:first-child {
+.output-box .doc-body p:first-child {
   text-indent: 0;
   font-weight: 900;
-  color: #EEF2F7;
+  color: #2A2A2E;
   text-align: center;
   font-size: 20px; letter-spacing: 1px; margin-bottom: 36px;
   padding-bottom: 20px; border-bottom: 1px solid rgba(0,0,0,0.1);
@@ -749,8 +749,17 @@ async function generateDocument() {
   const outBox = document.getElementById('outputBox');
   outArea.classList.add('show');
   outBox.className='output-box generating';
-  outBox.textContent='';
+  outBox.innerHTML='';
   outArea.scrollIntoView({behavior:'smooth', block:'start'});
+
+  if (window.Social) {
+    let lh = window.Social.getLetterhead();
+    if (!lh || !lh.office) lh = window.Social.editLetterhead();
+    outBox.insertAdjacentHTML('beforeend', window.Social.letterheadHTML(currentTmpl.title));
+  }
+  const docBody = document.createElement('div');
+  docBody.className = 'doc-body';
+  outBox.appendChild(docBody);
 
   // animate steps
   animateSteps();
@@ -763,8 +772,7 @@ async function generateDocument() {
     const result = filledTemplate;
 
     outBox.className='output-box';
-    outBox.textContent='';
-    await typeText(outBox, result);
+    await typeText(docBody, result);
 
     document.getElementById('infoStatus').textContent='✓ مكتمل';
     document.getElementById('infoStatus').className='info-val active';
@@ -774,7 +782,7 @@ async function generateDocument() {
 
   } catch(err) {
     outBox.className='output-box';
-    await typeText(outBox, filledTemplate);
+    await typeText(docBody, filledTemplate);
     document.getElementById('infoStatus').textContent='✓ مكتمل (محلي)';
     document.getElementById('infoStatus').className='info-val active';
     finishSteps();
@@ -874,9 +882,8 @@ function copyOutput(){
 function editOfficeLetterhead() { if (window.Social) window.Social.editLetterhead(); }
 
 function printOutput(){
-  const t = document.getElementById('outputBox').textContent;
-  let lh = window.Social ? window.Social.getLetterhead() : null;
-  if (window.Social && (!lh || !lh.office)) lh = window.Social.editLetterhead();
+  const docBodyEl = document.querySelector('#outputBox .doc-body');
+  const t = (docBodyEl || document.getElementById('outputBox')).textContent;
   const lhHTML = window.Social ? window.Social.letterheadHTML(currentTmpl ? currentTmpl.title : '') : '';
   const lhCSS = window.Social ? window.Social.LH_CSS : '';
   const w=window.open('','_blank');

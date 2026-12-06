@@ -140,8 +140,8 @@ textarea.field-input { min-height: 90px; resize: vertical; line-height: 1.7; }
   border-top: 4px solid var(--gold);
 }
 .output-box p { margin-bottom: 20px; text-align: justify; text-indent: 2em; line-height: 2.2; opacity: 0; animation: fadeInPara 0.4s forwards; }
-.output-box p:first-child {
-  text-indent: 0; font-weight: 900; color: #EEF2F7; text-align: center;
+.output-box .doc-body p:first-child {
+  text-indent: 0; font-weight: 900; color: #2A2A2E; text-align: center;
   font-size: 20px; letter-spacing: 1px; margin-bottom: 36px;
   padding-bottom: 20px; border-bottom: 1px solid rgba(0,0,0,0.1);
 }
@@ -4159,6 +4159,16 @@ async function generateDoc() {
   outputBox.innerHTML = '';
   outputBox.classList.add('generating');
 
+  if (window.Social) {
+    let lh = window.Social.getLetterhead();
+    if (!lh || !lh.office) lh = window.Social.editLetterhead();
+    outputBox.insertAdjacentHTML('beforeend', window.Social.letterheadHTML(currentTemplate.name));
+  }
+
+  const docBody = document.createElement('div');
+  docBody.className = 'doc-body';
+  outputBox.appendChild(docBody);
+
   const paras = text.split('\n\n').filter(p => p.trim());
   paras.forEach((p, i) => {
     const el = document.createElement('p');
@@ -4168,7 +4178,7 @@ async function generateDoc() {
       el.classList.add('doc-heading');
     }
     el.style.animationDelay = (i * 0.08) + 's';
-    outputBox.appendChild(el);
+    docBody.appendChild(el);
   });
 
   setTimeout(() => outputBox.classList.remove('generating'), paras.length * 100 + 500);
@@ -4192,20 +4202,17 @@ function editOfficeLetterhead() { if (window.Social) window.Social.editLetterhea
 
 function printOutput() {
   const content = document.getElementById('outputBox').innerHTML;
-  let lh = window.Social ? window.Social.getLetterhead() : null;
-  if (window.Social && (!lh || !lh.office)) lh = window.Social.editLetterhead();
-  const lhHTML = window.Social ? window.Social.letterheadHTML(currentTemplate ? currentTemplate.name : '') : '';
   const lhCSS = window.Social ? window.Social.LH_CSS : '';
   const win = window.open('', '_blank');
   win.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8">
     <style>
       body { font-family: 'Cairo', sans-serif; padding: 60px; font-size: 15px; line-height: 2.2; color: #111; }
       p { margin-bottom: 18px; text-align: justify; text-indent: 2em; }
-      p:first-child { text-indent: 0; font-weight: 900; font-size: 19px; text-align: center; margin-bottom: 30px; padding-bottom: 16px; border-bottom: 1px solid #ddd; }
+      .doc-body p:first-child { text-indent: 0; font-weight: 900; font-size: 19px; text-align: center; margin-bottom: 30px; padding-bottom: 16px; border-bottom: 1px solid #ddd; }
       p.doc-heading { text-indent: 0; text-align: center; font-weight: 800; font-size: 15px; margin: 28px 0 14px; }
       ${lhCSS}
       @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
-    </style></head><body>${lhHTML}${content}</body></html>`);
+    </style></head><body>${content}</body></html>`);
   win.document.close();
   win.print();
 }
