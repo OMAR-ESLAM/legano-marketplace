@@ -23,18 +23,34 @@
 
   const shrink = f => new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(f); im.onload = () => { const k = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); const d = c.toDataURL('image/jpeg', 0.72); ok(d); }; im.onerror = () => no(new Error('topup_receipt')); im.src = u; });
 
-  // فورم الشحن المبسّط: 3 حاجات بس (حوّل، اكتب رقمك، ارفع الصورة)
+  // فورم الشحن: شحن أونلاين فوري (محفظة موبايل عن طريق كاشير) أو تحويل يدوي ومراجعة
   function topupForm(el, o) {
     const pi = o.pi, need = Math.max(0, Math.ceil(o.need || 0)), def = Math.min(pi.max, Math.max(pi.min, need || pi.min));
     const ERR = { topup_amount: `المبلغ لازم يكون من ${num(pi.min)} لـ ${num(pi.max)} جنيه.`, topup_sender: 'اكتب رقم التليفون اللي حوّلت منه.', topup_receipt: 'ارفع سكرين شوت التحويل (صورة واضحة).', topup_pending_limit: 'عندك 3 طلبات لسه بتتراجع. استنى لما تخلص.', rate_limited: 'طلبات كتير النهارده. جرّب بكرة.' };
     const id = 'tf' + Math.random().toString(36).slice(2, 6), $ = k => document.getElementById(id + k); let b64 = null;
     el.innerHTML = `<div class="tf">
+      <label>اشحن رصيدك أونلاين فورًا (من أي محفظة موبايل)<input id="${id}oa" type="number" inputmode="numeric" min="${pi.min}" max="${pi.max}" value="${def}"></label>
+      <div class="tf-msg" id="${id}om" role="alert"></div>
+      <button type="button" class="soc-btn primary" id="${id}og" style="width:100%;padding:13px;font-size:15px">💳 ادفع دلوقتي عن طريق محفظتك</button>
+      <div class="cf-or">أو حوّل يدوي ونراجعه</div>
       <div class="tf-card"><small>١. حوّل المبلغ على فودافون كاش للرقم ده</small><div class="tf-num" dir="ltr">${esc(pi.number)}</div><button type="button" id="${id}c">نسخ الرقم</button></div>
       <label>٢. المبلغ اللي حوّلته (جنيه)<input id="${id}a" type="number" inputmode="numeric" min="${pi.min}" max="${pi.max}" value="${def}"></label>
       <label>٣. رقم تليفونك اللي حوّلت منه<input id="${id}s" type="tel" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></label>
       <label class="tf-file" id="${id}l"><input id="${id}f" type="file" accept="image/*" hidden><span id="${id}t">📷 ارفع سكرين شوت التحويل</span></label><img id="${id}p" alt="" hidden>
       <div class="tf-msg" id="${id}m" role="alert"></div>
       <button type="button" class="soc-btn primary" id="${id}g" style="width:100%;padding:13px;font-size:15px">أكّدت التحويل</button></div>`;
+    $('og').onclick = async () => {
+      $('og').disabled = true; $('om').textContent = '';
+      try {
+        const amt = Number($('oa').value);
+        const pay = await CA.rpc('kashier_topup_create', { p_amount: amt });
+        const t = await CA.token();
+        const r = await fetch('/api/kashier?action=session', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ payment_id: pay.id }) });
+        const j = await r.json().catch(() => null);
+        if (!r.ok || !j || !j.sessionUrl) throw new Error('kashier_session_failed');
+        location.href = j.sessionUrl;
+      } catch (e) { $('om').textContent = ERR[e.message] || 'مقدرناش نفتح صفحة الدفع، جرّب تاني.'; $('og').disabled = false; }
+    };
     $('c').onclick = async () => { try { await navigator.clipboard.writeText(pi.number); $('c').textContent = 'اتنسخ ✓'; } catch { $('c').textContent = pi.number; } };
     $('f').onchange = async () => { const f = $('f').files[0]; if (!f) return; try { const d = await shrink(f); b64 = d.split(',')[1]; $('p').src = d; $('p').hidden = false; $('l').classList.add('ok'); $('t').textContent = '✓ الصورة اتحمّلت (دوس لتغييرها)'; } catch { b64 = null; $('m').textContent = ERR.topup_receipt; } };
     $('g').onclick = async () => {
