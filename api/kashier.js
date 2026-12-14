@@ -60,7 +60,7 @@ async function createSession(req, res) {
     allowedMethods: 'wallet',
     defaultMethod: 'wallet',
     display: 'ar',
-    merchantRedirect: `${CANON}/account.html?topup=${pay.id}#topup`,
+    merchantRedirect: `${CANON}/account.html?topup=${pay.id}`,
     serverWebhook: `${CANON}/api/kashier?action=webhook`,
     description: 'شحن محفظة Legano',
   };
@@ -71,12 +71,13 @@ async function createSession(req, res) {
     body: JSON.stringify(body),
   });
   const j = await r.json().catch(() => null);
-  if (!r.ok || !j || !j.data || !j.data.sessionUrl) {
-    console.error('kashier session create failed', r.status, j);
+  const sessionUrl = j && (j.sessionUrl || (j.data && j.data.sessionUrl));
+  if (!r.ok || !sessionUrl) {
+    console.error('kashier session create failed', r.status, JSON.stringify(j));
     res.status(502).json({ error: 'kashier_session_failed' });
     return;
   }
-  res.status(200).json({ sessionUrl: j.data.sessionUrl });
+  res.status(200).json({ sessionUrl });
 }
 
 async function handleWebhook(req, res) {
