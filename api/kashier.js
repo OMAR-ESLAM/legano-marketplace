@@ -63,6 +63,9 @@ async function createSession(req, res) {
     merchantRedirect: `${CANON}/account.html?topup=${pay.id}`,
     serverWebhook: `${CANON}/api/kashier?action=webhook`,
     description: 'شحن محفظة Legano',
+    customer: { reference: pay.id },
+    maxFailureAttempts: 3,
+    expireAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
   };
 
   const r = await fetch(`${API_BASE}/v3/payment/sessions`, {
