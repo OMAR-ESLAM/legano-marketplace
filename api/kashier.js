@@ -67,13 +67,20 @@ async function createSession(req, res) {
 
   const r = await fetch(`${API_BASE}/v3/payment/sessions`, {
     method: 'POST',
-    headers: { Authorization: SECRET_KEY, 'api-key': API_KEY, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: SECRET_KEY,
+      'api-key': API_KEY,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'User-Agent': 'Legano/1.0 (+https://legano.site)',
+    },
     body: JSON.stringify(body),
   });
-  const j = await r.json().catch(() => null);
+  const rawText = await r.text();
+  let j = null; try { j = rawText ? JSON.parse(rawText) : null; } catch {}
   const sessionUrl = j && (j.sessionUrl || (j.data && j.data.sessionUrl));
   if (!r.ok || !sessionUrl) {
-    console.error('kashier session create failed', r.status, JSON.stringify(j));
+    console.error('kashier session create failed', r.status, rawText.slice(0, 500));
     res.status(502).json({ error: 'kashier_session_failed' });
     return;
   }
