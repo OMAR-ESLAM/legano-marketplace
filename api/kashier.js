@@ -11,6 +11,7 @@ const MERCHANT_ID = process.env.KASHIER_MERCHANT_ID;
 const API_KEY = process.env.KASHIER_API_KEY;
 const SECRET_KEY = process.env.KASHIER_SECRET_KEY;
 const CANON = process.env.CANONICAL_ORIGIN || 'https://legano.site';
+const WEBHOOK_SECRET = process.env.KASHIER_WEBHOOK_SECRET;
 
 async function sbRpc(fn, body, bearer) {
   const r = await fetch(`${SU}/rest/v1/rpc/${fn}`, {
@@ -104,9 +105,9 @@ async function handleWebhook(req, res) {
 
   const paymentId = data.merchantOrderId;
   if (payload.event === 'pay' && data.status === 'SUCCESS') {
-    await sbRpc('kashier_credit_payment', { p_id: paymentId, p_transaction_id: data.transactionId || null, p_raw: payload });
+    await sbRpc('kashier_credit_payment', { p_id: paymentId, p_transaction_id: data.transactionId || null, p_raw: payload, p_secret: WEBHOOK_SECRET });
   } else if (data.status === 'FAILURE') {
-    await sbRpc('kashier_mark_failed', { p_id: paymentId });
+    await sbRpc('kashier_mark_failed', { p_id: paymentId, p_secret: WEBHOOK_SECRET });
   }
   res.status(200).json({ ok: true });
 }
