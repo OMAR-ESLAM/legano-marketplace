@@ -25,10 +25,9 @@
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 html { scroll-behavior: smooth; }
 html, body { max-width: 100%; overflow-x: hidden; }
-body { font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--white); overflow-x: hidden; cursor: none; }
+body { font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--white); overflow-x: hidden; cursor: default; }
 
-#cursor { position: fixed; width: 12px; height: 12px; background: var(--gold); border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%,-50%); transition: transform .1s, width .2s, height .2s, background .2s; mix-blend-mode: screen; }
-#cursor-glow { position: fixed; width: 300px; height: 300px; background: radial-gradient(circle, rgba(37,99,235,0.04) 0%, transparent 70%); border-radius: 50%; pointer-events: none; z-index: 9998; transform: translate(-50%,-50%); transition: transform .08s; }
+#cursor { display: none; }
 #bg-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 
 #mainNav { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 1000; width: calc(100% - 48px); max-width: 1100px; display: flex; align-items: center; justify-content: space-between; padding: 14px 28px; background: rgba(255,255,255,0.6); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 14px; transition: padding .3s, box-shadow .3s; }
@@ -37,7 +36,7 @@ body { font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--whi
 .nav-links { display: flex; gap: 32px; }
 .nav-links a { font-size: 12px; color: var(--gray); text-decoration: none; letter-spacing: 1px; font-weight: 600; transition: color .2s; }
 .nav-links a:hover { color: var(--white); }
-.nav-cta { background: transparent; border: 1px solid rgba(146,98,12,0.5); color: var(--gold); padding: 9px 20px; border-radius: 8px; font-family: 'Cairo', sans-serif; font-size: 12px; font-weight: 700; cursor: none; letter-spacing: 1px; text-decoration: none; display: inline-block; }
+.nav-cta { background: transparent; border: 1px solid rgba(146,98,12,0.5); color: var(--gold); padding: 9px 20px; border-radius: 8px; font-family: 'Cairo', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; letter-spacing: 1px; text-decoration: none; display: inline-block; }
 
 .page-hero { padding: 140px 24px 40px; text-align: center; position: relative; z-index: 2; }
 .breadcrumb { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 24px; }
@@ -58,7 +57,7 @@ body { font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--whi
 .result-count { text-align: center; font-size: 11px; color: var(--gray); letter-spacing: 1px; margin-top: 10px; }
 
 .region-tabs { display: flex; justify-content: center; gap: 10px; margin: 22px auto 0; flex-wrap: wrap; }
-.region-tab { padding: 9px 18px; border-radius: 10px; border: 1px solid rgba(15,23,42,0.08); background: var(--surface); color: var(--gray); font-family: 'Cairo', sans-serif; font-size: 12px; font-weight: 700; cursor: none; letter-spacing: .5px; transition: all .2s; }
+.region-tab { padding: 9px 18px; border-radius: 10px; border: 1px solid rgba(15,23,42,0.08); background: var(--surface); color: var(--gray); font-family: 'Cairo', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; letter-spacing: .5px; transition: all .2s; }
 .region-tab.active { border-color: rgba(146,98,12,0.4); color: var(--gold); background: rgba(146,98,12,0.08); }
 
 .groups-wrap { position: relative; z-index: 2; padding: 40px 24px 80px; max-width: 1100px; margin: 0 auto; }
@@ -85,7 +84,7 @@ footer { position: relative; z-index: 2; padding: 48px 24px; text-align: center;
 .footer-logo { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 6px; color: var(--gold); margin-bottom: 12px; }
 .footer-sub { font-size: 11px; color: var(--gray); letter-spacing: 2px; }
 
-.float-cta { position: fixed; bottom: 32px; left: 32px; display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, var(--gold), #1E293B); color: #F8FAFB; padding: 14px 22px; border-radius: 50px; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 900; text-decoration: none; z-index: 500; box-shadow: 0 8px 32px rgba(146,98,12,0.3); cursor: none; }
+.float-cta { position: fixed; bottom: 32px; left: 32px; display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, var(--gold), #1E293B); color: #F8FAFB; padding: 14px 22px; border-radius: 50px; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 900; text-decoration: none; z-index: 500; box-shadow: 0 8px 32px rgba(146,98,12,0.3); cursor: pointer; }
 
 @media (max-width: 768px) {
   .links-grid { grid-template-columns: 1fr; }
@@ -120,7 +119,6 @@ function withLegistaDb() {}
 <header class="top"><a class="logo-text" href="../index.html?browse=1">LEGANO</a><div id="navSlot"></div></header><div class="tool-crumb"><a href="../tools.html">← أدوات المحامي</a><span>استعلام رول الجلسات</span></div><div id="toolGate" class="soc-card gate" hidden><h1>منطقة المحامين</h1><p>سجّل دخول كمحامي علشان توصل لأدوات المساعدة القانونية.</p><a class="soc-btn primary" href="../dashboard.html">دخول المحامين</a></div><div id="toolPayGate" class="soc-card gate" hidden></div>
 
 <div id="cursor"></div>
-<div id="cursor-glow"></div>
 <canvas id="bg-canvas"></canvas>
 
 <nav id="mainNav">
@@ -424,11 +422,6 @@ function setRegion(region, btn) {
 }
 
 const cur = document.getElementById('cursor');
-const curGlow = document.getElementById('cursor-glow');
-document.addEventListener('mousemove', e => {
-  cur.style.left = e.clientX + 'px'; cur.style.top = e.clientY + 'px';
-  curGlow.style.left = e.clientX + 'px'; curGlow.style.top = e.clientY + 'px';
-});
 
 window.addEventListener('scroll', () => { document.getElementById('mainNav').classList.toggle('scrolled', scrollY > 60); });
 
