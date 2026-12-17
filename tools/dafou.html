@@ -106,15 +106,15 @@ body { font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--whi
 .criminal .card-badge { background: rgba(37,99,235,0.08); border: 1px solid rgba(37,99,235,0.2); color: var(--cyber); }
 .civil .card-badge { background: rgba(146,98,12,0.08); border: 1px solid rgba(146,98,12,0.2); color: var(--gold); }
 
-.card-title { font-size: 20px; font-weight: 900; position: relative; z-index: 1; line-height: 1.3; }
-.card-desc { font-size: 12px; color: rgba(15,23,42,0.45); line-height: 1.8; position: relative; z-index: 1; }
+.card-title { font-size: 20px; font-weight: 900; position: relative; z-index: 1; line-height: 1.3; color: #F1F5F9; }
+.card-desc { font-size: 12px; color: rgba(241,245,249,0.55); line-height: 1.8; position: relative; z-index: 1; }
 .card-divider { height: 1px; position: relative; z-index: 1; }
 .criminal .card-divider { background: linear-gradient(90deg, rgba(37,99,235,0.2), transparent); }
 .civil .card-divider { background: linear-gradient(90deg, rgba(146,98,12,0.25), transparent); }
 
 .card-preview { display: flex; flex-direction: column; gap: 6px; position: relative; z-index: 1; }
-.card-preview-item { font-size: 11px; color: rgba(15,23,42,0.3); display: flex; align-items: center; gap: 8px; transition: color .2s; }
-.section-card:hover .card-preview-item { color: rgba(15,23,42,0.5); }
+.card-preview-item { font-size: 11px; color: rgba(241,245,249,0.4); display: flex; align-items: center; gap: 8px; transition: color .2s; }
+.section-card:hover .card-preview-item { color: rgba(241,245,249,0.65); }
 .card-preview-item::before { content: '—'; font-size: 9px; flex-shrink: 0; }
 .criminal .card-preview-item::before { color: rgba(37,99,235,0.4); }
 .civil .card-preview-item::before { color: rgba(146,98,12,0.4); }
@@ -124,7 +124,7 @@ body { font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--whi
 .card-count span { font-size: 36px; font-weight: 800; display: block; line-height: 1; }
 .criminal .card-count span { color: var(--cyber); }
 .civil .card-count span { color: var(--gold); }
-.card-count-lbl { font-size: 11px; color: rgba(15,23,42,0.3); margin-top: 2px; }
+.card-count-lbl { font-size: 11px; color: rgba(241,245,249,0.45); margin-top: 2px; }
 .card-arrow { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: transform .3s, box-shadow .3s; }
 .criminal .card-arrow { background: rgba(37,99,235,0.08); border: 1px solid rgba(37,99,235,0.2); color: var(--cyber); }
 .civil .card-arrow { background: rgba(146,98,12,0.08); border: 1px solid rgba(146,98,12,0.2); color: var(--gold); }
