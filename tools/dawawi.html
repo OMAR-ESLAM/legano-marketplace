@@ -319,7 +319,7 @@ function withLegistaDb() {}
 </script>
 </head>
 <body>
-<header class="top"><a class="logo-text" href="../index.html?browse=1">LEGANO</a><div id="navSlot"></div></header><div class="tool-crumb"><a href="../tools.html">← أدوات المحامي</a><span>صيغ الدعاوى</span></div><div id="toolGate" class="soc-card gate" hidden><h1>منطقة المحامين</h1><p>الأدوات القانونية مجانية لكل محامي مسجّل في المنصة. سجّل دخول علشان تفتحها.</p><a class="soc-btn primary" href="../dashboard.html">دخول المحامين</a></div>
+<header class="top"><a class="logo-text" href="../index.html?browse=1">LEGANO</a><div id="navSlot"></div></header><div class="tool-crumb"><a href="../tools.html">← أدوات المحامي</a><span>صيغ الدعاوى</span></div><div id="toolGate" class="soc-card gate" hidden><h1>منطقة المحامين</h1><p>سجّل دخول كمحامي علشان توصل لأدوات المساعدة القانونية.</p><a class="soc-btn primary" href="../dashboard.html">دخول المحامين</a></div><div id="toolPayGate" class="soc-card gate" hidden></div>
 
 <div id="cursor"></div>
  
@@ -8881,6 +8881,13 @@ function mobShowSidebar(){
 </script>
 
 <script src="../js/social.js"></script>
-<script>(function(){var S=window.Social;try{S.mountNav(document.getElementById("navSlot"));}catch(e){}if(!S||!S.me()){document.body.classList.add("tool-locked");var g=document.getElementById("toolGate");if(g)g.hidden=false;}})();</script>
+<script>(function(){var S=window.Social;try{S.mountNav(document.getElementById("navSlot"));}catch(e){}
+function lock(el){document.body.classList.add("tool-locked");if(el)el.hidden=false;}
+if(!S||!S.me()){lock(document.getElementById("toolGate"));return;}
+try{var st=document.createElement("style");st.textContent=S.TOOLS_PW_CSS;document.head.appendChild(st);}catch(e){}
+S.toolsUnlocked().then(function(ok){
+  if(!ok){var g=document.getElementById("toolPayGate");try{S.renderToolsPaywall(g);}catch(e){}lock(g);}
+}).catch(function(){});
+})();</script>
 </body>
 </html>

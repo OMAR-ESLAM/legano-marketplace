@@ -11,8 +11,10 @@ body { background: #F8FAFB; color: #1E293B; font-family: 'Cairo', sans-serif; }
 #toolGate[hidden] { display: none; }
 #toolGate h1 { font-size: 20px; margin: 0 0 8px; color: #0F172A; }
 #toolGate p { color: #64748B; line-height: 1.9; margin: 0 0 16px; font-size: 14px; }
-body.tool-locked > *:not(.top):not(#toolGate):not(script):not(style):not(link) { display: none !important; }
+body.tool-locked > *:not(.top):not(#toolGate):not(#toolPayGate):not(script):not(style):not(link) { display: none !important; }
 body.tool-locked > #toolGate { display: block !important; }
+body.tool-locked > #toolPayGate { display: block !important; }
+#toolPayGate[hidden] { display: none; }
 #cursor, #cursor-glow { display: none !important; }
 @media (max-width: 720px) { .top { padding: 8px 12px; } .tool-crumb { padding: 8px 12px; } body { padding-bottom: 72px; } }
 /* نصوص طويلة من غير مسافات كانت بتوسّع الصفحة على الموبايل */

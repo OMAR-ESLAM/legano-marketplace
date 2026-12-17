@@ -896,6 +896,50 @@
     .lh-subject-label{font-weight:900;font-size:14px;color:#8A6A2E;white-space:nowrap}
     .lh-subject-text{font-size:14px;font-weight:700;color:#222}`;
 
+  // ---------- فتح أدوات المساعدة القانونية مدى الحياة (دفعة واحدة عبر كاشير) ----------
+  const TOOLS_PRICE = 70;
+  async function toolsUnlocked() {
+    try { return !!(await rpc('lawyer_tools_unlocked')); } catch { return false; }
+  }
+  async function toolsUnlockPay() {
+    const pay = await rpc('lawyer_tools_unlock_create');
+    const tok = await freshToken();
+    const r = await fetch('/api/kashier?action=session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+      body: JSON.stringify({ payment_id: pay.id, return_to: location.pathname + location.search }),
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.sessionUrl) throw new Error('kashier_session_failed');
+    location.href = j.sessionUrl;
+  }
+  function renderToolsPaywall(el) {
+    el.innerHTML = `<div class="tools-pw">
+      <div class="tools-pw-badge">🔒</div>
+      <h3>افتح كل أدوات المساعدة القانونية</h3>
+      <p>دفعة واحدة بس <b>${TOOLS_PRICE} جنيه</b>، وبعدها تستخدم كل الأدوات (صياغة العقود، الدعاوى، الإنذارات، وكل الأدوات التانية) <b>مدى الحياة</b> من غير أي اشتراك شهري.</p>
+      <div class="tools-pw-msg" id="toolsPwMsg" role="alert"></div>
+      <button type="button" class="soc-btn primary tools-pw-btn" id="toolsPwBtn">💳 ادفع ${TOOLS_PRICE} جنيه وافتح الأدوات</button>
+    </div>`;
+    const btn = document.getElementById('toolsPwBtn');
+    const msg = document.getElementById('toolsPwMsg');
+    btn.onclick = async () => {
+      btn.disabled = true; msg.textContent = '';
+      try { await toolsUnlockPay(); }
+      catch (e) {
+        msg.textContent = e.message === 'already_unlocked' ? 'الأدوات مفتوحة عندك بالفعل، حدّث الصفحة.' : 'مقدرناش نفتح صفحة الدفع، جرّب تاني.';
+        btn.disabled = false;
+      }
+    };
+  }
+  const TOOLS_PW_CSS = `
+    .tools-pw{max-width:420px;margin:60px auto;text-align:center;padding:32px 24px;border:1.5px solid rgba(176,141,87,.35);border-radius:16px;background:rgba(255,255,255,.03)}
+    .tools-pw-badge{font-size:34px;margin-bottom:10px}
+    .tools-pw h3{font-weight:900;font-size:19px;margin-bottom:10px}
+    .tools-pw p{font-size:14px;line-height:1.9;opacity:.85;margin-bottom:18px}
+    .tools-pw-btn{width:100%;padding:13px;font-size:15px}
+    .tools-pw-msg{color:#e05;font-size:13px;margin-bottom:10px;min-height:18px}`;
+
   window.Social = {
     Consult, DM,
     listMarket, listMyReferrals, listTaken, createReferral, setReferralStatus, deleteReferral, makeOffer, withdrawOffer, acceptOffer, referralContact, referralStats, reviewPeer, myPeerReviews, peerChip, lawyersInfo, STAGES, todayISO, nextHearing, listCases, createCase, updateCase, deleteCase, addCaseUpdate, deleteCaseUpdate, caseLink, getCaseByToken, rateCase,
@@ -904,5 +948,6 @@
     listPosts, mount, mountComposer, mountNav, mountProfilePosts, profileSocial, follow, unfollow,
     unreadCount, listNotifications, markAllRead, nameHTML, ratingStatus, rate, deviceId, photoUrl, authors,
     getLetterhead, setLetterhead, editLetterhead, letterheadHTML, LH_CSS,
+    rpc, token: freshToken, toolsUnlocked, toolsUnlockPay, renderToolsPaywall, TOOLS_PW_CSS,
   };
 })();

@@ -52,6 +52,10 @@ async function createSession(req, res) {
   const pay = await sbRpc('kashier_payment_get_own', { p_id: paymentId }, token);
   if (!pay || pay.status !== 'pending') { res.status(400).json({ error: 'payment_not_pending' }); return; }
 
+  const returnTo = typeof req.body.return_to === 'string' && /^\/[\w\-./]*$/.test(req.body.return_to) ? req.body.return_to : '/account.html';
+  const sep = returnTo.includes('?') ? '&' : '?';
+  const isUnlock = pay.purpose === 'tools_unlock';
+
   const body = {
     merchantId: MERCHANT_ID,
     order: pay.id,
@@ -61,9 +65,9 @@ async function createSession(req, res) {
     allowedMethods: 'wallet',
     defaultMethod: 'wallet',
     display: 'ar',
-    merchantRedirect: `${CANON}/account.html?topup=${pay.id}`,
+    merchantRedirect: `${CANON}${returnTo}${sep}topup=${pay.id}`,
     serverWebhook: `${CANON}/api/kashier?action=webhook`,
-    description: 'شحن محفظة Legano',
+    description: isUnlock ? 'فتح أدوات Legano مدى الحياة' : 'شحن محفظة Legano',
     customer: { reference: pay.id },
     maxFailureAttempts: 3,
     expireAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
