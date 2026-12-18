@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<meta charset="utf-8"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#FBF8F2"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>انضم كمحامي | LEGANO</title>
+<meta name="description" content="ليجانو منصة مصرية بتوصل بينك وبين اللي محتاج محامي، وبتديك أدوات ومجتمع يسهّلولك شغلك اليومي. التسجيل مجاني.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0F172A; --ink-soft:#475569; --paper:#FBF8F2; --surface:#FFFFFF;
+  --brass:#92620C; --brass-bright:#B8860B; --cyber:#2563EB; --line:#E7DFCF; --line-soft:#ECE6D8;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Cairo',sans-serif;background:var(--paper);color:var(--ink);line-height:1.8;overflow-x:hidden}
+.disp{font-family:'Syne',sans-serif;font-weight:800}
+a{color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding-inline:24px}
+
+/* شريط علوي */
+.top{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;max-width:808px;margin:0 auto}
+.logo{font-family:'Syne',sans-serif;font-weight:800;letter-spacing:5px;font-size:17px;text-decoration:none;background:linear-gradient(90deg,var(--ink),var(--brass));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.enter-link{font-size:13px;font-weight:700;color:var(--ink-soft);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .15s}
+.enter-link:hover{border-color:var(--ink-soft)}
+
+/* البطل */
+.hero{text-align:center;padding:52px 24px 44px}
+.hero h1{font-size:34px;line-height:1.35;max-width:620px;margin:0 auto 18px;letter-spacing:.2px}
+.hero p{font-size:15.5px;color:var(--ink-soft);max-width:460px;margin:0 auto 34px}
+.cta{display:inline-block;background:var(--ink);color:#fff;font-family:'Cairo',sans-serif;font-weight:800;font-size:15.5px;text-decoration:none;padding:16px 38px;border-radius:12px;transition:transform .15s,box-shadow .2s,background .15s}
+.cta:hover{background:#17233D;transform:translateY(-1px);box-shadow:0 14px 30px rgba(15,23,42,.22)}
+.cta:focus-visible{outline:3px solid var(--brass-bright);outline-offset:3px}
+.sec-link{display:block;margin-top:16px;font-size:13px;color:var(--ink-soft);text-decoration:none}
+.sec-link b{color:var(--brass);border-bottom:1px solid var(--brass);font-weight:700}
+
+/* قائمة الملامح — صفحة بنود */
+.features{max-width:620px;margin:16px auto 0;padding:42px 0 6px;border-top:1px solid var(--line)}
+.feat{padding:26px 0;border-bottom:1px solid var(--line-soft)}
+.feat:last-child{border-bottom:none}
+.feat h3{font-size:17.5px;font-weight:900;margin-bottom:7px}
+.feat p{font-size:14px;color:var(--ink-soft);max-width:420px}
+.feat .tag{display:inline-block;font-size:11px;font-weight:800;color:var(--cyber);background:rgba(37,99,235,.08);padding:2px 10px;border-radius:20px;margin-inline-start:8px;vertical-align:middle}
+
+/* ازاي تبدأ */
+.steps-band{background:var(--ink);color:#fff;padding:56px 24px 60px;margin-top:20px}
+.steps-head{text-align:center;max-width:620px;margin:0 auto 38px}
+.steps-head h2{font-size:24px;margin-bottom:8px}
+.steps-head p{font-size:14px;color:#B6C1D4}
+.steps{max-width:620px;margin:0 auto;display:grid;gap:26px}
+.step{display:flex;align-items:flex-start;gap:20px}
+.step .n{font-family:'Syne',sans-serif;font-weight:800;font-size:30px;color:var(--brass-bright);flex:none;width:52px;line-height:1}
+.step h3{font-size:16px;font-weight:900;margin-bottom:5px}
+.step p{font-size:13.5px;color:#B6C1D4;max-width:420px}
+
+/* ختام */
+.closing{text-align:center;padding:64px 24px 24px}
+.closing h2{font-size:26px;margin-bottom:10px}
+.closing p{font-size:14px;color:var(--ink-soft);margin-bottom:30px}
+
+footer{border-top:1px solid var(--line-soft);padding:26px 24px 40px;text-align:center}
+footer .f-logo{font-family:'Syne',sans-serif;font-weight:800;letter-spacing:4px;font-size:13px;color:var(--ink-soft);display:block;margin-bottom:10px;text-decoration:none}
+footer .f-links{display:inline-flex;font-size:12px;color:var(--ink-soft)}
+footer .f-links a{text-decoration:none;color:inherit;padding:0 14px;border-inline-start:1px solid var(--line)}
+footer .f-links a:first-child{border-inline-start:none;padding-inline-start:0}
+footer .f-links a:last-child{padding-inline-end:0}
+footer .f-links a:hover{color:var(--ink)}
+
+@media (max-width:540px){
+  .hero{padding:40px 20px 34px}
+  .hero h1{font-size:27px}
+  .features::before{right:5px}
+  .feat{padding-inline-end:28px}
+  .step .n{width:40px;font-size:24px}
+}
+@media (prefers-reduced-motion: reduce){ .cta{transition:none} }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="enter-link" href="dashboard.html">عندك حساب؟ دخول المحامين</a>
+  <a class="logo" href="home.html">LEGANO</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1 class="disp">من هنا بيبدأ شغلك يوصلّك لوحده</h1>
+    <p>ليجانو منصة مصرية بتوصّل بينك وبين اللي محتاج محامي، وبتديك أدوات ومجتمع يسهّلولك شغلك اليومي.</p>
+    <a class="cta" href="register.html">سجّل كمحامي دلوقتي</a>
+    <a class="sec-link" href="tools.html">ولا عايز تشوف الأدوات المجانية الأول؟ <b>من هنا</b></a>
+  </section>
+
+  <section class="features wrap">
+    <div class="feat">
+      <h3>سوق محامين</h3>
+      <p>عملاء بيدوروا على محامي في تخصصك بيوصلولك مباشرة، من غير ما تستنى حد يرشّحلك.</p>
+    </div>
+    <div class="feat">
+      <h3>استشارات فيديو فورية <span class="tag">أونلاين</span></h3>
+      <p>اقبل طلبات استشارة، اتكلم مع الموكل أونلاين، واكسب من وقتك.</p>
+    </div>
+    <div class="feat">
+      <h3>أدوات قانونية جاهزة</h3>
+      <p>صياغة عقود وإنذارات ودعاوى، ومراجع أحكام نقض، كل ده في دقايق ومن غير ما تدفع حاجة.</p>
+    </div>
+    <div class="feat">
+      <h3>مجتمع المحامين</h3>
+      <p>منشورات وجروبات وتبادل إنابات مع زمايلك على المنصة.</p>
+    </div>
+  </section>
+
+  <section class="steps-band">
+    <div class="steps-head">
+      <h2 class="disp">تبدأ ازاي؟</h2>
+      <p>ثلاث خطوات، وبروفايلك شغّال.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><div><h3>سجّل بياناتك</h3><p>اسمك وتخصصك ومحافظتك، في فورم واحد بسيط.</p></div></div>
+      <div class="step"><span class="n">2</span><div><h3>فعّل بروفايلك</h3><p>اختار خدماتك وسعر استشاراتك، وبروفايلك يظهر في السوق.</p></div></div>
+      <div class="step"><span class="n">3</span><div><h3>استقبل شغلك</h3><p>استشارات وعملاء وأدوات جاهزة من أول يوم.</p></div></div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <h2 class="disp">جاهز تبدأ؟</h2>
+    <p>التسجيل مجاني، ومش هياخد منك أكتر من دقايق.</p>
+    <a class="cta" href="register.html">سجّل مجانًا</a>
+  </section>
+</main>
+
+<footer>
+  <a class="f-logo" href="home.html">LEGANO</a>
+  <div class="f-links"><a href="dashboard.html">دخول المحامين</a><span>·</span><a href="terms.html">الشروط</a><span>·</span><a href="privacy.html">الخصوصية</a></div>
+</footer>
+
+</body>
+</html>
