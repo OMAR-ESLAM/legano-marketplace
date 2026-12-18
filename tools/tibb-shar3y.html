@@ -511,13 +511,6 @@ document.querySelectorAll('.main-tab').forEach(tab => {
 });
 </script>
 <script src="../js/social.js"></script>
-<script>(function(){var S=window.Social;try{S.mountNav(document.getElementById("navSlot"));}catch(e){}
-function lock(el){document.body.classList.add("tool-locked");if(el)el.hidden=false;}
-if(!S||!S.me()){lock(document.getElementById("toolGate"));return;}
-try{var st=document.createElement("style");st.textContent=S.TOOLS_PW_CSS;document.head.appendChild(st);}catch(e){}
-S.toolsUnlocked().then(function(ok){
-  if(!ok){var g=document.getElementById("toolPayGate");try{S.renderToolsPaywall(g);}catch(e){}lock(g);}
-}).catch(function(){});
-})();</script>
+<script>(function(){var S=window.Social;try{S.mountNav(document.getElementById("navSlot"));}catch(e){}if(!S||!S.me()){document.body.classList.add("tool-locked");var g=document.getElementById("toolGate");if(g)g.hidden=false;}})();</script>
 </body>
 </html>

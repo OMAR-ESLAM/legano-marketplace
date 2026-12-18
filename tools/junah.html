@@ -1229,13 +1229,6 @@ function mobShowSidebar(){
 <div id="legistaToast" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#EEF2F7;color:#fff;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:700;font-family:Cairo,sans-serif;z-index:99998;opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;"></div>
 
 <script src="../js/social.js"></script>
-<script>(function(){var S=window.Social;try{S.mountNav(document.getElementById("navSlot"));}catch(e){}
-function lock(el){document.body.classList.add("tool-locked");if(el)el.hidden=false;}
-if(!S||!S.me()){lock(document.getElementById("toolGate"));return;}
-try{var st=document.createElement("style");st.textContent=S.TOOLS_PW_CSS;document.head.appendChild(st);}catch(e){}
-S.toolsUnlocked().then(function(ok){
-  if(!ok){var g=document.getElementById("toolPayGate");try{S.renderToolsPaywall(g);}catch(e){}lock(g);}
-}).catch(function(){});
-})();</script>
+<script>(function(){var S=window.Social;try{S.mountNav(document.getElementById("navSlot"));}catch(e){}if(!S||!S.me()){document.body.classList.add("tool-locked");var g=document.getElementById("toolGate");if(g)g.hidden=false;}})();</script>
 </body>
 </html>
