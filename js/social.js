@@ -940,6 +940,52 @@
     .tools-pw-btn{width:100%;padding:13px;font-size:15px}
     .tools-pw-msg{color:#e05;font-size:13px;margin-bottom:10px;min-height:18px}`;
 
+  // ---------- شريط الجولة التجريبية (بعد مسح QR البوستر) ----------
+  const TOUR_SEQ = [
+    { url: '/feed.html', label: 'المنشورات والمجتمع' },
+    { url: '/tools.html', label: 'الأدوات القانونية الجاهزة' },
+    { url: '/tools/dawawi.html', label: 'جرّب أداة حقيقية دلوقتي' },
+    { url: '/lawyer.html?id=70d4f19c-ed7e-4378-8500-90919b9018cb', label: 'بروفايلك إزاي هيبان للعملاء' },
+  ];
+  function endTour() {
+    try { sessionStorage.removeItem('lg_tour_active'); sessionStorage.removeItem('lg_tour_step'); store.set(null); } catch (e) {}
+  }
+  function initTourBar() {
+    try {
+      if (sessionStorage.getItem('lg_tour_active') !== '1') return;
+      let step = parseInt(sessionStorage.getItem('lg_tour_step') || '0', 10);
+      if (!(step >= 0)) step = 0;
+      const total = TOUR_SEQ.length;
+      const last = step + 1 >= total;
+      const mount = () => {
+        const st = document.createElement('style');
+        st.textContent = `
+          #lgTourBar{position:fixed;inset-inline:0;bottom:0;z-index:99999;background:#0F172A;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px;font-family:'Cairo',sans-serif;box-shadow:0 -6px 24px rgba(0,0,0,.25);flex-wrap:wrap}
+          #lgTourBar .lg-tour-txt{font-size:13.5px;color:#DCE4F0}
+          #lgTourBar .lg-tour-txt b{color:#fff}
+          #lgTourBar .lg-tour-btns{display:flex;gap:10px}
+          #lgTourBar button{font-family:'Cairo',sans-serif;font-weight:800;font-size:13px;border:none;border-radius:9px;padding:9px 16px;cursor:pointer}
+          #lgTourBar #lgTourSkip{background:transparent;color:#9FB0C9;border:1px solid rgba(255,255,255,.2)}
+          #lgTourBar #lgTourNext{background:#B8860B;color:#1A1200}
+          body{padding-bottom:58px}`;
+        document.head.appendChild(st);
+        const bar = document.createElement('div');
+        bar.id = 'lgTourBar';
+        bar.innerHTML = `<span class="lg-tour-txt"><b>جولة تجريبية</b> — ${esc(TOUR_SEQ[Math.min(step, total - 1)].label)} (${step + 1}/${total})</span>
+          <span class="lg-tour-btns"><button type="button" id="lgTourSkip">تخطّي وسجّل</button><button type="button" id="lgTourNext">${last ? 'سجّل حسابك الآن' : 'التالي'}</button></span>`;
+        document.body.appendChild(bar);
+        document.getElementById('lgTourNext').onclick = () => {
+          if (last) { endTour(); location.href = 'register.html'; return; }
+          sessionStorage.setItem('lg_tour_step', String(step + 1));
+          location.href = TOUR_SEQ[step + 1].url;
+        };
+        document.getElementById('lgTourSkip').onclick = () => { endTour(); location.href = 'register.html'; };
+      };
+      if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+    } catch (e) {}
+  }
+  initTourBar();
+
   window.Social = {
     Consult, DM,
     listMarket, listMyReferrals, listTaken, createReferral, setReferralStatus, deleteReferral, makeOffer, withdrawOffer, acceptOffer, referralContact, referralStats, reviewPeer, myPeerReviews, peerChip, lawyersInfo, STAGES, todayISO, nextHearing, listCases, createCase, updateCase, deleteCase, addCaseUpdate, deleteCaseUpdate, caseLink, getCaseByToken, rateCase,
