@@ -19,6 +19,16 @@
   .back { display: inline-block; margin-bottom: 12px; font-size: 13px; font-weight: 700; color: var(--gold-soft); text-decoration: none; }
   .warn { padding: 12px 14px; margin-bottom: 14px; background: #FFF8E6; border: 1px solid #F1D48A; color: #7A5200; border-radius: 12px; font-size: 13px; line-height: 1.9; }
   .warn a { color: inherit; font-weight: 800; }
+  .warn-big { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 18px; background: #FFF3DB; border: 1.5px solid #F0B429; box-shadow: 0 6px 20px rgba(240,180,41,.18); animation: warnPulse 2.2s ease-in-out infinite; }
+  @keyframes warnPulse { 0%, 100% { box-shadow: 0 6px 20px rgba(240,180,41,.18); } 50% { box-shadow: 0 6px 26px rgba(240,180,41,.4); } }
+  .warn-ic { flex: none; font-size: 26px; line-height: 1; }
+  .warn-txt { flex: 1 1 220px; }
+  .warn-txt b { display: block; font-size: 14.5px; font-weight: 900; margin-bottom: 3px; }
+  .warn-txt p { margin: 0; font-size: 12.5px; line-height: 1.7; color: #8A6212; }
+  .warn-btn { flex: none; background: #0F172A; color: #fff; border: none; padding: 11px 20px; border-radius: 10px; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 900; cursor: pointer; white-space: nowrap; transition: transform .15s; }
+  .warn-btn:active { transform: scale(.97); }
+  .warn-btn[disabled] { opacity: .6; cursor: default; }
+  @media (prefers-reduced-motion: reduce) { .warn-big { animation: none; } }
   .office-btn { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 16px; text-decoration: none; color: #fff; background: linear-gradient(135deg, #0B1220, #1b2a4a 60%, #92620C); box-shadow: 0 8px 20px rgba(15,23,42,.22); transition: transform .15s; }
   .office-btn:active { transform: scale(.98); } .office-btn b { display: block; font-size: 15px; font-weight: 900; } .office-btn small { display: block; font-size: 11.5px; color: #cbd5e1; line-height: 1.5; }
   .ob-door { flex: none; position: relative; width: 30px; height: 40px; border-radius: 5px 5px 2px 2px; background: linear-gradient(#8a5a2b, #5e3a1a); box-shadow: inset 0 0 0 2px #fcd34d55; } .ob-door::after { content: ''; position: absolute; top: 20px; right: 5px; width: 4px; height: 4px; border-radius: 50%; background: #fcd34d; }
@@ -82,7 +92,14 @@
 <div id="layout" class="feed-layout" hidden>
   <main>
     <div id="single" hidden><a class="back" href="feed.html">كل المنشورات</a></div>
-    <div id="hiddenWarn" class="warn" hidden>بروفايلك مخفي عن الزوار، وعلشان كده مش هتقدر تنشر ولا تتفاعل. فعّل «إظهار بروفايلي للزوار» من <a href="dashboard.html?panel=1">لوحتك</a>.</div>
+    <div id="hiddenWarn" class="warn warn-big" hidden>
+      <span class="warn-ic" aria-hidden="true">👁️‍🗨️</span>
+      <div class="warn-txt">
+        <b>بروفايلك مخفي عن العملاء دلوقتي</b>
+        <p>يعني مش هيقدروا يلاقوك في البحث ولا يتواصلوا معاك، وكمان مش هتقدر تنشر أو تتفاعل مع حد.</p>
+      </div>
+      <button type="button" id="warnGo" class="warn-btn">فعّل دلوقتي</button>
+    </div>
     <div id="list">
       <section id="today" class="soc-card today-card" aria-label="شغلي النهارده"><div class="today-h"><div><h1 id="hello" class="today-hello"></h1><p id="activeN" class="today-sub"></p></div><button id="focusBtn" type="button" class="soc-btn focus-btn" aria-pressed="false" title="إخفاء الأعمدة الجانبية">⛶ تركيز</button></div><div id="todayItems" class="today-items"></div><a href="/office/dashboard.html" class="office-btn"><span class="ob-door" aria-hidden="true"></span><span><b>ادخل مكتبك</b><small>شغلك كله قدامك: قضايا، جلسات، استشارات، ومحفظة</small></span></a></section>
       <div id="composer" class="soc-card composer-card"></div>
@@ -182,7 +199,20 @@
   (async () => {
     let row = null;
     try { row = (await S.call(`/rest/v1/public_lawyers?select=id,display_name,city,photo_path,verified&id=eq.${meId}`))[0]; } catch {}
-    if (!row) { $('hiddenWarn').hidden = false; }
+    if (!row) {
+      $('hiddenWarn').hidden = false;
+      $('warnGo').onclick = async () => {
+        const btn = $('warnGo'); btn.disabled = true; btn.textContent = 'بنفعّله...';
+        try {
+          await S.call(`/rest/v1/lawyers?id=eq.${meId}`, { method: 'PATCH', json: { is_public: true } });
+          S.toast('تمام، بروفايلك بقى ظاهر للعملاء 👍');
+          $('hiddenWarn').hidden = true;
+        } catch (e) {
+          btn.disabled = false; btn.textContent = 'فعّل دلوقتي';
+          S.toast(/phone/i.test(e.message || '') ? 'لازم تضيف رقم تليفونك الأول من لوحتك' : 'حصل خطأ، جرّب تفعّله من لوحتك');
+        }
+      };
+    }
     const st = row ? await S.profileSocial(meId).catch(() => null) : null;
     const metaName = (S.meMeta && S.meMeta().display_name) || '';
     const a = row || { id: meId, display_name: metaName };
