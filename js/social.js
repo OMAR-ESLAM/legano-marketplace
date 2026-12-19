@@ -940,48 +940,101 @@
     .tools-pw-btn{width:100%;padding:13px;font-size:15px}
     .tools-pw-msg{color:#e05;font-size:13px;margin-bottom:10px;min-height:18px}`;
 
-  // ---------- شريط الجولة التجريبية (بعد مسح QR البوستر) ----------
+  // ---------- جولة سبوتلايت تجريبية (بعد مسح QR البوستر) ----------
+  // كل خطوة بتنوّر عنصر حقيقي في الصفحة وتشرحه، وبعدين تكمل، لحد ما توديه للتسجيل.
   const TOUR_SEQ = [
-    { url: '/feed.html', label: 'المنشورات والمجتمع' },
-    { url: '/tools.html', label: 'الأدوات القانونية الجاهزة' },
-    { url: '/tools/dawawi.html', label: 'جرّب أداة حقيقية دلوقتي' },
-    { url: '/lawyer.html?id=70d4f19c-ed7e-4378-8500-90919b9018cb', label: 'بروفايلك إزاي هيبان للعملاء' },
+    { url: '/feed.html', sel: '#today', title: 'شغلك النهارده', text: 'أول ما تدخل بتشوف ملخص سريع لشغلك وإشعاراتك.' },
+    { url: '/feed.html', sel: '#composer', title: 'شارك مع زمايلك', text: 'اكتب منشور، اسأل سؤال، أو شارك خبر مع محامين تانيين على المنصة.' },
+    { url: '/feed.html', sel: '.office-btn', title: 'مكتبك الخاص', text: 'من هنا بتدخل على قضاياك واستشاراتك ومحفظتك، كله في مكان واحد.' },
+    { url: '/tools.html', sel: '#q', title: 'دوّر على أي أداة', text: 'عقد، إنذار، دعوى... اكتب اللي محتاجه ويظهرلك فورًا.' },
+    { url: '/tools.html', sel: '#out', title: 'أدوات جاهزة ومجانية', text: 'عشرات الأدوات القانونية الجاهزة، تستخدمها وقت ما تحتاجها.' },
+    { url: '/tools/dawawi.html', sel: '#catGroup', title: 'جرّب أداة حقيقية دلوقتي', text: 'اختار نوع الدعوى اللي محتاجها من القائمة دي.' },
+    { url: '/tools/dawawi.html', sel: '#workspaceCenter', title: 'مستند جاهز في ثواني', text: 'تملى البيانات، وهتستلم مستند قانوني كامل التنسيق فورًا.' },
+    { url: '/lawyer.html?id=70d4f19c-ed7e-4378-8500-90919b9018cb', sel: '#app', title: 'بروفايلك إزاي هيبان للعملاء', text: 'ده شكل بروفايل محامي حقيقي على المنصة، زي اللي هيبقى عندك.' },
   ];
   function endTour() {
-    try { sessionStorage.removeItem('lg_tour_active'); sessionStorage.removeItem('lg_tour_step'); store.set(null); } catch (e) {}
+    try {
+      sessionStorage.removeItem('lg_tour_active'); sessionStorage.removeItem('lg_tour_step');
+      store.set(null);
+      ['lgTourHole', 'lgTourTip', 'lgTourStyle'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
+    } catch (e) {}
   }
   function initTourBar() {
     try {
       if (sessionStorage.getItem('lg_tour_active') !== '1') return;
       let step = parseInt(sessionStorage.getItem('lg_tour_step') || '0', 10);
-      if (!(step >= 0)) step = 0;
-      const total = TOUR_SEQ.length;
-      const last = step + 1 >= total;
-      const mount = () => {
-        const st = document.createElement('style');
-        st.textContent = `
-          #lgTourBar{position:fixed;inset-inline:0;bottom:0;z-index:99999;background:#0F172A;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px;font-family:'Cairo',sans-serif;box-shadow:0 -6px 24px rgba(0,0,0,.25);flex-wrap:wrap}
-          #lgTourBar .lg-tour-txt{font-size:13.5px;color:#DCE4F0}
-          #lgTourBar .lg-tour-txt b{color:#fff}
-          #lgTourBar .lg-tour-btns{display:flex;gap:10px}
-          #lgTourBar button{font-family:'Cairo',sans-serif;font-weight:800;font-size:13px;border:none;border-radius:9px;padding:9px 16px;cursor:pointer}
-          #lgTourBar #lgTourSkip{background:transparent;color:#9FB0C9;border:1px solid rgba(255,255,255,.2)}
-          #lgTourBar #lgTourNext{background:#B8860B;color:#1A1200}
-          body{padding-bottom:58px}`;
-        document.head.appendChild(st);
-        const bar = document.createElement('div');
-        bar.id = 'lgTourBar';
-        bar.innerHTML = `<span class="lg-tour-txt"><b>جولة تجريبية</b> — ${esc(TOUR_SEQ[Math.min(step, total - 1)].label)} (${step + 1}/${total})</span>
-          <span class="lg-tour-btns"><button type="button" id="lgTourSkip">تخطّي وسجّل</button><button type="button" id="lgTourNext">${last ? 'سجّل حسابك الآن' : 'التالي'}</button></span>`;
-        document.body.appendChild(bar);
-        document.getElementById('lgTourNext').onclick = () => {
-          if (last) { endTour(); location.href = 'register.html'; return; }
-          sessionStorage.setItem('lg_tour_step', String(step + 1));
-          location.href = TOUR_SEQ[step + 1].url;
-        };
-        document.getElementById('lgTourSkip').onclick = () => { endTour(); location.href = 'register.html'; };
-      };
-      if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+      if (!(step >= 0) || step >= TOUR_SEQ.length) step = 0;
+
+      const st = document.createElement('style');
+      st.id = 'lgTourStyle';
+      st.textContent = `
+        #lgTourHole{position:fixed;z-index:99998;border-radius:14px;pointer-events:auto;transition:left .25s,top .25s,width .25s,height .25s}
+        #lgTourTip{position:fixed;z-index:99999;max-width:300px;background:#0F172A;color:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 18px 40px rgba(0,0,0,.4);font-family:'Cairo',sans-serif;transition:left .25s,top .25s}
+        #lgTourTip .lgt-step{font-size:11px;font-weight:800;color:#B8860B;margin-bottom:6px}
+        #lgTourTip h4{font-size:15px;font-weight:900;margin:0 0 6px}
+        #lgTourTip p{font-size:13px;color:#C9D3E3;line-height:1.7;margin:0 0 14px}
+        #lgTourTip .lgt-btns{display:flex;gap:8px;justify-content:space-between}
+        #lgTourTip button{font-family:'Cairo',sans-serif;font-weight:800;font-size:12.5px;border:none;border-radius:9px;padding:8px 14px;cursor:pointer}
+        #lgTourTip #lgTourSkip{background:transparent;color:#9FB0C9;border:1px solid rgba(255,255,255,.25)}
+        #lgTourTip #lgTourNext{background:#B8860B;color:#1A1200}`;
+      document.head.appendChild(st);
+
+      function waitForRect(sel, cb, tries) {
+        tries = tries == null ? 30 : tries;
+        const el = sel ? document.querySelector(sel) : null;
+        if (el && el.offsetParent !== null) {
+          try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+          setTimeout(() => cb(el), 320);
+          return;
+        }
+        if (tries <= 0) { cb(el || null); return; }
+        setTimeout(() => waitForRect(sel, cb, tries - 1), 150);
+      }
+      function place(el, hole, tip) {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const tw = tip.offsetWidth, th = tip.offsetHeight;
+        if (el && el.getBoundingClientRect().width === 0 && el.getBoundingClientRect().height === 0) el = null;
+        if (!el) {
+          hole.style.boxShadow = '0 0 0 9999px rgba(10,14,24,.78)';
+          hole.style.left = '-9999px'; hole.style.top = '-9999px'; hole.style.width = '0'; hole.style.height = '0';
+          tip.style.top = ((vh - th) / 2) + 'px'; tip.style.left = ((vw - tw) / 2) + 'px';
+          return;
+        }
+        const r = el.getBoundingClientRect();
+        hole.style.left = (r.left - 8) + 'px'; hole.style.top = (r.top - 8) + 'px';
+        hole.style.width = (r.width + 16) + 'px'; hole.style.height = (r.height + 16) + 'px';
+        hole.style.boxShadow = '0 0 0 9999px rgba(10,14,24,.78), 0 0 0 3px #B8860B, 0 0 24px 4px rgba(184,134,11,.55)';
+        let top = r.bottom + 16;
+        if (top + th + 12 > vh) top = r.top - th - 16;
+        if (top < 8) top = Math.max(8, (vh - th) / 2);
+        let left = r.left + r.width / 2 - tw / 2;
+        left = Math.min(Math.max(left, 10), vw - tw - 10);
+        tip.style.top = top + 'px'; tip.style.left = left + 'px';
+      }
+      function render(idx) {
+        const s = TOUR_SEQ[idx];
+        const last = idx + 1 >= TOUR_SEQ.length;
+        let hole = document.getElementById('lgTourHole');
+        let tip = document.getElementById('lgTourTip');
+        if (!hole) { hole = document.createElement('div'); hole.id = 'lgTourHole'; document.body.appendChild(hole); }
+        if (!tip) { tip = document.createElement('div'); tip.id = 'lgTourTip'; document.body.appendChild(tip); }
+        tip.innerHTML = `<div class="lgt-step">${idx + 1} / ${TOUR_SEQ.length}</div><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p>
+          <div class="lgt-btns"><button type="button" id="lgTourSkip">تخطّي وسجّل</button><button type="button" id="lgTourNext">${last ? 'سجّل حسابك الآن' : 'التالي'}</button></div>`;
+        document.getElementById('lgTourSkip').onclick = () => { endTour(); location.href = '/register.html'; };
+        document.getElementById('lgTourNext').onclick = () => goTo(idx + 1);
+        waitForRect(s.sel, el => place(el, hole, tip));
+        const reflow = () => { const el = s.sel && document.querySelector(s.sel); place(el, hole, tip); };
+        window.addEventListener('resize', reflow);
+      }
+      function goTo(idx) {
+        if (idx >= TOUR_SEQ.length) { endTour(); location.href = '/register.html'; return; }
+        sessionStorage.setItem('lg_tour_step', String(idx));
+        const s = TOUR_SEQ[idx];
+        const stepPath = s.url.split('?')[0];
+        if (location.pathname !== stepPath) { location.href = s.url; return; }
+        render(idx);
+      }
+      if (document.body) render(step); else document.addEventListener('DOMContentLoaded', () => render(step));
     } catch (e) {}
   }
   initTourBar();
