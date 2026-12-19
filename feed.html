@@ -22,10 +22,56 @@
   .office-btn { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 16px; text-decoration: none; color: #fff; background: linear-gradient(135deg, #0B1220, #1b2a4a 60%, #92620C); box-shadow: 0 8px 20px rgba(15,23,42,.22); transition: transform .15s; }
   .office-btn:active { transform: scale(.98); } .office-btn b { display: block; font-size: 15px; font-weight: 900; } .office-btn small { display: block; font-size: 11.5px; color: #cbd5e1; line-height: 1.5; }
   .ob-door { flex: none; position: relative; width: 30px; height: 40px; border-radius: 5px 5px 2px 2px; background: linear-gradient(#8a5a2b, #5e3a1a); box-shadow: inset 0 0 0 2px #fcd34d55; } .ob-door::after { content: ''; position: absolute; top: 20px; right: 5px; width: 4px; height: 4px; border-radius: 50%; background: #fcd34d; }
+
+  .welcome-card { position: relative; width: 100%; max-width: 440px; background: linear-gradient(160deg, #0B1220, #13203b 55%, #1c2d52); color: #fff; border-radius: 22px; padding: 34px 26px 28px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.45); overflow: hidden; animation: welcomePop .45s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes welcomePop { from { opacity: 0; transform: scale(.85) translateY(12px); } to { opacity: 1; transform: none; } }
+  .welcome-chest { font-size: 54px; line-height: 1; margin-bottom: 10px; animation: welcomeBounce 1.1s ease-in-out .15s 1; }
+  @keyframes welcomeBounce { 0% { transform: scale(.4) rotate(-8deg); } 55% { transform: scale(1.15) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
+  .welcome-card h2 { position: relative; font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+  .welcome-sub { position: relative; font-size: 13.5px; color: #C9D3E3; margin-bottom: 18px; }
+  .welcome-list { position: relative; list-style: none; text-align: right; display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+  .welcome-list li { position: relative; padding-right: 26px; font-size: 13px; line-height: 1.7; color: #E7ECF5; }
+  .welcome-list li::before { content: '✓'; position: absolute; right: 0; top: 1px; width: 18px; height: 18px; border-radius: 50%; background: #B8860B; color: #1A1200; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .welcome-free { position: relative; display: inline-block; margin: 0 auto 18px; padding: 7px 16px; border-radius: 30px; background: rgba(184,134,11,.18); border: 1px solid rgba(184,134,11,.45); color: #F2C14E; font-size: 12.5px; font-weight: 900; }
+  .welcome-go { position: relative; width: 100%; background: linear-gradient(135deg, #B8860B, #DCA520); color: #1A1200; border: none; padding: 13px; border-radius: 12px; font-family: 'Cairo', sans-serif; font-size: 14.5px; font-weight: 900; cursor: pointer; transition: transform .15s; }
+  .welcome-go:active { transform: scale(.98); }
+  .welcome-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .welcome-confetti span { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: .9; animation: confettiFall 2.6s linear infinite; }
+  .welcome-confetti span:nth-child(1){left:6%;background:#B8860B;animation-delay:0s}
+  .welcome-confetti span:nth-child(2){left:16%;background:#2563EB;animation-delay:.2s}
+  .welcome-confetti span:nth-child(3){left:27%;background:#059669;animation-delay:.5s}
+  .welcome-confetti span:nth-child(4){left:38%;background:#E5484D;animation-delay:.1s}
+  .welcome-confetti span:nth-child(5){left:49%;background:#F2C14E;animation-delay:.6s}
+  .welcome-confetti span:nth-child(6){left:60%;background:#2563EB;animation-delay:.3s}
+  .welcome-confetti span:nth-child(7){left:71%;background:#B8860B;animation-delay:.45s}
+  .welcome-confetti span:nth-child(8){left:82%;background:#059669;animation-delay:.15s}
+  .welcome-confetti span:nth-child(9){left:92%;background:#E5484D;animation-delay:.55s}
+  .welcome-confetti span:nth-child(10){left:12%;background:#F2C14E;animation-delay:.8s}
+  .welcome-confetti span:nth-child(11){left:55%;background:#2563EB;animation-delay:.9s}
+  .welcome-confetti span:nth-child(12){left:72%;background:#059669;animation-delay:1.1s}
+  @keyframes confettiFall { to { transform: translateY(420px) rotate(540deg); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .welcome-card, .welcome-chest, .welcome-confetti span { animation: none; } }
 </style>
 </head>
 <body>
 <header class="top"><a class="logo-text" href="index.html?browse=1">LEGANO</a><div id="navSlot"></div></header>
+
+<div id="welcomeOv" class="modal-ov" hidden>
+  <div class="welcome-card">
+    <div class="welcome-confetti" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="welcome-chest" aria-hidden="true">🎁</div>
+    <h2 id="welcomeTitle">مبروك! 🎉</h2>
+    <p class="welcome-sub">لقيت كنزك... كل ده بقى تحت إيدك دلوقتي</p>
+    <ul class="welcome-list">
+      <li>كل الأدوات القانونية الجاهزة (عقود، إنذارات، دعاوى، مواريث وغيرها) من غير أي قرش</li>
+      <li>بروفايل احترافي بيوصّلك عملاء حقيقيين بيدوروا على محامي</li>
+      <li>استقبال قضايا واستشارات حقيقية على طول من المنصة</li>
+      <li>تستخدم الموقع كله من غير أي إعلانات تضايقك خالص</li>
+    </ul>
+    <div class="welcome-free">كل ده مجانًا 100%</div>
+    <button class="welcome-go" id="welcomeGo" type="button">يلا نبدأ 🚀</button>
+  </div>
+</div>
 
 <div id="gate" class="soc-card gate" hidden>
   <h1>منطقة المحامين</h1>
@@ -228,7 +274,21 @@
   load(true);
 })();
 
-  try { if (/[?&]welcome=1/.test(location.search) && window.Social) { setTimeout(() => window.Social.toast('أهلاً بيك في ليجانو 👋 كمّل بياناتك من «لوحتي» علشان حسابك يتوثّق ويظهر للموكلين.'), 800); history.replaceState(null, '', 'feed.html'); } } catch {}
+  try {
+    if (/[?&]welcome=1/.test(location.search)) {
+      history.replaceState(null, '', 'feed.html');
+      setTimeout(() => {
+        try {
+          const nm = (window.__me && window.__me.display_name) || '';
+          const first = nm.replace(/^(أ\.?|د\.?|المستشار)\s*/, '').trim().split(/\s+/)[0] || '';
+          document.getElementById('welcomeTitle').textContent = `مبروك${first ? ' يا أستاذ ' + first : ''}! 🎉`;
+          const ov = document.getElementById('welcomeOv');
+          ov.hidden = false;
+          document.getElementById('welcomeGo').onclick = () => { ov.hidden = true; };
+        } catch (e) {}
+      }, 900);
+    }
+  } catch {}
 </script>
 </body>
 </html>
