@@ -33,6 +33,7 @@
   };
   let S = store.get();
   const me = () => (S && S.user ? S.user.id : null);
+  const meMeta = () => (S && S.user && S.user.user_metadata) || {};
 
   // ---------- الجلسة والطلبات ----------
   let refreshing = null;
@@ -950,7 +951,7 @@
     { url: '/tools.html', sel: '#out', title: 'أدوات جاهزة ومجانية', text: 'عشرات الأدوات القانونية الجاهزة، تستخدمها وقت ما تحتاجها.' },
     { url: '/tools/dawawi.html', sel: '#catGroup', title: 'جرّب أداة حقيقية دلوقتي', text: 'اختار نوع الدعوى اللي محتاجها من القائمة دي.' },
     { url: '/tools/dawawi.html', sel: '#workspaceCenter', title: 'مستند جاهز في ثواني', text: 'تملى البيانات، وهتستلم مستند قانوني كامل التنسيق فورًا.' },
-    { url: '/lawyer.html?id=70d4f19c-ed7e-4378-8500-90919b9018cb', sel: '#app', title: 'بروفايلك إزاي هيبان للعملاء', text: 'ده شكل بروفايل محامي حقيقي على المنصة، زي اللي هيبقى عندك.' },
+    { url: '/lawyer.html?id=a1640cda-c124-42b7-b90d-823dc07adc30', sel: '#app', title: 'بروفايلك إزاي هيبان للعملاء', text: 'ده شكل بروفايل محامي حقيقي على المنصة، زي اللي هيبقى عندك.' },
   ];
   function endTour() {
     try {
@@ -968,7 +969,7 @@
       const st = document.createElement('style');
       st.id = 'lgTourStyle';
       st.textContent = `
-        #lgTourHole{position:fixed;z-index:99998;border-radius:14px;pointer-events:auto;transition:left .25s,top .25s,width .25s,height .25s}
+        #lgTourHole{position:fixed;z-index:99998;border-radius:14px;pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
         #lgTourTip{position:fixed;z-index:99999;max-width:300px;background:#0F172A;color:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 18px 40px rgba(0,0,0,.4);font-family:'Cairo',sans-serif;transition:left .25s,top .25s}
         #lgTourTip .lgt-step{font-size:11px;font-weight:800;color:#B8860B;margin-bottom:6px}
         #lgTourTip h4{font-size:15px;font-weight:900;margin:0 0 6px}
@@ -1043,7 +1044,7 @@
     Consult, DM,
     listMarket, listMyReferrals, listTaken, createReferral, setReferralStatus, deleteReferral, makeOffer, withdrawOffer, acceptOffer, referralContact, referralStats, reviewPeer, myPeerReviews, peerChip, lawyersInfo, STAGES, todayISO, nextHearing, listCases, createCase, updateCase, deleteCase, addCaseUpdate, deleteCaseUpdate, caseLink, getCaseByToken, rateCase,
     setJoinMode, requestJoin, cancelRequest, myRequests, listRequests, reviewRequest, addGroupMember, removeGroupMember, searchLawyers, listGroups, myGroups, getGroup, createGroup, joinGroup, leaveGroup, deleteGroup, groupMembers,
-    me, call, esc, badge, badges, avatar, ago, num, stars, toast, needLogin, friendly, TOPICS, AUDIENCES, REACTIONS, topicLabel, audLabel,
+    me, meMeta, call, esc, badge, badges, avatar, ago, num, stars, toast, needLogin, friendly, TOPICS, AUDIENCES, REACTIONS, topicLabel, audLabel,
     listPosts, mount, mountComposer, mountNav, mountProfilePosts, profileSocial, follow, unfollow,
     unreadCount, listNotifications, markAllRead, nameHTML, ratingStatus, rate, deviceId, photoUrl, authors,
     getLetterhead, setLetterhead, editLetterhead, letterheadHTML, LH_CSS,
