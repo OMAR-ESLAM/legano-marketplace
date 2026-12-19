@@ -99,6 +99,23 @@ function markDirty(){ dirty = true; $('dirtyBar').classList.add('show'); }
 function clearDirty(){ dirty = false; $('dirtyBar').classList.remove('show'); }
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 const store = { get(){ try { return JSON.parse(localStorage.getItem('lg_s')); } catch { return null; } }, set(v){ try { v ? localStorage.setItem('lg_s', JSON.stringify(v)) : localStorage.removeItem('lg_s'); if (v && window.Bio) Bio.sync(v); } catch {} } };
+let refreshing = null;
+async function freshToken(){
+  if (!S) return null;
+  const exp = S.expires_at ? S.expires_at * 1000 : 0;
+  if (exp && exp - Date.now() < 60000 && S.refresh_token) {
+    refreshing = refreshing || (async () => {
+      try {
+        const r = await fetch(U + '/auth/v1/token?grant_type=refresh_token', { method:'POST', headers:{ apikey:K, 'Content-Type':'application/json' }, body: JSON.stringify({ refresh_token: S.refresh_token }) });
+        const j = await r.json();
+        if (r.ok && j.access_token) { S = j; store.set(j); } else { S = null; store.set(null); }
+      } catch {}
+      refreshing = null;
+    })();
+    await refreshing;
+  }
+  return S;
+}
 function say(t, bad){ const m = $('msg'); m.textContent = t; m.className = bad ? 'er' : 'ok'; m.style.display = 'block'; clearTimeout(say.t); say.t = setTimeout(() => m.style.display = 'none', 5000); }
 const lines = s => s.split('\n').map(x => x.trim()).filter(Boolean);
 const checked = id => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
@@ -131,6 +148,8 @@ async function auth(kind){
 }
 async function load(){
   try {
+    await freshToken();
+    if (!S) return out();
     const uid = S.user.id;
     const [l] = await api(`/rest/v1/lawyers?id=eq.${uid}&select=*`);
     const [c] = await api(`/rest/v1/lawyer_contacts?lawyer_id=eq.${uid}&select=phone`);
