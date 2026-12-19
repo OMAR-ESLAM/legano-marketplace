@@ -32,6 +32,12 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--white);min-
 .m-upload{position:relative;border:2px dashed rgba(184,134,11,.3);border-radius:10px;padding:16px;text-align:center;cursor:pointer;font-size:12.5px;color:var(--gray);transition:border-color .2s,background .2s;margin-bottom:14px}.m-upload:hover{border-color:rgba(184,134,11,.55);background:rgba(184,134,11,.03)}.m-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .pub{display:flex;align-items:center;gap:10px;padding:14px;border-radius:12px;background:rgba(37,99,235,.05);border:1px solid rgba(37,99,235,.15);font-size:13px;font-weight:700;margin-top:16px;cursor:pointer}.pub input{width:18px;height:18px;accent-color:var(--cyber)}
 .hide{display:none}
+.dirty-bar{position:fixed;inset-inline:0;bottom:0;z-index:5000;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#0F172A;color:#fff;box-shadow:0 -8px 24px rgba(15,23,42,.25);transform:translateY(100%);transition:transform .25s}
+.dirty-bar.show{transform:translateY(0)}
+.dirty-bar span{font-size:13px;font-weight:700;color:#FDE68A}
+.dirty-bar button{font-family:'Cairo',sans-serif;font-weight:900;font-size:13px;border:none;border-radius:10px;padding:9px 18px;cursor:pointer}
+.dirty-bar .db-save{background:var(--accent);color:#1A1200}
+.dirty-bar .db-discard{background:transparent;color:#CBD5E1;border:1px solid rgba(255,255,255,.25)}
 </style></head><body>
 <div id="msg"></div>
 <div id="authBox"><div class="login-box">
@@ -82,17 +88,26 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--white);min-
       <button class="m-submit" id="bVer">إرسال للمراجعة</button></div></div>
   </div>
 </div>
+<div class="dirty-bar" id="dirtyBar"><span>⚠️ عندك تعديلات لسه متحفظتش</span><button type="button" class="db-discard" id="dbDiscard">تجاهل</button><button type="button" class="db-save" id="dbSave">احفظ دلوقتي</button></div>
 <script src="js/bio.js"></script>
 <script src="js/data.js"></script>
 <script>
 const U = 'https://qlboprdqnjvsmcwfpjwl.supabase.co', K = 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i', CW = window.CaseWidget, $ = id => document.getElementById(id);
 let S = null; // الجلسة
+let dirty = false; // فيه تعديلات في «بياناتي» لسه متحفظتش؟
+function markDirty(){ dirty = true; $('dirtyBar').classList.add('show'); }
+function clearDirty(){ dirty = false; $('dirtyBar').classList.remove('show'); }
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 const store = { get(){ try { return JSON.parse(localStorage.getItem('lg_s')); } catch { return null; } }, set(v){ try { v ? localStorage.setItem('lg_s', JSON.stringify(v)) : localStorage.removeItem('lg_s'); if (v && window.Bio) Bio.sync(v); } catch {} } };
 function say(t, bad){ const m = $('msg'); m.textContent = t; m.className = bad ? 'er' : 'ok'; m.style.display = 'block'; clearTimeout(say.t); say.t = setTimeout(() => m.style.display = 'none', 5000); }
 const lines = s => s.split('\n').map(x => x.trim()).filter(Boolean);
 const checked = id => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
 function boxes(id, arr, sel){ $(id).innerHTML = arr.map(x => `<label class="chip"><input type="checkbox" value="${CW.escapeHTML(x.key||x)}" ${sel.includes(x.key||x)?'checked':''}><span>${CW.escapeHTML(x.label||x)}</span></label>`).join(''); }
-function tab(n){ document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v_' + n)); document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === n)); scrollTo(0,0); }
+function tab(n){
+  const leavingProfile = document.getElementById('v_profile').classList.contains('active') && n !== 'profile';
+  if (leavingProfile && dirty) { if (!confirm('عندك تعديلات في بياناتك لسه متحفظتش. تتجاهلها وتسيب الصفحة؟')) return; clearDirty(); }
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v_' + n)); document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === n)); scrollTo(0,0);
+}
 let mode = 'login';
 function setMode(m){ mode = m; $('nameWrap').style.display = m === 'signup' ? 'block' : 'none'; $('bLogin').textContent = m === 'signup' ? 'إنشاء حساب' : 'دخول'; $('bSwitch').textContent = m === 'signup' ? 'عندك حساب؟ سجّل دخول' : 'محامي جديد؟ أنشئ حسابك'; $('aTitle').textContent = m === 'signup' ? 'انضم كمحامي على LEGANO' : 'دخول المحامين'; }
 
@@ -153,7 +168,7 @@ async function save(){
       specialties: checked('fSpec'), served: checked('fServed'), is_public: $('fPub').checked };
     if ($('fPhoto').files[0]) b.photo_path = await upload('lawyer-photos', $('fPhoto').files[0]);
     await api(`/rest/v1/lawyers?id=eq.${uid}`, { method:'PATCH', json:b, headers:{ 'Content-Type':'application/json' } });
-    say('اتحفظ ✔'); load();
+    say('اتحفظ ✔'); clearDirty(); load();
   } catch(e){ say(/phone_required/.test(e.message) ? 'اكتب رقم التليفون الأول علشان تظهر' : e.message, 1); }
 }
 async function verify(){
@@ -165,8 +180,13 @@ async function verify(){
     say('اتبعت للمراجعة ✔'); load();
   } catch(e){ say(e.message, 1); }
 }
-function out(){ S = null; store.set(null); $('panel').classList.add('hide'); $('authBox').style.display = 'flex'; }
+function out(){ if (dirty && !confirm('عندك تعديلات لسه متحفظتش. تتجاهلها وتخرج؟')) return; clearDirty(); S = null; store.set(null); $('panel').classList.add('hide'); $('authBox').style.display = 'flex'; }
 $('bLogin').onclick = () => auth(mode); $('bSwitch').onclick = () => { location.href = 'register.html'; }; document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => tab(b.dataset.tab)); document.querySelectorAll('.m-upload input').forEach(i => i.onchange = () => { i.parentNode.querySelector('span').textContent = i.files[0] ? '✔ ' + i.files[0].name : i.parentNode.dataset.t; }); [ 'aEmail','aPass' ].forEach(id => $(id).onkeydown = e => { if (e.key === 'Enter') auth(mode); }); setMode('login'); $('bOut').onclick = out; $('bSave').onclick = save; $('bVer').onclick = verify;
+const onProfileFieldEvent = e => { if (e.target && e.target.id !== 'fNewPass') markDirty(); };
+document.getElementById('v_profile').addEventListener('input', onProfileFieldEvent);
+document.getElementById('v_profile').addEventListener('change', onProfileFieldEvent);
+$('dbSave').onclick = save;
+$('dbDiscard').onclick = () => { clearDirty(); load(); };
 $('bChangePass').onclick = async () => {
   const password = $('fNewPass').value;
   if (password.length < 8) return say('كلمة السر لازم 8 حروف على الأقل', 1);
