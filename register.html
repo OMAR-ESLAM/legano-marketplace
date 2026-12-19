@@ -77,7 +77,7 @@ $('bReg').onclick = async () => {
     try { localStorage.setItem('lg_s', JSON.stringify(j)); } catch {}
     location.href = 'feed.html?welcome=1';
   } catch (e) {
-    say(/already registered|already been registered/i.test(e.message) ? 'البريد ده مسجّل قبل كده، سجّل دخول' : e.message, 1); $('bReg').disabled = false;
+    say(/already registered|already been registered|duplicate key value/i.test(e.message) ? 'البريد ده مسجّل قبل كده، سجّل دخول' : e.message, 1); $('bReg').disabled = false;
   }
 };
 </script></body></html>
