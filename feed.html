@@ -139,8 +139,9 @@
     if (!row) { $('hiddenWarn').hidden = false; }
     const st = row ? await S.profileSocial(meId).catch(() => null) : null;
     const metaName = (S.meMeta && S.meMeta().display_name) || '';
-    const a = row || { id: meId, display_name: metaName || 'حسابي' };
-    $('meCard').innerHTML = `<a class="me-row" href="lawyer.html?id=${esc(meId)}">${S.avatar(a)}<span class="me-t"><b>${esc(a.display_name || metaName || 'حسابي')}${a.verified ? S.badge() : ''}</b><small>${st ? `${S.num(st.followers)} متابع • ${S.num(st.posts)} منشور` : 'عرض بروفايلي'}</small></span></a>`;
+    const a = row || { id: meId, display_name: metaName };
+    const cardName = a.display_name || 'حسابي';
+    $('meCard').innerHTML = `<a class="me-row" href="lawyer.html?id=${esc(meId)}">${S.avatar(a)}<span class="me-t"><b>${esc(cardName)}${a.verified ? S.badge() : ''}</b><small>${st ? `${S.num(st.followers)} متابع • ${S.num(st.posts)} منشور` : 'عرض بروفايلي'}</small></span></a>`;
     window.__me = a;
     greet(a);
     try {
