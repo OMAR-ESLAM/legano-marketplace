@@ -1005,11 +1005,28 @@
         hole.style.left = (r.left - 8) + 'px'; hole.style.top = (r.top - 8) + 'px';
         hole.style.width = (r.width + 16) + 'px'; hole.style.height = (r.height + 16) + 'px';
         hole.style.boxShadow = '0 0 0 9999px rgba(10,14,24,.78), 0 0 0 3px #B8860B, 0 0 24px 4px rgba(184,134,11,.55)';
-        let top = r.bottom + 16;
-        if (top + th + 12 > vh) top = r.top - th - 16;
-        if (top < 8) top = Math.max(8, (vh - th) / 2);
-        let left = r.left + r.width / 2 - tw / 2;
-        left = Math.min(Math.max(left, 10), vw - tw - 10);
+        const GAP = 16, MARGIN = 10;
+        const roomRight = vw - r.right - GAP, roomLeft = r.left - GAP;
+        const roomBelow = vh - r.bottom - GAP, roomAbove = r.top - GAP;
+        let top, left;
+        if (roomRight >= tw + MARGIN) {
+          left = r.right + GAP;
+          top = Math.min(Math.max(r.top + r.height / 2 - th / 2, MARGIN), vh - th - MARGIN);
+        } else if (roomLeft >= tw + MARGIN) {
+          left = r.left - GAP - tw;
+          top = Math.min(Math.max(r.top + r.height / 2 - th / 2, MARGIN), vh - th - MARGIN);
+        } else if (roomBelow >= th + MARGIN) {
+          top = r.bottom + GAP;
+          left = Math.min(Math.max(r.left + r.width / 2 - tw / 2, MARGIN), vw - tw - MARGIN);
+        } else if (roomAbove >= th + MARGIN) {
+          top = r.top - GAP - th;
+          left = Math.min(Math.max(r.left + r.width / 2 - tw / 2, MARGIN), vw - tw - MARGIN);
+        } else {
+          // العنصر المنور كبير جدًا (بياخد مساحة الشاشة كلها تقريبًا): حطّ الصندوق في أبعد ركن عنه
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          left = cx < vw / 2 ? vw - tw - MARGIN : MARGIN;
+          top = cy < vh / 2 ? vh - th - MARGIN : MARGIN;
+        }
         tip.style.top = top + 'px'; tip.style.left = left + 'px';
       }
       function render(idx) {
