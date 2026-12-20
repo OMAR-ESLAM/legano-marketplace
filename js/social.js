@@ -959,10 +959,23 @@
     { url: '/tools/dawawi.html', sel: '#workspaceCenter', title: 'مستند جاهز في ثواني', text: 'تملى البيانات، وهتستلم مستند قانوني كامل التنسيق فورًا.' },
     { url: '/lawyer.html?id=a1640cda-c124-42b7-b90d-823dc07adc30', sel: '#app', title: 'بروفايلك إزاي هيبان للعملاء', text: 'ده شكل بروفايل محامي حقيقي على المنصة، زي اللي هيبقى عندك.' },
   ];
+  function logTourEvent(evt, step) {
+    try {
+      let sid = sessionStorage.getItem('lg_tour_sid');
+      if (!sid) { sid = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2))); sessionStorage.setItem('lg_tour_sid', sid); }
+      fetch(SB + '/rest/v1/tour_events', {
+        method: 'POST', keepalive: true,
+        headers: { apikey: KEY, Authorization: 'Bearer ' + (S ? S.access_token : KEY), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ session_id: sid, event: evt, step: step == null ? null : step }),
+      }).catch(() => {});
+    } catch (e) {}
+  }
+  let tourReflow = null;
   function endTour() {
     try {
       sessionStorage.removeItem('lg_tour_active'); sessionStorage.removeItem('lg_tour_step');
       store.set(null);
+      if (tourReflow) { window.removeEventListener('resize', tourReflow); tourReflow = null; }
       ['lgTourHole', 'lgTourTip', 'lgTourStyle'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
     } catch (e) {}
   }
@@ -983,6 +996,7 @@
         #lgTourTip .lgt-btns{display:flex;gap:8px;justify-content:space-between}
         #lgTourTip button{font-family:'Cairo',sans-serif;font-weight:800;font-size:12.5px;border:none;border-radius:9px;padding:8px 14px;cursor:pointer}
         #lgTourTip #lgTourSkip{background:transparent;color:#9FB0C9;border:1px solid rgba(255,255,255,.25)}
+        #lgTourTip #lgTourBack{background:transparent;color:#9FB0C9;border:1px solid rgba(255,255,255,.25)}
         #lgTourTip #lgTourNext{background:#B8860B;color:#1A1200}`;
       document.head.appendChild(st);
 
@@ -1043,15 +1057,20 @@
         if (!hole) { hole = document.createElement('div'); hole.id = 'lgTourHole'; document.body.appendChild(hole); }
         if (!tip) { tip = document.createElement('div'); tip.id = 'lgTourTip'; document.body.appendChild(tip); }
         tip.innerHTML = `<div class="lgt-step">${idx + 1} / ${TOUR_SEQ.length}</div><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p>
-          <div class="lgt-btns"><button type="button" id="lgTourSkip">تخطّي وسجّل</button><button type="button" id="lgTourNext">${last ? 'سجّل حسابك الآن' : 'التالي'}</button></div>`;
-        document.getElementById('lgTourSkip').onclick = () => { endTour(); location.href = '/register.html'; };
+          <div class="lgt-btns">${idx > 0 ? '<button type="button" id="lgTourBack">رجوع</button>' : ''}<button type="button" id="lgTourSkip">تخطّي وسجّل</button><button type="button" id="lgTourNext">${last ? 'سجّل حسابك الآن' : 'التالي'}</button></div>`;
+        document.getElementById('lgTourSkip').onclick = () => { logTourEvent('skip', idx); endTour(); location.href = '/register.html'; };
         document.getElementById('lgTourNext').onclick = () => goTo(idx + 1);
+        const backBtn = document.getElementById('lgTourBack');
+        if (backBtn) backBtn.onclick = () => goTo(idx - 1);
         waitForRect(s.sel, el => place(el, hole, tip));
-        const reflow = () => { const el = s.sel && document.querySelector(s.sel); place(el, hole, tip); };
-        window.addEventListener('resize', reflow);
+        if (tourReflow) window.removeEventListener('resize', tourReflow);
+        tourReflow = () => { const el = s.sel && document.querySelector(s.sel); place(el, hole, tip); };
+        window.addEventListener('resize', tourReflow);
+        logTourEvent('step', idx);
       }
       function goTo(idx) {
-        if (idx >= TOUR_SEQ.length) { endTour(); location.href = '/register.html'; return; }
+        if (idx >= TOUR_SEQ.length) { logTourEvent('complete', TOUR_SEQ.length); endTour(); location.href = '/register.html'; return; }
+        if (idx < 0) idx = 0;
         sessionStorage.setItem('lg_tour_step', String(idx));
         const s = TOUR_SEQ[idx];
         const stepPath = s.url.split('?')[0];

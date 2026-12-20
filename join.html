@@ -32,6 +32,15 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
       localStorage.setItem('lg_s', JSON.stringify(res.j));
       sessionStorage.setItem('lg_tour_active', '1');
       sessionStorage.setItem('lg_tour_step', '0');
+      try {
+        var sid = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2)));
+        sessionStorage.setItem('lg_tour_sid', sid);
+        fetch('https://qlboprdqnjvsmcwfpjwl.supabase.co/rest/v1/tour_events', {
+          method: 'POST', keepalive: true,
+          headers: { apikey: 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i', Authorization: 'Bearer ' + res.j.access_token, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify({ session_id: sid, event: 'start' }),
+        }).catch(function(){});
+      } catch (e) {}
       location.replace('feed.html');
     })
     .catch(function () { document.getElementById('err').style.display = 'block'; });
