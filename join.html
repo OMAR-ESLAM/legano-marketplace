@@ -7,82 +7,43 @@
 <title>جولة داخل ليجانو | LEGANO</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F172A;color:#fff;font-family:'Cairo',sans-serif;text-align:center;padding:24px}
-.box{padding:24px;max-width:380px;width:100%}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F172A;color:#fff;font-family:'Cairo',sans-serif;text-align:center}
+.box{padding:24px}
 .ring{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#B8860B;margin:0 auto 22px;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .box p{font-size:14.5px;color:#B6C1D4}
 .err{display:none;color:#fca5a5;margin-top:14px;font-size:13px}
 .err a{color:#fff}
-.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;letter-spacing:.03em;margin-bottom:6px}
-.fork-q{font-size:16.5px;font-weight:800;margin:4px 0 22px;line-height:1.6}
-.fork-btn{display:block;width:100%;text-align:center;padding:15px;border-radius:14px;font-family:'Cairo',sans-serif;font-weight:900;font-size:14.5px;cursor:pointer;border:none;margin-bottom:12px}
-.fork-lawyer{background:linear-gradient(135deg,#B8860B,#DCA520);color:#1A1200}
-.fork-client{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
-.fork-sub{font-size:12px;color:#8695AD;margin-top:-6px;margin-bottom:16px}
-.loading{display:none}
-.loading.show{display:block}
-.fork{display:block}
-.fork.hide{display:none}
 </style>
 </head>
 <body>
 <div class="box">
-  <div class="fork" id="forkBox">
-    <div class="logo">LEGANO</div>
-    <p class="fork-q">أهلاً بيك 👋<br>انت محامي ولا بتدوّر على محامي؟</p>
-    <button type="button" class="fork-btn fork-lawyer" id="bLawyer">أنا محامي، عايز أشوف المنصة</button>
-    <button type="button" class="fork-btn fork-client" id="bClient">بدوّر على محامي يساعدني</button>
-  </div>
-  <div class="loading" id="loadBox">
-    <div class="ring"></div>
-    <p id="loadMsg">بنفتحلك جولة حقيقية جوا ليجانو...</p>
-    <div class="err" id="err">حصل خطأ في فتح الجولة. <a href="register.html">سجّل كمحامي على طول من هنا</a>.</div>
-  </div>
+  <div class="ring"></div>
+  <p>بنفتحلك جولة حقيقية جوا ليجانو...</p>
+  <div class="err" id="err">حصل خطأ في فتح الجولة. <a href="register.html">سجّل كمحامي على طول من هنا</a>.</div>
 </div>
 <script>
 (function () {
-  function logFork(choice) {
-    try {
-      var sid = sessionStorage.getItem('lg_tour_sid') || (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2)));
-      sessionStorage.setItem('lg_tour_sid', sid);
-      fetch('https://qlboprdqnjvsmcwfpjwl.supabase.co/rest/v1/tour_events', {
-        method: 'POST', keepalive: true,
-        headers: { apikey: 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i', 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ session_id: sid, event: choice }),
-      }).catch(function(){});
-    } catch (e) {}
-  }
-
-  document.getElementById('bClient').onclick = function () {
-    logFork('fork_client');
-    location.replace('home.html');
-  };
-
-  document.getElementById('bLawyer').onclick = function () {
-    logFork('fork_lawyer');
-    document.getElementById('forkBox').classList.add('hide');
-    document.getElementById('loadBox').classList.add('show');
-    // التوكن بيتولّد من سيرفر ليجانو نفسه (api/tour-login) بدل ما كلمة سر حساب الجولة تبقى ظاهرة هنا في الكود.
-    fetch('/api/tour-login', { method: 'POST' })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (res) {
-        if (!res.ok || !res.j.access_token) throw new Error('auth_failed');
-        localStorage.setItem('lg_s', JSON.stringify(res.j));
-        sessionStorage.setItem('lg_tour_active', '1');
-        sessionStorage.setItem('lg_tour_step', '0');
-        try {
-          var sid = sessionStorage.getItem('lg_tour_sid');
-          fetch('https://qlboprdqnjvsmcwfpjwl.supabase.co/rest/v1/tour_events', {
-            method: 'POST', keepalive: true,
-            headers: { apikey: 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i', Authorization: 'Bearer ' + res.j.access_token, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-            body: JSON.stringify({ session_id: sid, event: 'start' }),
-          }).catch(function(){});
-        } catch (e) {}
-        location.replace('feed.html');
-      })
-      .catch(function () { document.getElementById('err').style.display = 'block'; });
-  };
+  // التوكن بيتولّد من سيرفر ليجانو نفسه (api/tour-login) بدل ما كلمة سر حساب الجولة تبقى ظاهرة هنا في الكود.
+  fetch('/api/tour-login', { method: 'POST' })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (res) {
+      if (!res.ok || !res.j.access_token) throw new Error('auth_failed');
+      localStorage.setItem('lg_s', JSON.stringify(res.j));
+      sessionStorage.setItem('lg_tour_active', '1');
+      sessionStorage.setItem('lg_tour_step', '0');
+      try {
+        var sid = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2)));
+        sessionStorage.setItem('lg_tour_sid', sid);
+        fetch('https://qlboprdqnjvsmcwfpjwl.supabase.co/rest/v1/tour_events', {
+          method: 'POST', keepalive: true,
+          headers: { apikey: 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i', Authorization: 'Bearer ' + res.j.access_token, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify({ session_id: sid, event: 'start' }),
+        }).catch(function(){});
+      } catch (e) {}
+      location.replace('feed.html');
+    })
+    .catch(function () { document.getElementById('err').style.display = 'block'; });
 })();
 </script>
 </body>
