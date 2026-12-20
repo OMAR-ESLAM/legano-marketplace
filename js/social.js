@@ -32,6 +32,12 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch {} },
   };
   let S = store.get();
+  const TOUR_DEMO_ID = 'c0f5364b-fdff-43c2-8fde-9b1bfb45b06c';
+  try {
+    // لو لاقينا حساب الجولة التجريبية متسجل من جلسة قديمة والجولة نفسها مش شغالة دلوقتي
+    // (مثلاً الزائر قفل التاب من غير ما يضغط "تخطّي" أو "سجّل")، نطلّعه بصمت من غير ما يحس.
+    if (S && S.user && S.user.id === TOUR_DEMO_ID && sessionStorage.getItem('lg_tour_active') !== '1') { S = null; store.set(null); }
+  } catch {}
   const me = () => (S && S.user ? S.user.id : null);
   const meMeta = () => (S && S.user && S.user.user_metadata) || {};
 
@@ -95,6 +101,7 @@
     if (/already_rated/.test(m)) return 'القضية دي اتقيّمت قبل كده.';
     if (/case_limit/.test(m)) return 'وصلت للحد الأقصى من القضايا.';
     if (/not_owner/.test(m)) return 'الصلاحية دي لمؤسس الجروب بس.';
+    if (/demo_readonly/.test(m)) return 'حساب الجولة التجريبية للعرض بس، سجّل حسابك الحقيقي عشان تقدر تنشر وتتفاعل.';
     if (/group_limit/.test(m)) return 'وصلت للحد الأقصى: 5 جروبات لكل محامي.';
     if (/not_completed/.test(m)) return 'التقييم بيتفتح بعد ما الإنابة تتقفل كمكتملة.';
     if (/not_party/.test(m)) return 'العملية دي متاحة لأطرافها بس.';

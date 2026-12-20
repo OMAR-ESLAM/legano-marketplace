@@ -24,13 +24,9 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
 </div>
 <script>
 (function () {
-  var SB = 'https://qlboprdqnjvsmcwfpjwl.supabase.co';
-  var KEY = 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i';
-  fetch(SB + '/auth/v1/token?grant_type=password', {
-    method: 'POST',
-    headers: { apikey: KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'tour-demo@legano.site', password: 'LeganoTour2026!Demo' })
-  }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+  // التوكن بيتولّد من سيرفر ليجانو نفسه (api/tour-login) بدل ما كلمة سر حساب الجولة تبقى ظاهرة هنا في الكود.
+  fetch('/api/tour-login', { method: 'POST' })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
     .then(function (res) {
       if (!res.ok || !res.j.access_token) throw new Error('auth_failed');
       localStorage.setItem('lg_s', JSON.stringify(res.j));
