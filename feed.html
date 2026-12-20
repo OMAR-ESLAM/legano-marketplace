@@ -58,6 +58,8 @@
   .welcome-free { position: relative; display: inline-block; margin: 0 auto 18px; padding: 7px 16px; border-radius: 30px; background: rgba(184,134,11,.18); border: 1px solid rgba(184,134,11,.45); color: #F2C14E; font-size: 12.5px; font-weight: 900; }
   .welcome-go { position: relative; width: 100%; background: linear-gradient(135deg, #B8860B, #DCA520); color: #1A1200; border: none; padding: 13px; border-radius: 12px; font-family: 'Cairo', sans-serif; font-size: 14.5px; font-weight: 900; cursor: pointer; transition: transform .15s; }
   .welcome-go:active { transform: scale(.98); }
+  .welcome-share { position: relative; width: 100%; background: transparent; color: #B6C1D4; border: 1px solid rgba(255,255,255,.25); padding: 11px; border-radius: 12px; font-family: 'Cairo', sans-serif; font-size: 13.5px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+  .welcome-share:active { transform: scale(.98); }
   .welcome-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .welcome-confetti span { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: .9; animation: confettiFall 2.6s linear infinite; }
   .welcome-confetti span:nth-child(1){left:6%;background:#B8860B;animation-delay:0s}
@@ -93,6 +95,7 @@
     </ul>
     <div class="welcome-free">كل ده مجانًا 100%</div>
     <button class="welcome-go" id="welcomeGo" type="button">يلا نبدأ 🚀</button>
+    <button class="welcome-share" id="welcomeShare" type="button">📣 عرّف زميلك بالمنصة</button>
   </div>
 </div>
 
@@ -358,6 +361,10 @@
           const ov = document.getElementById('welcomeOv');
           ov.hidden = false;
           document.getElementById('welcomeGo').onclick = () => { ov.hidden = true; };
+          document.getElementById('welcomeShare').onclick = () => {
+            const msg = 'لقيت موقع لطيف اسمه ليجانو — فيه أدوات قانونية جاهزة (عقود، إنذارات، دعاوى) ببلاش، وبروفايل بيوصّلك عملاء. جرّب الجولة بتاعته من هنا: https://legano.site/join.html?src=referral';
+            window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+          };
         } catch (e) {}
       }, 900);
     }

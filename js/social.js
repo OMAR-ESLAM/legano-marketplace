@@ -963,10 +963,11 @@
     try {
       let sid = sessionStorage.getItem('lg_tour_sid');
       if (!sid) { sid = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2))); sessionStorage.setItem('lg_tour_sid', sid); }
+      const src = sessionStorage.getItem('lg_tour_src') || null;
       fetch(SB + '/rest/v1/tour_events', {
         method: 'POST', keepalive: true,
         headers: { apikey: KEY, Authorization: 'Bearer ' + (S ? S.access_token : KEY), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ session_id: sid, event: evt, step: step == null ? null : step }),
+        body: JSON.stringify({ session_id: sid, event: evt, step: step == null ? null : step, source: src }),
       }).catch(() => {});
     } catch (e) {}
   }

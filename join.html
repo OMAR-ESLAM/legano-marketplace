@@ -24,6 +24,9 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
 </div>
 <script>
 (function () {
+  // مصدر الزيارة (مثلاً join.html?src=poster_naqaba أو ?src=referral) بيتسجل عشان نعرف أنهي قناة فعلاً بتجيب محامين.
+  var src = (new URLSearchParams(location.search).get('src') || '').slice(0, 60) || null;
+  if (src) sessionStorage.setItem('lg_tour_src', src);
   // التوكن بيتولّد من سيرفر ليجانو نفسه (api/tour-login) بدل ما كلمة سر حساب الجولة تبقى ظاهرة هنا في الكود.
   fetch('/api/tour-login', { method: 'POST' })
     .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
@@ -38,7 +41,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;bac
         fetch('https://qlboprdqnjvsmcwfpjwl.supabase.co/rest/v1/tour_events', {
           method: 'POST', keepalive: true,
           headers: { apikey: 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i', Authorization: 'Bearer ' + res.j.access_token, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify({ session_id: sid, event: 'start' }),
+          body: JSON.stringify({ session_id: sid, event: 'start', source: src }),
         }).catch(function(){});
       } catch (e) {}
       location.replace('feed.html');
