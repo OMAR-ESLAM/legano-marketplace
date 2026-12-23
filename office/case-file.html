@@ -186,6 +186,18 @@ a{color:inherit;}
 .fee-link-row input{flex:1;min-width:160px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px;color:var(--white);direction:ltr;text-align:left;}
 .fee-link-row button{background:none;border:1px solid rgba(59,90,130,0.3);color:var(--cyber);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif;white-space:nowrap;}
 
+/* ═══ AI case assistant tab ═══ */
+.ai-disclaimer{background:#FFF8E6;border:1px solid #F1D48A;color:#7A5200;border-radius:10px;padding:10px 14px;font-size:12px;line-height:1.8;margin-bottom:16px;}
+.ai-chat{display:flex;flex-direction:column;gap:12px;margin-bottom:16px;min-height:60px;}
+.ai-msg{max-width:85%;padding:11px 15px;border-radius:14px;font-size:13.5px;line-height:1.9;white-space:pre-wrap;}
+.ai-msg.user{align-self:flex-end;background:var(--gold);color:#fff;border-bottom-left-radius:4px;}
+.ai-msg.assistant{align-self:flex-start;background:var(--surface);border:1px solid var(--border);border-bottom-right-radius:4px;}
+.ai-msg.loading{align-self:flex-start;background:var(--surface);border:1px solid var(--border);color:var(--gray);}
+.ai-input-row{display:flex;gap:10px;max-width:720px;}
+.ai-input-row textarea{flex:1;min-height:56px;resize:vertical;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13.5px;direction:rtl;}
+.btn-ai-ask{background:linear-gradient(90deg,var(--gold),var(--gold-soft));color:#fff;border:none;padding:0 22px;border-radius:10px;font-family:'Cairo',sans-serif;font-weight:800;font-size:13.5px;cursor:pointer;white-space:nowrap;}
+.btn-ai-ask:disabled{opacity:.6;cursor:default;}
+
 /* ═══ bailiff papers tab (أوراق المحضرين) ═══ */
 .bailiff-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px;}
 .bailiff-form .cw-field.full{grid-column:1/-1;}
@@ -424,6 +436,7 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
     </div>
     <div class="tabs">
       <div class="tab active" data-tab="stages">مراحل القضية<span class="tab-badge" id="tabBadge-stages" style="display:none;"></span></div>
+      <div class="tab" data-tab="assistant">🤖 مساعد القضية</div>
       <div class="tab" data-tab="info">بيانات القضية</div>
       <div class="tab" data-tab="hearings">الجلسات<span class="tab-badge" id="tabBadge-hearings" style="display:none;"></span></div>
       <div class="tab" data-tab="bailiff">أوراق المحضرين<span class="tab-badge" id="tabBadge-bailiff" style="display:none;"></span></div>
@@ -452,6 +465,15 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
         <button id="btnAddStage">+ إضافة</button>
       </div>
       <div id="stagesList" class="stage-line"></div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-assistant">
+      <div class="ai-disclaimer">🤖 مساعد بيقترح دفوع من مكتبة الدفوع بتاعة Legano بناءً على بيانات القضية دي بالذات — مش بديل عن تقييمك القانوني الكامل كمحامي.</div>
+      <div id="aiChat" class="ai-chat"></div>
+      <div class="ai-input-row">
+        <textarea id="aiQuestion" placeholder="اسأل: إيه أقوى دفع في القضية دي؟ أو هل الدعوى سقطت بالتقادم؟ ..."></textarea>
+        <button id="btnAiAsk" class="btn-ai-ask">ابعت</button>
+      </div>
     </div>
 
     <div class="tab-panel paper" id="panel-info">
@@ -874,6 +896,7 @@ async function openDetail(caseId) {
   document.getElementById('listView').style.display = 'none';
   document.getElementById('detailView').style.display = 'block';
   document.getElementById('detailTitle').textContent = c.title;
+  resetAiChat();
 
   const typeSel = document.getElementById('fType');
   typeSel.innerHTML = window.CaseWidget.CASE_TYPES.map(t => `<option ${t === c.caseType ? 'selected' : ''}>${t}</option>`).join('');
@@ -1674,6 +1697,60 @@ document.getElementById('btnAddBailiffPaper').addEventListener('click', async ()
   document.getElementById('bpNotes').value = '';
   window.CaseWidget.toast('تم تسجيل الورقة ✓');
   loadBailiffPapers(currentCaseId);
+});
+
+/* ---------- AI case assistant tab ---------- */
+let aiHistory = [];
+function aiAppendMsg(role, text) {
+  const chat = document.getElementById('aiChat');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + role;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+function resetAiChat() {
+  aiHistory = [];
+  const chat = document.getElementById('aiChat');
+  if (chat) chat.innerHTML = '';
+}
+async function askAiAssistant() {
+  const ta = document.getElementById('aiQuestion');
+  const btn = document.getElementById('btnAiAsk');
+  const question = ta.value.trim();
+  if (!question) return;
+  ta.value = '';
+  aiAppendMsg('user', question);
+  const loading = aiAppendMsg('loading', 'بيفكر...');
+  btn.disabled = true;
+  try {
+    const token = await window.Social.token();
+    const r = await fetch('/api/ai?action=case_qa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ case_id: currentCaseId, question, history: aiHistory }),
+    });
+    const j = await r.json().catch(() => null);
+    loading.remove();
+    if (!r.ok || !j || !j.answer) {
+      const msg = (j && j.error === 'ai_not_configured') ? 'المساعد الذكي لسه مش مفعّل على المنصة.' : 'حصل خطأ، حاول تاني.';
+      aiAppendMsg('assistant', msg);
+      return;
+    }
+    aiAppendMsg('assistant', j.answer);
+    aiHistory.push({ role: 'user', text: question }, { role: 'assistant', text: j.answer });
+    aiHistory = aiHistory.slice(-6);
+  } catch (e) {
+    loading.remove();
+    aiAppendMsg('assistant', 'حصل خطأ في الاتصال، حاول تاني.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+document.getElementById('btnAiAsk').addEventListener('click', askAiAssistant);
+document.getElementById('aiQuestion').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askAiAssistant(); }
 });
 
 /* ---------- fees tab ---------- */
