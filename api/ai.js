@@ -4,7 +4,7 @@
 const SU = 'https://qlboprdqnjvsmcwfpjwl.supabase.co';
 const SK = 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i';
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const DAFOU = require('./_data/dafou.json');
 
 let DAFOU_TEXT = null;
