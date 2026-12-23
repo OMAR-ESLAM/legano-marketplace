@@ -28,25 +28,12 @@ module.exports = async (req, res) => {
   const action = req.query.action;
   try {
     if (action === 'case_qa') return await caseQA(req, res);
-    if (action === 'ping') return await ping(req, res);
     res.status(400).json({ error: 'unknown_action' });
   } catch (e) {
     console.error('ai error', e);
     res.status(e.status || 500).json({ error: e.message || 'server_error' });
   }
 };
-
-// فحص مؤقت لسلامة مفتاح Gemini - من غير أي بيانات حساسة. هيتشال بعد التأكد.
-async function ping(req, res) {
-  if (!GEMINI_KEY) { res.status(503).json({ error: 'ai_not_configured' }); return; }
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${GEMINI_KEY}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'قول: تمام' }] }] }),
-  });
-  const rawText = await r.text();
-  res.status(200).json({ upstream_status: r.status, upstream_body: rawText.slice(0, 800) });
-}
 
 async function caseQA(req, res) {
   if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
