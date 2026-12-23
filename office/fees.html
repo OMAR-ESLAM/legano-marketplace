@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<title>تحصيل أتعاب | LEGANO</title>
+<meta name="description" content="ابعت رابط دفع إلكتروني لموكلك ويدفع أتعابك أونلاين، حتى لو مفيش ملف قضية مسجّل على المنصة.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#EEF0F3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #EEF0F3; --bg2: #FFFFFF; --gold: #14233C; --gold-soft: #8A6A1F;
+  --cyber: #3B5A82; --white: #1E293B; --gray: #64748B;
+  --success: #15803D; --surface: #F5F6F8; --border: #E2E8F0;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html,body{min-height:100%;}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--white);}
+a{color:inherit;}
+.top-nav{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:200;}
+@media (max-width:420px){.top-nav{padding:0 12px;gap:8px;}}
+.nav-back{font-size:11px;color:var(--cyber);text-decoration:none;letter-spacing:1px;border:1px solid rgba(59,90,130,0.2);padding:6px 14px;border-radius:8px;}
+.nav-back:hover{background:rgba(59,90,130,0.07);}
+.nav-logo{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;letter-spacing:5px;background:linear-gradient(90deg,var(--gold),var(--gold-soft));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-decoration:none;}
+.wrap{max-width:720px;margin:0 auto;padding:32px 20px 80px;}
+.page-title{font-size:20px;font-weight:900;margin-bottom:4px;}
+.page-title span{color:var(--gold);}
+.page-sub{font-size:13px;color:var(--gray);margin-bottom:24px;line-height:1.8;}
+.login-gate{text-align:center;padding:80px 20px;}
+.login-gate .icon{font-size:40px;margin-bottom:12px;}
+
+.create-box{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:26px;}
+.create-head{font-weight:900;font-size:15px;margin-bottom:14px;}
+.cw-field{margin-bottom:14px;}
+.cw-field label{display:block;font-size:12px;color:var(--gray);margin-bottom:6px;font-weight:700;}
+.cw-field input,.cw-field textarea,.cw-field select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 13px;color:var(--white);font-family:'Cairo',sans-serif;font-size:13.5px;direction:rtl;}
+.cw-field textarea{resize:vertical;min-height:64px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media (max-width:520px){.row2{grid-template-columns:1fr;}}
+.btn-primary{background:linear-gradient(90deg,var(--gold),var(--gold-soft));color:#fff;border:none;padding:12px 20px;border-radius:10px;font-family:'Cairo',sans-serif;font-weight:800;font-size:13.5px;cursor:pointer;width:100%;}
+.btn-primary:disabled{opacity:.6;cursor:default;}
+
+.list-head{font-weight:900;font-size:15px;margin-bottom:12px;}
+.empty-state{text-align:center;padding:50px 20px;color:var(--gray);}
+.empty-state .icon{font-size:40px;margin-bottom:10px;}
+
+.fee-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;}
+.fee-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;}
+.fee-title{font-weight:800;font-size:14px;}
+.fee-client{font-size:12px;color:var(--gray);margin-top:2px;}
+.fee-amount{font-weight:900;font-size:16px;color:var(--gold);white-space:nowrap;}
+.fee-status{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;}
+.fee-status.pending{background:#FFF8E6;color:#92620C;}
+.fee-status.paid{background:#ECFDF5;color:var(--success);}
+.fee-status.failed,.fee-status.canceled{background:#FEF2F2;color:#B91C1C;}
+.fee-details{font-size:12px;color:var(--gray);margin-top:8px;line-height:1.7;background:var(--surface);border-radius:8px;padding:8px 10px;}
+.fee-row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;}
+.fee-row input{flex:1;min-width:160px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px;color:var(--white);direction:ltr;text-align:left;}
+.fee-row button{background:none;border:1px solid rgba(59,90,130,0.3);color:var(--cyber);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif;white-space:nowrap;}
+.fee-meta{font-size:11px;color:var(--gray);margin-top:6px;}
+</style>
+</head>
+<body>
+
+<div class="top-nav">
+  <a href="dashboard.html" class="nav-back">← لوحة التحكم</a>
+  <a href="/" class="nav-logo">Legano</a>
+</div>
+
+<div class="wrap">
+  <div id="loginGate" class="login-gate" style="display:none;"><script>setTimeout(function(){var g=document.getElementById("loginGate");if(g&&g.style.display!=="none"){location.replace("/dashboard.html")}},1200)</script>
+    <div class="icon">🔒</div>
+    <div class="page-title">سجّل الدخول لتحصيل الأتعاب</div>
+  </div>
+
+  <div id="content" style="display:none;">
+    <div class="page-title">تحصيل <span>أتعاب</span></div>
+    <div class="page-sub">ابعت رابط دفع لأي موكل يدفعلك أتعابك أونلاين، حتى لو مفيش ملف قضية مسجّل — عمولة المنصة 5% بس.</div>
+
+    <div class="create-box">
+      <div class="create-head">+ طلب تحصيل أتعاب جديد</div>
+      <div class="row2">
+        <div class="cw-field"><label>عنوان الطلب</label><input id="fTitle" value="تحصيل أتعاب"></div>
+        <div class="cw-field"><label>المبلغ (جنيه)</label><input id="fAmount" type="number" min="1" placeholder="مثلاً 1500"></div>
+      </div>
+      <div class="cw-field"><label>اسم الموكل (اختياري)</label><input id="fClient" placeholder="اسم الموكل"></div>
+      <div class="cw-field"><label>تفاصيل القضية (اختياري — بتتعرض للموكل عشان يتطمن إنه بيدفع صح)</label><textarea id="fDetails" placeholder="مثلاً: قضية إيجارات - محكمة الجيزة - رقم ١٢٣ لسنة ٢٠٢٦"></textarea></div>
+      <div class="cw-field">
+        <label>نوع الإيصال اللي هيشوفه الموكل بعد الدفع</label>
+        <select id="fReceiptMode">
+          <option value="persistent">نسخة دائمة — يقدر يرجعلها بالرابط في أي وقت</option>
+          <option value="once">مرة واحدة بس — بعدها التفاصيل بتتخفي</option>
+        </select>
+      </div>
+      <button class="btn-primary" id="btnCreate">إنشاء رابط الدفع</button>
+    </div>
+
+    <div class="list-head">طلبات التحصيل</div>
+    <div id="feeList"></div>
+    <div id="feeEmpty" class="empty-state" style="display:none;">
+      <div class="icon">💳</div>
+      <div>مفيش طلبات تحصيل أتعاب لسه</div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/social.js"></script>
+<script>
+function getUser() {
+  const saved = localStorage.getItem('legista_user');
+  if (!saved) return null;
+  try { return JSON.parse(saved); } catch (e) { return null; }
+}
+function fmtMoney(n) { return (Number(n) || 0).toLocaleString('ar-EG') + ' ج.م'; }
+function statusLabel(s) { return { pending: 'في انتظار الدفع', paid: 'تم الدفع ✓', failed: 'فشل الدفع', canceled: 'ملغي' }[s] || s; }
+function esc(s) { return window.Social.esc(s); }
+
+async function boot() {
+  const user = getUser();
+  if (!user) { document.getElementById('loginGate').style.display = 'block'; return; }
+  document.getElementById('content').style.display = '';
+  await refresh();
+}
+
+async function refresh() {
+  let rows = [];
+  try {
+    rows = await window.Social.call('/rest/v1/fee_requests?select=id,title,amount,status,client_name,case_details,receipt_mode,created_at,case_ref&order=created_at.desc');
+  } catch (e) { rows = []; }
+  const list = document.getElementById('feeList');
+  document.getElementById('feeEmpty').style.display = rows.length ? 'none' : 'block';
+  list.innerHTML = rows.map(f => {
+    const link = `https://legano.site/fee-pay.html?fee=${f.id}`;
+    const details = (f.client_name || f.case_details) ? `<div class="fee-details">
+      ${f.client_name ? `👤 ${esc(f.client_name)}` : ''}${f.client_name && f.case_details ? ' — ' : ''}${f.case_details ? esc(f.case_details) : ''}
+    </div>` : '';
+    return `<div class="fee-card" data-id="${f.id}">
+      <div class="fee-top">
+        <div>
+          <div class="fee-title">${esc(f.title)}</div>
+          ${f.case_ref ? `<div class="fee-client">مرتبطة بقضية مسجّلة</div>` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span class="fee-amount">${fmtMoney(f.amount)}</span>
+          <span class="fee-status ${f.status}">${statusLabel(f.status)}</span>
+        </div>
+      </div>
+      ${details}
+      <div class="fee-meta">${f.receipt_mode === 'once' ? '👁️ إيصال يتشاف مرة واحدة' : '📄 إيصال دائم'} · ${new Date(f.created_at).toLocaleDateString('ar-EG')}</div>
+      ${f.status === 'pending' ? `<div class="fee-row">
+        <input readonly value="${link}">
+        <button class="copy-btn">نسخ الرابط</button>
+        <button class="wa-btn">واتساب</button>
+        <button class="cancel-btn">إلغاء</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.copy-btn').forEach(btn => btn.addEventListener('click', () => {
+    const input = btn.closest('.fee-row').querySelector('input');
+    navigator.clipboard.writeText(input.value).then(() => window.Social.toast('اتنسخ الرابط ✓'));
+  }));
+  list.querySelectorAll('.wa-btn').forEach(btn => btn.addEventListener('click', () => {
+    const input = btn.closest('.fee-row').querySelector('input');
+    const msg = `تقدر تدفع الأتعاب أونلاين من هنا:\n${input.value}`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  }));
+  list.querySelectorAll('.cancel-btn').forEach(btn => btn.addEventListener('click', async () => {
+    if (!confirm('إلغاء رابط الدفع ده؟')) return;
+    const id = btn.closest('.fee-card').dataset.id;
+    await window.Social.rpc('fee_request_cancel', { p_id: id });
+    refresh();
+  }));
+}
+
+document.getElementById('btnCreate').addEventListener('click', async () => {
+  const btn = document.getElementById('btnCreate');
+  const title = document.getElementById('fTitle').value.trim() || 'تحصيل أتعاب';
+  const amount = parseFloat(document.getElementById('fAmount').value);
+  const client = document.getElementById('fClient').value.trim();
+  const details = document.getElementById('fDetails').value.trim();
+  const mode = document.getElementById('fReceiptMode').value;
+  if (!amount || amount <= 0) { window.Social.toast('لازم تكتب مبلغ صحيح'); return; }
+  btn.disabled = true;
+  try {
+    await window.Social.rpc('fee_request_create', {
+      p_title: title, p_amount: amount, p_case_ref: null,
+      p_client_name: client || null, p_case_details: details || null, p_receipt_mode: mode,
+    });
+    document.getElementById('fAmount').value = '';
+    document.getElementById('fClient').value = '';
+    document.getElementById('fDetails').value = '';
+    window.Social.toast('اتعمل رابط التحصيل ✓');
+    refresh();
+  } catch (e) {
+    window.Social.toast('حصل خطأ، حاول تاني');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+boot();
+</script>
+</body>
+</html>

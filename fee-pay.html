@@ -31,6 +31,11 @@ body { margin: 0; font-family: 'Cairo', sans-serif; background: var(--background
 .err { text-align: center; padding: 60px 16px; color: var(--muted-foreground); }
 .foot { text-align: center; font-size: 11.5px; color: var(--muted-foreground); padding: 20px 10px; }
 .loading { text-align: center; padding: 60px 0; color: var(--muted-foreground); font-size: 13.5px; }
+.trust-box, .receipt-details { background: #F8FAFB; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; text-align: right; }
+.rd-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 4px 0; }
+.rd-row span { color: var(--muted-foreground); flex: none; }
+.rd-row b { font-weight: 700; text-align: left; }
+.once-note { margin-top: 12px; font-size: 11.5px; color: var(--gold-soft); background: #FFF8E6; border: 1px solid #F1D48A; border-radius: 10px; padding: 8px 12px; }
 </style>
 </head>
 <body>
@@ -66,12 +71,22 @@ function renderStatusCard(fee){
     failed: { cls: 'status-failed', ic: '⚠️', t: 'الدفع لم يتم' },
     canceled: { cls: 'status-canceled', ic: '✖️', t: 'طلب الدفع اتلغى' },
   }[fee.status];
+  const details = (fee.status === 'paid' && !fee.already_viewed) ? `
+    <div class="receipt-details">
+      ${fee.client_name ? `<div class="rd-row"><span>الموكل</span><b>${esc(fee.client_name)}</b></div>` : ''}
+      ${fee.case_details ? `<div class="rd-row"><span>تفاصيل القضية</span><b>${esc(fee.case_details)}</b></div>` : ''}
+    </div>` : '';
+  const onceNote = (fee.status === 'paid' && fee.receipt_mode === 'once')
+    ? `<div class="once-note">${fee.already_viewed ? 'الإيصال ده كان متاح للمشاهدة مرة واحدة بس، وتم عرضه قبل كده.' : 'ملحوظة: الإيصال ده متاح للمشاهدة مرة واحدة بس.'}</div>`
+    : '';
   return `<div class="card">
     <div class="lawyer">
       ${fee.lawyer_photo ? `<img src="${photoUrl(fee.lawyer_photo)}" alt="">` : ''}
       <div class="nm">${esc(fee.lawyer_name || '')}</div>
     </div>
     <div class="status-box ${map.cls}"><span class="ic">${map.ic}</span>${map.t}<div style="font-weight:600;font-size:12.5px;margin-top:6px;">${esc(fee.title)} — ${fmt(fee.amount)} ج.م</div></div>
+    ${details}
+    ${onceNote}
   </div>`;
 }
 
@@ -82,7 +97,17 @@ async function load(){
   catch (e) { renderErr('حصل خطأ أثناء تحميل بيانات الدفع.'); return; }
   if (!fee || !fee.id) { renderErr('رابط الدفع ده مش موجود.'); return; }
 
-  if (fee.status !== 'pending') { app.innerHTML = renderStatusCard(fee); return; }
+  if (fee.status !== 'pending') {
+    app.innerHTML = renderStatusCard(fee);
+    if (fee.status === 'paid' && fee.receipt_mode === 'once' && !fee.already_viewed) {
+      rpc('fee_request_mark_viewed', { p_id: fee.id }).catch(() => {});
+    }
+    return;
+  }
+  const trustBox = (fee.client_name || fee.case_details) ? `<div class="trust-box">
+      ${fee.client_name ? `<div class="rd-row"><span>الموكل</span><b>${esc(fee.client_name)}</b></div>` : ''}
+      ${fee.case_details ? `<div class="rd-row"><span>تفاصيل القضية</span><b>${esc(fee.case_details)}</b></div>` : ''}
+    </div>` : '';
 
   app.innerHTML = `<div class="card">
     <div class="lock">🔒 دفعة آمنة</div>
@@ -92,6 +117,7 @@ async function load(){
     </div>
     <div class="title-row">${esc(fee.title)}</div>
     <div class="amount">${fmt(fee.amount)} <span>ج.م</span></div>
+    ${trustBox}
     <button class="btn-pay" id="btnPay">ادفع دلوقتي 💳</button>
     <div class="note">هتتحول لصفحة الدفع الآمنة بتاعة كاشير. المبلغ بيوصل مباشرة لحساب المحامي بعد خصم عمولة المنصة.</div>
   </div>`;
