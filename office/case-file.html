@@ -1734,7 +1734,9 @@ async function askAiAssistant() {
     const j = await r.json().catch(() => null);
     loading.remove();
     if (!r.ok || !j || !j.answer) {
-      const msg = (j && j.error === 'ai_not_configured') ? 'المساعد الذكي لسه مش مفعّل على المنصة.' : 'حصل خطأ، حاول تاني.';
+      const msg = (j && j.error === 'ai_not_configured') ? 'المساعد الذكي لسه مش مفعّل على المنصة.'
+        : (j && j.error === 'ai_busy') ? 'المساعد مزنوق شوية دلوقتي (ضغط عالي)، جرّب تاني بعد شوية.'
+        : 'حصل خطأ، حاول تاني.';
       aiAppendMsg('assistant', msg);
       return;
     }

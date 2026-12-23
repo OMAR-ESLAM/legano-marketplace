@@ -7,15 +7,60 @@ const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const DAFOU = require('./_data/dafou.json');
 
-let DAFOU_TEXT = null;
-function dafouText() {
-  if (DAFOU_TEXT) return DAFOU_TEXT;
-  DAFOU_TEXT = Object.values(DAFOU).map(sec =>
-    `### ${sec.title}\n` + (sec.groups || []).map(g =>
+// أقسام جنائية عامة تنفع في أي قضية جنائية (دفوع إجرائية/بطلان/طعن عامة)
+const CORE_CRIMINAL = ['butlan', 'jnayat', 'jonah', 'taaan', 'ettiraf', 'mabani'];
+const CORE_CIVIL = ['ikhtisas', 'qabool', 'motanawia'];
+// كلمات مفتاحية بتضيف قسم دفوع متخصص لو ظهرت في بيانات القضية أو سؤال المحامي
+const KEYWORD_MAP = {
+  cheque: ['شيك'],
+  katl: ['قتل'],
+  darb: ['ضرب'],
+  aaha: ['عاهة'],
+  masalha: ['مصلحة عامة', 'رشوة', 'تزوير محررات'],
+  ikhtilas: ['اختلاس'],
+  erd: ['هتك عرض', 'اغتصاب', 'عرض'],
+  hatk: ['هتك عرض'],
+  khatf: ['خطف'],
+  ijhad: ['إجهاض', 'اجهاض'],
+  amwal: ['سرقة', 'نهب', 'إتلاف', 'اتلاف'],
+  sanadat: ['تزوير', 'سندات', 'توقيع'],
+  nasb: ['نصب'],
+  tashriaat: ['مخدرات', 'سلاح', 'أسلحة', 'مرور', 'بيئة', 'جمارك', 'آثار'],
+};
+
+function pickSectionIds(caseType, blob) {
+  const ids = new Set(caseType === 'جنائي' ? CORE_CRIMINAL : CORE_CIVIL);
+  for (const [id, kws] of Object.entries(KEYWORD_MAP)) {
+    if (kws.some(k => blob.includes(k))) ids.add(id);
+  }
+  // لو مفيش تطابق قوي وقضية مدنية/تجارية، ضيف فهرس مختصر لعناوين الأقسام الجنائية كمان
+  // عشان المساعد يقدر يقول للمحامي "ده نوعه قضية جنائية" لو حس إن ده مناسب أكتر.
+  return [...ids].filter(id => DAFOU[id]);
+}
+
+function dafouText(ids) {
+  return ids.map(id => {
+    const sec = DAFOU[id];
+    return `### ${sec.title}\n` + (sec.groups || []).map(g =>
       `${g.title}:\n` + (g.items || []).map(i => '- ' + i).join('\n')
-    ).join('\n')
-  ).join('\n\n');
-  return DAFOU_TEXT;
+    ).join('\n');
+  }).join('\n\n');
+}
+
+async function callGemini(body, attempt = 1) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${GEMINI_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const rawText = await r.text();
+  let j = null; try { j = rawText ? JSON.parse(rawText) : null; } catch {}
+  const transient = r.status === 503 || r.status === 429;
+  if (!r.ok && transient && attempt < 2) {
+    await new Promise(res => setTimeout(res, 800));
+    return callGemini(body, attempt + 1);
+  }
+  return { ok: r.ok, status: r.status, rawText, j };
 }
 
 async function sbGet(path, token) {
@@ -70,7 +115,10 @@ async function caseQA(req, res) {
   const hearingsText = (hearingRows || []).map(r => r.data).filter(Boolean)
     .map(h => `- جلسة ${h.date || ''}: ${h.notes || ''}${h.decision ? ' (القرار: ' + h.decision + ')' : ''}`).join('\n') || 'لا يوجد';
 
-  const sys = `انت مساعد قانوني داخلي لمحامي مصري على منصة Legano، بتساعده يفكر في قضيته وترشحله دفوع مناسبة من "مكتبة الدفوع" المرفقة تحت.
+  const blob = [c.caseType, c.quickNotes, stagesText, hearingsText, question].filter(Boolean).join(' ');
+  const sectionIds = pickSectionIds(c.caseType, blob);
+
+  const sys = `انت مساعد قانوني داخلي لمحامي مصري على منصة Legano، بتساعده يفكر في قضيته وترشحله دفوع مناسبة من "مكتبة الدفوع" المرفقة تحت (مرفق جزء منها حسب نوع القضية وتفاصيلها).
 قواعد مهمة:
 - اتكلم باللهجة المصرية باحترافية ووضوح، وخلّي إجاباتك مركزة.
 - استند بس على بيانات القضية المرفقة وعلى مكتبة الدفوع المرفقة. ممنوع تختلق نص قانوني أو حكم نقض مش موجود في المكتبة دي.
@@ -87,8 +135,8 @@ ${stagesText}
 الجلسات:
 ${hearingsText}
 
-مكتبة الدفوع المتاحة على المنصة:
-${dafouText()}`;
+مكتبة الدفوع المتاحة على المنصة (جزء مرتبط بنوع القضية دي):
+${dafouText(sectionIds)}`;
 
   const contents = [];
   for (const h of history) {
@@ -96,20 +144,15 @@ ${dafouText()}`;
   }
   contents.push({ role: 'user', parts: [{ text: question }] });
 
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${GEMINI_KEY}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { role: 'system', parts: [{ text: sys }] },
-      contents,
-      generationConfig: { temperature: 0.3, maxOutputTokens: 1200 },
-    }),
+  const { ok, status, rawText, j } = await callGemini({
+    systemInstruction: { role: 'system', parts: [{ text: sys }] },
+    contents,
+    generationConfig: { temperature: 0.3, maxOutputTokens: 1200 },
   });
-  const rawText = await r.text();
-  let j = null; try { j = rawText ? JSON.parse(rawText) : null; } catch {}
-  if (!r.ok) {
-    console.error('gemini error', r.status, rawText.slice(0, 500));
-    res.status(502).json({ error: 'ai_failed' });
+  if (!ok) {
+    console.error('gemini error', status, rawText.slice(0, 500));
+    const code = status === 503 || status === 429 ? 'ai_busy' : 'ai_failed';
+    res.status(502).json({ error: code });
     return;
   }
   const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
