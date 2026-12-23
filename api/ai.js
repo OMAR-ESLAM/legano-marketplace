@@ -73,12 +73,21 @@ module.exports = async (req, res) => {
   const action = req.query.action;
   try {
     if (action === 'case_qa') return await caseQA(req, res);
+    if (action === 'list_models') return await listModels(req, res);
     res.status(400).json({ error: 'unknown_action' });
   } catch (e) {
     console.error('ai error', e);
     res.status(e.status || 500).json({ error: e.message || 'server_error' });
   }
 };
+
+// فحص مؤقت: يسرد النماذج المتاحة للمفتاح ده عشان نختار نموذج مستقر. هيتشال بعد التأكد.
+async function listModels(req, res) {
+  if (!GEMINI_KEY) { res.status(503).json({ error: 'ai_not_configured' }); return; }
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${GEMINI_KEY}`);
+  const rawText = await r.text();
+  res.status(200).json({ upstream_status: r.status, upstream_body: rawText.slice(0, 4000) });
+}
 
 async function caseQA(req, res) {
   if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
