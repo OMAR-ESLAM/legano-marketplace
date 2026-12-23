@@ -69,10 +69,38 @@ async function sbGet(path, token) {
   return r.json().catch(() => null);
 }
 
+// فهرس أدوات المنصة عشان المساعد العام يرشّح أداة مناسبة في رده
+const PLATFORM_TOOLS = `- مكتبة الدفوع الجاهزة (23 قسم: بطلان، شيك، قتل، خطف...) — /tools/dafou.html
+- أحكام النقض الجنائية والمدنية — /tools/ahkam.html و /tools/ahkam_madaniya.html
+- مكتبة التشريعات (نص القوانين كامل) — /tools/tashrieat.html
+- قانون الإجراءات الجنائية كامل — /tools/igraat-jnaeya.html
+- مرجع الطب الشرعي (تصنيف الإصابات) — /tools/tibb-shar3y.html
+- صياغة العقود — /tools/3oqood.html
+- صيغ الدعاوى والإعلانات — /tools/dawawi.html
+- صيغ الجنح المباشرة — /tools/junah.html
+- صياغة الإنذارات — /tools/inzarat.html
+- حاسبة المواريث — /tools/mawareeth.html
+- حاسبة المواعيد القانونية (أكتر من 48 ميعاد) — /tools/mawaeed.html
+- دليل المحاكم والنيابات على الخريطة — /tools/mahakem.html
+- خريطة القاعات والأدوار — /tools/qaat.html
+- رول الجلسات (روابط استعلام مباشرة) — /tools/rol.html
+- تحصيل أتعاب أونلاين من الموكلين — /office/fees.html
+- سوق الإنابات (تحويل/استلام قضايا من محامين تانيين) — /referrals.html
+- مساعد القضية (تحليل مرتبط بقضية مسجّلة بالذات) — تاب داخل ملف أي قضية في /office/case-file.html`;
+
+function pickSectionIdsGeneral(blob) {
+  const ids = new Set([...CORE_CRIMINAL, ...CORE_CIVIL]);
+  for (const [id, kws] of Object.entries(KEYWORD_MAP)) {
+    if (kws.some(k => blob.includes(k))) ids.add(id);
+  }
+  return [...ids].filter(id => DAFOU[id]);
+}
+
 module.exports = async (req, res) => {
   const action = req.query.action;
   try {
     if (action === 'case_qa') return await caseQA(req, res);
+    if (action === 'general_qa') return await generalQA(req, res);
     res.status(400).json({ error: 'unknown_action' });
   } catch (e) {
     console.error('ai error', e);
@@ -151,6 +179,61 @@ ${dafouText(sectionIds)}`;
   });
   if (!ok) {
     console.error('gemini error', status, rawText.slice(0, 500));
+    const code = status === 503 || status === 429 ? 'ai_busy' : 'ai_failed';
+    res.status(502).json({ error: code });
+    return;
+  }
+  const parts = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
+  const answer = (parts || []).map(p => p.text || '').join('').trim();
+  if (!answer) { res.status(502).json({ error: 'ai_empty' }); return; }
+  res.status(200).json({ answer });
+}
+
+// المساعد العام "Legano AI" — موجود في كل صفحات المنصة، بيرد على أي سؤال قانوني عام
+// أو استفسار عن استخدام أدوات المنصة، من غير ما يكون مربوط بقضية بعينها.
+async function generalQA(req, res) {
+  if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
+  if (!GEMINI_KEY) { res.status(503).json({ error: 'ai_not_configured' }); return; }
+
+  const auth = req.headers.authorization || '';
+  const token = auth.replace(/^Bearer\s+/i, '');
+  if (!token) { res.status(401).json({ error: 'missing_token' }); return; }
+
+  const question = (req.body && String(req.body.question || '').trim() || '').slice(0, 2000);
+  const history = Array.isArray(req.body && req.body.history) ? req.body.history.slice(-6) : [];
+  if (!question) { res.status(400).json({ error: 'bad_input' }); return; }
+
+  const blob = [question, ...history.map(h => (h && h.text) || '')].join(' ');
+  const sectionIds = pickSectionIdsGeneral(blob);
+
+  const sys = `انت "Legano AI"، المساعد الذكي العام لمنصة Legano (سوق المحامين في مصر). بتظهر في كل صفحات المنصة كأيقونة عائمة، وبتساعد أي محامي مستخدم للمنصة في أي استفسار أو مشكلة قانونية عامة — مش مربوط بقضية مسجّلة بعينها.
+قواعد مهمة:
+- اتكلم باللهجة المصرية باحترافية ووضوح، وخلّي إجاباتك مركزة ومنظمة.
+- لو السؤال قانوني وليه علاقة بمكتبة الدفوع المرفقة تحت، استند عليها واذكر اسم الدفع بالظبط زي ما هو مكتوب فيها. ممنوع تختلق نص قانوني أو حكم نقض مش موجود فيها.
+- لو السؤال عن استخدام المنصة نفسها أو عايز أداة معينة، رشّح له الأداة المناسبة من قايمة أدوات المنصة المرفقة تحت مع رابطها.
+- لو السؤال عن تحليل قضية معينة بتفاصيلها (مراحل، جلسات، مستندات)، قوله يفتح تاب "مساعد القضية" جوه ملف القضية دي في قسم "قضاياي"، عشان هناك المساعد بيشتغل بالسياق الكامل بتاع القضية.
+- لو المعلومة مش متوفرة عندك في المصادر دي، قول كده صراحة وما تخمّنش.
+- في آخر أي رد قانوني فيه ترشيح أو تحليل، فكّر المحامي إن ده اقتراح مبدئي، والتقييم القانوني الكامل والقرار النهائي رجوعه هو.
+
+أدوات المنصة المتاحة:
+${PLATFORM_TOOLS}
+
+مكتبة الدفوع (جزء مرتبط بالسؤال):
+${dafouText(sectionIds)}`;
+
+  const contents = [];
+  for (const h of history) {
+    if (h && h.role && h.text) contents.push({ role: h.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(h.text).slice(0, 3000) }] });
+  }
+  contents.push({ role: 'user', parts: [{ text: question }] });
+
+  const { ok, status, rawText, j } = await callGemini({
+    systemInstruction: { role: 'system', parts: [{ text: sys }] },
+    contents,
+    generationConfig: { temperature: 0.4, maxOutputTokens: 1200 },
+  });
+  if (!ok) {
+    console.error('gemini error (general)', status, rawText.slice(0, 500));
     const code = status === 503 || status === 429 ? 'ai_busy' : 'ai_failed';
     res.status(502).json({ error: code });
     return;
