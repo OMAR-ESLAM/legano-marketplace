@@ -168,6 +168,24 @@ a{color:inherit;}
 .payment-amount{font-weight:800;color:var(--success);}
 .payment-meta{font-size:11.5px;color:var(--gray);}
 
+.online-pay-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:22px;max-width:640px;}
+.online-pay-head{font-weight:900;font-size:14.5px;margin-bottom:4px;}
+.online-pay-sub{font-size:12px;color:var(--gray);margin-bottom:14px;line-height:1.8;}
+.online-pay-box .payment-form{margin-bottom:12px;}
+.online-pay-box .payment-form input#feeTitle{flex:1;min-width:160px;}
+.online-pay-box .payment-form input#feeAmount{width:130px;}
+.fee-link-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:13px;}
+.fee-link-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+.fee-link-title{font-weight:800;}
+.fee-link-amount{font-weight:900;color:var(--gold);}
+.fee-link-status{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;}
+.fee-link-status.pending{background:#FFF8E6;color:#92620C;}
+.fee-link-status.paid{background:#ECFDF5;color:var(--success);}
+.fee-link-status.failed,.fee-link-status.canceled{background:#FEF2F2;color:#B91C1C;}
+.fee-link-row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;}
+.fee-link-row input{flex:1;min-width:160px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px;color:var(--white);direction:ltr;text-align:left;}
+.fee-link-row button{background:none;border:1px solid rgba(59,90,130,0.3);color:var(--cyber);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif;white-space:nowrap;}
+
 /* ═══ bailiff papers tab (أوراق المحضرين) ═══ */
 .bailiff-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px;}
 .bailiff-form .cw-field.full{grid-column:1/-1;}
@@ -527,6 +545,16 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
       <div class="fee-agreed-row">
         <div class="cw-field"><label>الأتعاب المتفق عليها (جنيه)</label><input type="number" id="fFeeAgreed" min="0"></div>
         <button class="btn-save-info" id="btnSaveFeeAgreed">حفظ</button>
+      </div>
+      <div class="online-pay-box">
+        <div class="online-pay-head">💳 اطلب دفع إلكتروني من موكلك</div>
+        <div class="online-pay-sub">ابعتله رابط، يدفع أونلاين بالمحفظة، والمبلغ يوصّلك في محفظتك على Legano (بعد عمولة المنصة 5%).</div>
+        <div class="payment-form">
+          <input id="feeTitle" placeholder="عنوان الدفعة (مثلاً: أتعاب القضية)" value="أتعاب القضية">
+          <input type="number" id="feeAmount" placeholder="المبلغ" min="1">
+          <button class="btn-save-info" id="btnCreateFeeLink">+ إنشاء رابط دفع</button>
+        </div>
+        <div id="feeLinksList"></div>
       </div>
       <div class="payment-form">
         <input type="number" id="pAmount" placeholder="المبلغ" min="0">
@@ -1660,6 +1688,7 @@ async function syncPaymentsTotal(caseId) {
 }
 async function loadFees(caseId, c) {
   document.getElementById('fFeeAgreed').value = c.feeAgreed || '';
+  loadFeeLinks(caseId);
   const { payments, total } = await syncPaymentsTotal(caseId);
   const agreed = Number(c.feeAgreed) || 0;
   document.getElementById('feeAgreedVal').textContent = fmtMoney(agreed);
@@ -1693,6 +1722,67 @@ async function loadFees(caseId, c) {
     });
   });
 }
+
+/* ---------- online fee-payment links ---------- */
+function feeLinkStatusLabel(s) {
+  return { pending: 'في انتظار الدفع', paid: 'تم الدفع ✓', failed: 'فشل الدفع', canceled: 'ملغي' }[s] || s;
+}
+async function loadFeeLinks(caseId) {
+  const list = document.getElementById('feeLinksList');
+  let rows = [];
+  try {
+    rows = await window.Social.call(`/rest/v1/fee_requests?select=id,title,amount,status,created_at&case_ref=eq.${encodeURIComponent(caseId)}&order=created_at.desc`);
+  } catch (e) { list.innerHTML = ''; return; }
+  if (!rows.length) { list.innerHTML = ''; return; }
+  list.innerHTML = rows.map(f => {
+    const link = `https://legano.site/fee-pay.html?fee=${f.id}`;
+    return `<div class="fee-link-card" data-id="${f.id}">
+      <div class="fee-link-top">
+        <div><span class="fee-link-title">${window.CaseWidget.escapeHTML(f.title)}</span> <span class="fee-link-amount">${fmtMoney(f.amount)}</span></div>
+        <span class="fee-link-status ${f.status}">${feeLinkStatusLabel(f.status)}</span>
+      </div>
+      ${f.status === 'pending' ? `<div class="fee-link-row">
+        <input readonly value="${link}">
+        <button class="copy-fee-link">نسخ الرابط</button>
+        <button class="wa-fee-link">واتساب</button>
+        <button class="cancel-fee-link">إلغاء</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.copy-fee-link').forEach(btn => btn.addEventListener('click', () => {
+    const input = btn.closest('.fee-link-row').querySelector('input');
+    navigator.clipboard.writeText(input.value).then(() => window.CaseWidget.toast('اتنسخ الرابط ✓'));
+  }));
+  list.querySelectorAll('.wa-fee-link').forEach(btn => btn.addEventListener('click', () => {
+    const input = btn.closest('.fee-link-row').querySelector('input');
+    const msg = `تقدر تدفع الأتعاب أونلاين من هنا:\n${input.value}`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  }));
+  list.querySelectorAll('.cancel-fee-link').forEach(btn => btn.addEventListener('click', async () => {
+    if (!confirm('إلغاء رابط الدفع ده؟')) return;
+    const id = btn.closest('.fee-link-card').dataset.id;
+    await window.Social.rpc('fee_request_cancel', { p_id: id });
+    loadFeeLinks(currentCaseId);
+  }));
+}
+
+document.getElementById('btnCreateFeeLink').addEventListener('click', async () => {
+  const btn = document.getElementById('btnCreateFeeLink');
+  const title = document.getElementById('feeTitle').value.trim() || 'أتعاب القضية';
+  const amount = parseFloat(document.getElementById('feeAmount').value);
+  if (!amount || amount <= 0) { window.CaseWidget.toast('لازم تكتب مبلغ صحيح'); return; }
+  btn.disabled = true;
+  try {
+    await window.Social.rpc('fee_request_create', { p_title: title, p_amount: amount, p_case_ref: currentCaseId });
+    document.getElementById('feeAmount').value = '';
+    window.CaseWidget.toast('اتعمل رابط الدفع ✓');
+    loadFeeLinks(currentCaseId);
+  } catch (e) {
+    window.CaseWidget.toast('حصل خطأ، حاول تاني');
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 document.getElementById('btnSaveFeeAgreed').addEventListener('click', async () => {
   const val = parseFloat(document.getElementById('fFeeAgreed').value) || 0;

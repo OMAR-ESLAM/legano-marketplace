@@ -32,6 +32,7 @@ module.exports = async (req, res) => {
   const action = req.query.action;
   try {
     if (action === 'session') return await createSession(req, res);
+    if (action === 'fee_session') return await createFeeSession(req, res);
     if (action === 'webhook') return await handleWebhook(req, res);
     res.status(400).json({ error: 'unknown_action' });
   } catch (e) {
@@ -95,6 +96,55 @@ async function createSession(req, res) {
   res.status(200).json({ sessionUrl });
 }
 
+// صفحة دفع عامة (من غير تسجيل دخول) لرابط أتعاب بعته محامي لموكله.
+async function createFeeSession(req, res) {
+  if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
+  const feeId = (req.body && req.body.fee_id) || '';
+  if (!/^[0-9a-f-]{36}$/i.test(feeId)) { res.status(400).json({ error: 'bad_fee_id' }); return; }
+
+  const fee = await sbRpc('fee_request_public', { p_id: feeId });
+  if (!fee || !fee.id) { res.status(404).json({ error: 'fee_not_found' }); return; }
+  if (fee.status !== 'pending') { res.status(400).json({ error: 'fee_not_pending' }); return; }
+
+  const body = {
+    merchantId: MERCHANT_ID,
+    order: fee.id,
+    amount: Number(fee.amount).toFixed(2),
+    currency: 'EGP',
+    type: 'one-time',
+    allowedMethods: 'wallet',
+    defaultMethod: 'wallet',
+    display: 'ar',
+    merchantRedirect: `${CANON}/fee-pay.html?fee=${fee.id}`,
+    serverWebhook: `${CANON}/api/kashier?action=webhook`,
+    description: `دفع أتعاب: ${fee.title}`,
+    customer: { reference: fee.id },
+    maxFailureAttempts: 3,
+    expireAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+  };
+
+  const r = await fetch(`${API_BASE}/v3/payment/sessions`, {
+    method: 'POST',
+    headers: {
+      Authorization: SECRET_KEY,
+      'api-key': API_KEY,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'User-Agent': 'Legano/1.0 (+https://legano.site)',
+    },
+    body: JSON.stringify(body),
+  });
+  const rawText = await r.text();
+  let j = null; try { j = rawText ? JSON.parse(rawText) : null; } catch {}
+  const sessionUrl = j && (j.sessionUrl || (j.data && j.data.sessionUrl));
+  if (!r.ok || !sessionUrl) {
+    console.error('kashier fee session create failed', r.status, rawText.slice(0, 500));
+    res.status(502).json({ error: 'kashier_session_failed' });
+    return;
+  }
+  res.status(200).json({ sessionUrl });
+}
+
 async function handleWebhook(req, res) {
   if (req.method !== 'POST') { res.status(405).end(); return; }
   const payload = req.body;
@@ -109,9 +159,9 @@ async function handleWebhook(req, res) {
 
   const paymentId = data.merchantOrderId;
   if (payload.event === 'pay' && data.status === 'SUCCESS') {
-    await sbRpc('kashier_credit_payment', { p_id: paymentId, p_transaction_id: data.transactionId || null, p_raw: payload, p_secret: WEBHOOK_SECRET });
+    await sbRpc('kashier_credit_combined', { p_id: paymentId, p_transaction_id: data.transactionId || null, p_raw: payload, p_secret: WEBHOOK_SECRET });
   } else if (data.status === 'FAILURE') {
-    await sbRpc('kashier_mark_failed', { p_id: paymentId, p_secret: WEBHOOK_SECRET });
+    await sbRpc('kashier_mark_failed_combined', { p_id: paymentId, p_secret: WEBHOOK_SECRET });
   }
   res.status(200).json({ ok: true });
 }
