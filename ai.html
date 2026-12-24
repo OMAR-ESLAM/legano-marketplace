@@ -32,12 +32,28 @@
   .ai-title { position: relative; flex: 1; min-width: 0; }
   .ai-title b { display: block; font-family: 'Syne', sans-serif; font-size: 16px; letter-spacing: .3px; }
   .ai-title small { display: block; font-size: 11px; opacity: .82; font-weight: 600; margin-top: 1px; }
-  .ai-newchat { position: relative; flex: none; display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.2); color: #fff; border-radius: 20px; padding: 7px 13px; font-size: 11.5px; font-weight: 800; cursor: pointer; transition: background .15s, transform .15s; }
-  .ai-newchat svg { width: 12px; height: 12px; }
-  .ai-newchat:active { transform: scale(.94); background: rgba(255,255,255,.26); }
+  .ai-iconbtn { position: relative; flex: none; width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,.14); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s, transform .15s; }
+  .ai-iconbtn svg { width: 16px; height: 16px; }
+  .ai-iconbtn:active { transform: scale(.9); background: rgba(255,255,255,.26); }
 
-  .ai-warn { flex: none; display: flex; align-items: flex-start; gap: 8px; background: #FFF8E6; color: #7A5200; font-size: 11.5px; line-height: 1.8; padding: 9px 16px; border-bottom: 1px solid #F1D48A; }
-  .ai-warn .ai-warn-ic { flex: none; font-size: 13px; margin-top: 1px; }
+  /* ───── سجل المحادثات ───── */
+  .ai-hist-ov { position: fixed; inset: 0; z-index: 20; background: rgba(13,27,46,.42); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .ai-hist-ov.open { opacity: 1; pointer-events: auto; }
+  .ai-hist { position: absolute; top: 0; right: 0; width: min(320px, 86vw); height: 100%; background: var(--bg); box-shadow: -14px 0 40px rgba(0,0,0,.2); display: flex; flex-direction: column; transform: translateX(100%); transition: transform .24s cubic-bezier(.22,.9,.4,1); }
+  .ai-hist-ov.open .ai-hist { transform: translateX(0); }
+  .ai-hist-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); background: linear-gradient(120deg, var(--ink), var(--ink2)); color: #fff; }
+  .ai-hist-head b { font-family: 'Syne', sans-serif; font-size: 14.5px; }
+  .ai-hist-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .ai-hist-item { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 11px 12px; cursor: pointer; transition: border-color .14s, transform .14s; }
+  .ai-hist-item:active { transform: scale(.98); }
+  .ai-hist-item.current { border-color: var(--gold); background: #FBF6EA; }
+  .ai-hist-item .ai-hist-txt { flex: 1; min-width: 0; }
+  .ai-hist-item .ai-hist-txt b { display: block; font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ai-hist-item .ai-hist-txt small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .ai-hist-del { flex: none; width: 26px; height: 26px; border-radius: 50%; border: none; background: #F1F4F9; color: #94A3B8; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .ai-hist-del svg { width: 13px; height: 13px; }
+  .ai-hist-del:active { background: #FEE2E2; color: #DC2626; }
+  .ai-hist-empty { margin: auto; text-align: center; color: var(--muted); font-size: 12.5px; padding: 20px; line-height: 1.8; }
 
   /* ───── Log ───── */
   .ai-log { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 14px; display: flex; flex-direction: column; gap: 16px; }
@@ -119,13 +135,20 @@
     <span class="ai-dot" aria-hidden="true"></span>
   </span>
   <span class="ai-title"><b>Legano AI</b><small>مساعدك القانوني الذكي</small></span>
-  <button type="button" class="ai-newchat" id="newChatBtn">
+  <button type="button" class="ai-iconbtn" id="historyBtn" aria-label="سجل المحادثات">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 1 0 3-6.7M3 12V6m0 6h6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4l3 2" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <button type="button" class="ai-iconbtn" id="newChatBtn" aria-label="محادثة جديدة">
     <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
-    محادثة جديدة
   </button>
 </header>
 
-<div class="ai-warn" id="aiWarn" hidden><span class="ai-warn-ic">💡</span><span>بيساعدك في أي استفسار قانوني عام أو استخدام أدوات المنصة — مش بديل عن تقييمك القانوني الكامل. لتحليل قضية بعينها، استخدم «مساعد القضية» جوه ملف القضية.</span></div>
+<div class="ai-hist-ov" id="histOv">
+  <div class="ai-hist">
+    <div class="ai-hist-head"><b>المحادثات السابقة</b><button type="button" class="ai-iconbtn" id="closeHistBtn" aria-label="قفل"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
+    <div class="ai-hist-list" id="histList"></div>
+  </div>
+</div>
 
 <div class="ai-log" id="aiLog"></div>
 
@@ -161,7 +184,6 @@
       log.appendChild(gate);
       return;
     }
-    $('aiWarn').hidden = false;
     $('aiInputWrap').hidden = false;
     startChat(S);
   }
@@ -214,16 +236,113 @@
     return wrap;
   }
 
+  // ───── تنسيق الوقت لسجل المحادثات ─────
+  function fmtWhen(iso) {
+    const d = new Date(iso), now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    const time = d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    if (sameDay) return time;
+    const sameYear = d.getFullYear() === now.getFullYear();
+    return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric' }) + ' · ' + time;
+  }
+
   function startChat(S) {
     const input = $('aiInput'), sendBtn = $('aiSend');
+    const histOv = $('histOv'), histList = $('histList');
     const SUGGESTIONS = [
       { ic: '💰', t: 'إزاي أرفع دعوى مطالبة بأتعاب محاماة؟' },
       { ic: '⚖️', t: 'إيه الدفوع المتاحة في جريمة شيك بدون رصيد؟' },
       { ic: '🧰', t: 'عايز أستخدم أداة إيه في الموقع تساعدني أكتب إنذار؟' },
     ];
 
-    let history = [];
-    try { history = JSON.parse(sessionStorage.getItem('lg_ai_chat') || '[]'); } catch (e) { history = []; }
+    let messages = [];
+    let currentChatId = null;
+
+    // ───── سجل المحادثات (محفوظ على حساب المحامي في قاعدة البيانات) ─────
+    function deriveTitle(msgs) {
+      const first = msgs.find(m => m.role === 'user');
+      if (!first) return 'محادثة جديدة';
+      const t = first.text.trim().replace(/\s+/g, ' ');
+      return t.length > 42 ? t.slice(0, 42) + '…' : t;
+    }
+
+    async function persistSave() {
+      try {
+        if (!currentChatId) {
+          const rows = await S.call('/rest/v1/ai_chats', {
+            method: 'POST',
+            json: { title: deriveTitle(messages), messages },
+            headers: { Prefer: 'return=representation' },
+          });
+          const row = Array.isArray(rows) ? rows[0] : rows;
+          if (row && row.id) {
+            currentChatId = row.id;
+            try { sessionStorage.setItem('lg_ai_current_chat', currentChatId); } catch (e) {}
+          }
+        } else {
+          await S.call('/rest/v1/ai_chats?id=eq.' + encodeURIComponent(currentChatId), {
+            method: 'PATCH',
+            json: { messages, updated_at: new Date().toISOString() },
+          });
+        }
+      } catch (e) { /* فشل الحفظ مش لازم يوقف المحادثة نفسها */ }
+    }
+
+    async function loadHistoryList() {
+      histList.innerHTML = '<div class="ai-hist-empty">بيحمّل...</div>';
+      try {
+        const rows = await S.call('/rest/v1/ai_chats?select=id,title,updated_at&order=updated_at.desc&limit=40');
+        histList.innerHTML = '';
+        if (!rows || !rows.length) {
+          histList.innerHTML = '<div class="ai-hist-empty">لسه مفيش محادثات محفوظة.<br>ابدأ سؤال جديد وهيتحفظ هنا تلقائيًا.</div>';
+          return;
+        }
+        rows.forEach(row => {
+          const item = document.createElement('div');
+          item.className = 'ai-hist-item' + (row.id === currentChatId ? ' current' : '');
+          item.innerHTML = `<div class="ai-hist-txt"><b></b><small></small></div><button type="button" class="ai-hist-del" aria-label="حذف"><svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0 1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+          item.querySelector('b').textContent = row.title || 'محادثة جديدة';
+          item.querySelector('small').textContent = fmtWhen(row.updated_at);
+          item.addEventListener('click', e => { if (!e.target.closest('.ai-hist-del')) openChat(row.id); });
+          item.querySelector('.ai-hist-del').addEventListener('click', async e => {
+            e.stopPropagation();
+            if (!confirm('تمسح المحادثة دي خالص؟')) return;
+            try {
+              await S.call('/rest/v1/ai_chats?id=eq.' + encodeURIComponent(row.id), { method: 'DELETE' });
+              if (row.id === currentChatId) { currentChatId = null; messages = []; try { sessionStorage.removeItem('lg_ai_current_chat'); } catch (er) {} renderEmpty(); }
+              loadHistoryList();
+            } catch (er) { S.toast && S.toast('حصل خطأ في الحذف، حاول تاني.'); }
+          });
+          histList.appendChild(item);
+        });
+      } catch (e) {
+        histList.innerHTML = '<div class="ai-hist-empty">تعذّر تحميل السجل دلوقتي.</div>';
+      }
+    }
+
+    async function openChat(id) {
+      try {
+        const rows = await S.call('/rest/v1/ai_chats?select=id,title,messages&id=eq.' + encodeURIComponent(id));
+        const row = Array.isArray(rows) ? rows[0] : rows;
+        if (!row) return;
+        currentChatId = row.id;
+        messages = Array.isArray(row.messages) ? row.messages : [];
+        try { sessionStorage.setItem('lg_ai_current_chat', currentChatId); } catch (e) {}
+        closeHist();
+        if (messages.length) {
+          log.innerHTML = '';
+          messages.forEach(h => renderMsg(h.role === 'assistant' ? 'assistant' : 'user', h.text, false));
+        } else {
+          renderEmpty();
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    function openHist() { histOv.classList.add('open'); loadHistoryList(); }
+    function closeHist() { histOv.classList.remove('open'); }
+    $('historyBtn').addEventListener('click', openHist);
+    $('closeHistBtn').addEventListener('click', closeHist);
+    histOv.addEventListener('click', e => { if (e.target === histOv) closeHist(); });
 
     function renderEmpty() {
       log.innerHTML = '';
@@ -299,16 +418,15 @@
       }, 14);
     }
 
-    if (history.length) {
-      log.innerHTML = '';
-      history.forEach(h => renderMsg(h.role === 'assistant' ? 'assistant' : 'user', h.text, false));
-    } else {
-      renderEmpty();
-    }
+    let resumeId = null;
+    try { resumeId = sessionStorage.getItem('lg_ai_current_chat'); } catch (e) {}
+    if (resumeId) openChat(resumeId); else renderEmpty();
 
     $('newChatBtn').addEventListener('click', () => {
-      history = [];
-      try { sessionStorage.removeItem('lg_ai_chat'); } catch (e) {}
+      currentChatId = null;
+      messages = [];
+      try { sessionStorage.removeItem('lg_ai_current_chat'); } catch (e) {}
+      closeHist();
       renderEmpty();
     });
 
@@ -340,7 +458,7 @@
         const r = await fetch('/api/ai?action=general_qa', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-          body: JSON.stringify({ question: q, history }),
+          body: JSON.stringify({ question: q, history: messages.slice(-10) }),
         });
         const j = await r.json().catch(() => null);
         dotsRow.remove();
@@ -350,9 +468,8 @@
           return;
         }
         renderMsg('assistant', j.answer, true);
-        history.push({ role: 'user', text: q }, { role: 'assistant', text: j.answer });
-        history = history.slice(-10);
-        try { sessionStorage.setItem('lg_ai_chat', JSON.stringify(history)); } catch (e) {}
+        messages.push({ role: 'user', text: q }, { role: 'assistant', text: j.answer });
+        persistSave();
       } catch (e) {
         dotsRow.remove();
         renderMsg('assistant', 'حصل خطأ في الاتصال، حاول تاني.', true);
