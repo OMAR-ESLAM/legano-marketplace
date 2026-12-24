@@ -5,6 +5,8 @@ const SU = 'https://qlboprdqnjvsmcwfpjwl.supabase.co';
 const SK = 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i';
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+// لو الموديل الأساسي مزنوق (503 ضغط عالي)، نجرّب موديل أخف بديل قبل ما نسيب المحامي من غير رد
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || 'gemini-flash-lite-latest';
 const DAFOU = require('./_data/dafou.json');
 
 // أقسام جنائية عامة تنفع في أي قضية جنائية (دفوع إجرائية/بطلان/طعن عامة)
@@ -47,8 +49,8 @@ function dafouText(ids) {
   }).join('\n\n');
 }
 
-async function callGemini(body, attempt = 1) {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${GEMINI_KEY}`, {
+async function callGeminiModel(model, body, attempt = 1, maxAttempts = 2) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -56,11 +58,22 @@ async function callGemini(body, attempt = 1) {
   const rawText = await r.text();
   let j = null; try { j = rawText ? JSON.parse(rawText) : null; } catch {}
   const transient = r.status === 503 || r.status === 429;
-  if (!r.ok && transient && attempt < 2) {
-    await new Promise(res => setTimeout(res, 800));
-    return callGemini(body, attempt + 1);
+  if (!r.ok && transient && attempt < maxAttempts) {
+    await new Promise(res => setTimeout(res, 700 * attempt));
+    return callGeminiModel(model, body, attempt + 1, maxAttempts);
   }
   return { ok: r.ok, status: r.status, rawText, j };
+}
+
+// بيجرب الموديل الأساسي (مع إعادة محاولة)، ولو لسه مزنوق (503/429) يجرب موديل بديل أخف قبل ما يسيب المحامي من غير رد
+async function callGemini(body) {
+  const first = await callGeminiModel(MODEL, body, 1, 3);
+  if (first.ok) return first;
+  const transient = first.status === 503 || first.status === 429;
+  if (!transient || !FALLBACK_MODEL || FALLBACK_MODEL === MODEL) return first;
+  console.error('gemini primary model busy, trying fallback', MODEL, '->', FALLBACK_MODEL);
+  const fallback = await callGeminiModel(FALLBACK_MODEL, body, 1, 2);
+  return fallback.ok ? fallback : first;
 }
 
 async function sbGet(path, token) {
