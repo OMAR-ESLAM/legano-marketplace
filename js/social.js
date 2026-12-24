@@ -1083,116 +1083,38 @@
   }
   initTourBar();
 
-  // ───────── Legano AI — مساعد المنصة العائم ─────────
+  // ───────── Legano AI — زرار عائم بيوديك لصفحة المساعد الكاملة ─────────
   function initAiWidget() {
     try {
       if (!me()) return;
       if (document.getElementById('lgAiFab')) return;
+      // ما تظهرش الزرار العائم جوه صفحة المساعد نفسها
+      if (/\/ai(\.html)?$/.test(location.pathname)) return;
 
       const style = document.createElement('style');
       style.id = 'lgAiStyle';
       style.textContent = `
-        #lgAiFab{position:fixed;left:18px;bottom:20px;z-index:9000;width:58px;height:58px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:26px;background:linear-gradient(135deg,#14233C,#8A6A1F);box-shadow:0 10px 28px rgba(20,35,60,.35);color:#fff;transition:transform .2s;}
+        #lgAiFab{position:fixed;left:18px;bottom:20px;z-index:9000;width:58px;height:58px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#14233C,#8A6A1F);box-shadow:0 10px 28px rgba(20,35,60,.35);color:#fff;transition:transform .2s;padding:0;}
         #lgAiFab:active{transform:scale(.92);}
+        #lgAiFab svg{width:26px;height:26px;position:relative;z-index:1;}
         #lgAiFab .lg-ai-ring{position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(138,106,31,.55);animation:lgAiPulse 2.2s ease-out infinite;}
         @keyframes lgAiPulse{0%{transform:scale(.85);opacity:.9;}70%{transform:scale(1.35);opacity:0;}100%{opacity:0;}}
         @media (prefers-reduced-motion: reduce){#lgAiFab .lg-ai-ring{animation:none;}}
         body.has-tabbar #lgAiFab{bottom:86px;}
-        #lgAiPanel{position:fixed;left:18px;bottom:88px;z-index:9001;width:min(360px,calc(100vw - 36px));height:min(520px,calc(100vh - 140px));background:#fff;border-radius:18px;box-shadow:0 24px 60px rgba(15,23,42,.28);display:flex;flex-direction:column;overflow:hidden;opacity:0;transform:translateY(16px) scale(.97);pointer-events:none;transition:opacity .22s,transform .22s;font-family:'Cairo',sans-serif;direction:rtl;}
-        body.has-tabbar #lgAiPanel{bottom:154px;}
-        #lgAiPanel.open{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}
-        #lgAiPanel .lg-ai-head{background:linear-gradient(135deg,#14233C,#8A6A1F);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;}
-        #lgAiPanel .lg-ai-head b{font-size:14.5px;}
-        #lgAiPanel .lg-ai-head small{display:block;font-size:11px;opacity:.85;font-weight:600;}
-        #lgAiPanel .lg-ai-close{background:rgba(255,255,255,.18);border:none;color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:14px;line-height:1;}
-        #lgAiPanel .lg-ai-warn{background:#FFF8E6;color:#7A5200;font-size:11px;line-height:1.7;padding:8px 14px;border-bottom:1px solid #F1D48A;}
-        #lgAiPanel .lg-ai-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#F8FAFB;}
-        #lgAiPanel .lg-ai-msg{max-width:85%;padding:9px 13px;border-radius:13px;font-size:13px;line-height:1.8;white-space:pre-wrap;}
-        #lgAiPanel .lg-ai-msg.user{align-self:flex-end;background:#14233C;color:#fff;border-bottom-left-radius:3px;}
-        #lgAiPanel .lg-ai-msg.assistant{align-self:flex-start;background:#fff;border:1px solid #E2E8F0;border-bottom-right-radius:3px;}
-        #lgAiPanel .lg-ai-dots{align-self:flex-start;display:flex;gap:4px;padding:10px 14px;background:#fff;border:1px solid #E2E8F0;border-radius:13px;}
-        #lgAiPanel .lg-ai-dots span{width:6px;height:6px;border-radius:50%;background:#94A3B8;animation:lgAiDot 1.1s infinite;}
-        #lgAiPanel .lg-ai-dots span:nth-child(2){animation-delay:.15s;}
-        #lgAiPanel .lg-ai-dots span:nth-child(3){animation-delay:.3s;}
-        @keyframes lgAiDot{0%,60%,100%{opacity:.3;transform:translateY(0);}30%{opacity:1;transform:translateY(-3px);}}
-        #lgAiPanel .lg-ai-row{display:flex;gap:8px;padding:10px;border-top:1px solid #E2E8F0;background:#fff;}
-        #lgAiPanel .lg-ai-row textarea{flex:1;resize:none;height:40px;border:1px solid #E2E8F0;border-radius:10px;padding:9px 12px;font-family:'Cairo',sans-serif;font-size:13px;direction:rtl;}
-        #lgAiPanel .lg-ai-row button{background:linear-gradient(135deg,#14233C,#8A6A1F);color:#fff;border:none;border-radius:10px;padding:0 16px;font-weight:800;font-size:13px;cursor:pointer;font-family:'Cairo',sans-serif;}
-        #lgAiPanel .lg-ai-row button:disabled{opacity:.6;}
       `;
       document.head.appendChild(style);
 
+      const R = location.pathname.includes('/tools/') || location.pathname.includes('/office/') ? '../' : '';
+
       const fab = document.createElement('button');
       fab.id = 'lgAiFab'; fab.type = 'button'; fab.setAttribute('aria-label', 'Legano AI');
-      fab.innerHTML = '<span class="lg-ai-ring" aria-hidden="true"></span><span aria-hidden="true">✨</span>';
+      fab.innerHTML = '<span class="lg-ai-ring" aria-hidden="true"></span>' +
+        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+        '<path d="M12 2.5c.4 3.2 1 5 2.1 6.1 1.1 1.1 2.9 1.7 6.1 2.1-3.2.4-5 1-6.1 2.1-1.1 1.1-1.7 2.9-2.1 6.1-.4-3.2-1-5-2.1-6.1-1.1-1.1-2.9-1.7-6.1-2.1 3.2-.4 5-1 6.1-2.1C11 7.5 11.6 5.7 12 2.5Z" fill="#fff"/>' +
+        '<path d="M19 15.2c.2 1.5.5 2.3 1 2.8.5.5 1.3.8 2.8 1-1.5.2-2.3.5-2.8 1-.5.5-.8 1.3-1 2.8-.2-1.5-.5-2.3-1-2.8-.5-.5-1.3-.8-2.8-1 1.5-.2 2.3-.5 2.8-1 .5-.5.8-1.3 1-2.8Z" fill="#fff" opacity=".85"/>' +
+        '</svg>';
+      fab.addEventListener('click', () => { location.href = R + 'ai.html'; });
       document.body.appendChild(fab);
-
-      const panel = document.createElement('div');
-      panel.id = 'lgAiPanel';
-      panel.innerHTML = `
-        <div class="lg-ai-head"><div><b>✨ Legano AI</b><small>مساعدك القانوني الذكي</small></div><button type="button" class="lg-ai-close" aria-label="قفل">✕</button></div>
-        <div class="lg-ai-warn">بيساعدك في أي استفسار قانوني عام أو استخدام أدوات المنصة — مش بديل عن تقييمك القانوني الكامل. لتحليل قضية بعينها، استخدم "مساعد القضية" جوه ملفها.</div>
-        <div class="lg-ai-log" id="lgAiLog"></div>
-        <div class="lg-ai-row"><textarea id="lgAiInput" placeholder="اسأل Legano AI..."></textarea><button type="button" id="lgAiSend">ابعت</button></div>`;
-      document.body.appendChild(panel);
-
-      const log = panel.querySelector('#lgAiLog');
-      const input = panel.querySelector('#lgAiInput');
-      const sendBtn = panel.querySelector('#lgAiSend');
-      let history = [];
-      try { history = JSON.parse(sessionStorage.getItem('lg_ai_chat') || '[]'); } catch (e) { history = []; }
-      function renderMsg(role, text) {
-        const d = document.createElement('div');
-        d.className = 'lg-ai-msg ' + role;
-        d.textContent = text;
-        log.appendChild(d);
-        log.scrollTop = log.scrollHeight;
-        return d;
-      }
-      history.forEach(h => renderMsg(h.role === 'assistant' ? 'assistant' : 'user', h.text));
-
-      function openPanel() { panel.classList.add('open'); setTimeout(() => input.focus(), 150); }
-      function closePanel() { panel.classList.remove('open'); }
-      fab.addEventListener('click', () => { panel.classList.contains('open') ? closePanel() : openPanel(); });
-      panel.querySelector('.lg-ai-close').addEventListener('click', closePanel);
-
-      async function send() {
-        const q = input.value.trim();
-        if (!q) return;
-        input.value = '';
-        renderMsg('user', q);
-        const dots = document.createElement('div');
-        dots.className = 'lg-ai-dots';
-        dots.innerHTML = '<span></span><span></span><span></span>';
-        log.appendChild(dots); log.scrollTop = log.scrollHeight;
-        sendBtn.disabled = true;
-        try {
-          const tok = await freshToken();
-          const r = await fetch('/api/ai?action=general_qa', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ question: q, history }),
-          });
-          const j = await r.json().catch(() => null);
-          dots.remove();
-          if (!r.ok || !j || !j.answer) {
-            const msg = (j && j.error === 'ai_busy') ? 'المساعد مزنوق شوية (ضغط عالي)، جرّب تاني بعد شوية.' : 'حصل خطأ، حاول تاني.';
-            renderMsg('assistant', msg);
-            return;
-          }
-          renderMsg('assistant', j.answer);
-          history.push({ role: 'user', text: q }, { role: 'assistant', text: j.answer });
-          history = history.slice(-10);
-          try { sessionStorage.setItem('lg_ai_chat', JSON.stringify(history)); } catch (e) {}
-        } catch (e) {
-          dots.remove();
-          renderMsg('assistant', 'حصل خطأ في الاتصال، حاول تاني.');
-        } finally {
-          sendBtn.disabled = false;
-        }
-      }
-      sendBtn.addEventListener('click', send);
-      input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
     } catch (e) {}
   }
   if (document.body) initAiWidget(); else document.addEventListener('DOMContentLoaded', initAiWidget);
