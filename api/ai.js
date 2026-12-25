@@ -49,29 +49,48 @@ function dafouText(ids) {
   }).join('\n\n');
 }
 
+const GEMINI_ATTEMPT_TIMEOUT_MS = 9000;
+
+// لو جوجل مش بترجع 503 سريع لكن بتسيب الطلب معلّق (شفناه فعليًا في اللوجز)، بنقفل الطلب بنفسنا
+// بعد مهلة معقولة بدل ما نسيب الفانكشن كله يستهلك وقته في طلب واحد عالق.
 async function callGeminiModel(model, body, attempt = 1, maxAttempts = 2) {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const rawText = await r.text();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GEMINI_ATTEMPT_TIMEOUT_MS);
+  let r, rawText;
+  try {
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    rawText = await r.text();
+  } catch (e) {
+    clearTimeout(timer);
+    const timedOut = e && e.name === 'AbortError';
+    if (attempt < maxAttempts) {
+      await new Promise(res => setTimeout(res, 500 * attempt));
+      return callGeminiModel(model, body, attempt + 1, maxAttempts);
+    }
+    return { ok: false, status: timedOut ? 598 : 0, rawText: timedOut ? 'client_timeout' : String(e), j: null };
+  }
+  clearTimeout(timer);
   let j = null; try { j = rawText ? JSON.parse(rawText) : null; } catch {}
   const transient = r.status === 503 || r.status === 429;
   if (!r.ok && transient && attempt < maxAttempts) {
-    await new Promise(res => setTimeout(res, 700 * attempt));
+    await new Promise(res => setTimeout(res, 500 * attempt));
     return callGeminiModel(model, body, attempt + 1, maxAttempts);
   }
   return { ok: r.ok, status: r.status, rawText, j };
 }
 
-// بيجرب الموديل الأساسي (مع إعادة محاولة)، ولو لسه مزنوق (503/429) يجرب موديل بديل أخف قبل ما يسيب المحامي من غير رد
+// بيجرب الموديل الأساسي (مع إعادة محاولة)، ولو لسه مزنوق (503/429/تعليق) يجرب موديل بديل أخف قبل ما يسيب المحامي من غير رد
 async function callGemini(body) {
-  const first = await callGeminiModel(MODEL, body, 1, 3);
+  const first = await callGeminiModel(MODEL, body, 1, 2);
   if (first.ok) return first;
-  const transient = first.status === 503 || first.status === 429;
+  const transient = first.status === 503 || first.status === 429 || first.status === 598 || first.status === 0;
   if (!transient || !FALLBACK_MODEL || FALLBACK_MODEL === MODEL) return first;
-  console.error('gemini primary model busy, trying fallback', MODEL, '->', FALLBACK_MODEL);
+  console.error('gemini primary model busy/slow, trying fallback', MODEL, '->', FALLBACK_MODEL, 'status:', first.status);
   const fallback = await callGeminiModel(FALLBACK_MODEL, body, 1, 2);
   return fallback.ok ? fallback : first;
 }
