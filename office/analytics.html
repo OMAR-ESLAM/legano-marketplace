@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>التحليلات ومؤشرات الأداء — Legano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF0F3; --bg2:#FFFFFF; --gold:#14233C; --gold-soft:#8A6A1F;
+  --cyber:#3B5A82; --white:#1E293B; --gray:#64748B; --success:#15803D;
+  --danger:#DC2626; --surface:#F5F6F8; --border:#E2E8F0;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--white);font-family:'Cairo',sans-serif;}
+.top-nav{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;}
+.nav-back{color:var(--gray);text-decoration:none;font-size:13px;font-weight:700;}
+.nav-section{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:var(--gold);}
+.nav-logo{font-family:'Syne',sans-serif;font-weight:800;color:var(--white);text-decoration:none;font-size:16px;}
+.wrap{max-width:900px;margin:0 auto;padding:22px 16px 60px;}
+.login-gate{text-align:center;padding:80px 20px;}
+.login-gate .icon{font-size:40px;margin-bottom:10px;}
+.page-title{font-size:16px;font-weight:800;}
+
+.page-head{margin-bottom:20px;}
+.page-head h1{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;margin:0 0 4px;}
+.page-head p{margin:0;color:var(--gray);font-size:12.5px;}
+
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+@media (max-width:720px){.stat-row{grid-template-columns:repeat(2,1fr);}}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center;}
+.stat-card .num{font-size:22px;font-weight:900;color:var(--gold);}
+.stat-card .lbl{font-size:11px;color:var(--gray);margin-top:6px;}
+
+.section{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;}
+.section-title{font-size:13.5px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.section-sub{font-size:11px;color:var(--gray);margin:-10px 0 14px;}
+.chart-box{position:relative;height:230px;}
+.chart-box.small{height:200px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media (max-width:680px){.two-col{grid-template-columns:1fr;}}
+
+.legend-list{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+.legend-row{display:flex;align-items:center;gap:8px;font-size:12px;}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.legend-row .lab{flex:1;color:var(--white);}
+.legend-row .val{font-weight:800;color:var(--gold);}
+
+.empty-note{text-align:center;color:var(--gray);font-size:12.5px;padding:30px 10px;}
+</style>
+</head>
+<body>
+
+<div class="top-nav">
+  <a href="dashboard.html" class="nav-back">← لوحة التحكم</a>
+  <span class="nav-section">◈ التحليلات والأداء</span>
+  <a href="/" class="nav-logo">Legano</a>
+</div>
+
+<div class="wrap">
+  <div id="loginGate" class="login-gate" style="display:none;"><script>setTimeout(function(){var g=document.getElementById("loginGate");if(g&&g.style.display!=="none"){location.replace("/dashboard.html")}},1200)</script>
+    <div class="icon">🔒</div>
+    <div class="page-title">سجّل الدخول لعرض التحليلات</div>
+  </div>
+
+  <div id="content" style="display:none;">
+    <div class="page-head">
+      <h1>📊 التحليلات ومؤشرات الأداء</h1>
+      <p>نظرة شاملة على دخلك، قضاياك، واستشاراتك</p>
+    </div>
+
+    <div class="stat-row" id="statRow"></div>
+
+    <div class="section">
+      <div class="section-title">💰 الدخل خلال آخر ٦ شهور</div>
+      <div class="chart-box"><canvas id="incomeChart"></canvas></div>
+    </div>
+
+    <div class="two-col">
+      <div class="section">
+        <div class="section-title">📁 حالة القضايا</div>
+        <div class="chart-box small"><canvas id="caseStatusChart"></canvas></div>
+        <div class="legend-list" id="caseStatusLegend"></div>
+      </div>
+      <div class="section">
+        <div class="section-title">⚖️ نوع القضايا</div>
+        <div class="chart-box small"><canvas id="caseTypeChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">💬 أداء الاستشارات</div>
+      <div class="two-col">
+        <div class="chart-box small"><canvas id="consultChart"></canvas></div>
+        <div class="legend-list" id="consultLegend"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="/js/social.js"></script>
+<script>
+function fmtMoney(n) { return (Number(n) || 0).toLocaleString('ar-EG') + ' ج.م'; }
+
+const COLORS = { gold:'#14233C', cyan:'#3B5A82', success:'#15803D', warn:'#B98900', danger:'#DC2626', gray:'#94A3B8', soft:'#8A6A1F' };
+
+async function boot() {
+  const user = (function(){ try { return JSON.parse(localStorage.getItem('legista_user')); } catch(e){ return null; } })();
+  if (!user) { document.getElementById('loginGate').style.display = 'block'; return; }
+  document.getElementById('content').style.display = '';
+
+  const [cases, ledger, consults] = await Promise.all([
+    safeCall('/rest/v1/office_docs?select=data&coll=eq.cases'),
+    safeCall('/rest/v1/wallet_ledger?select=amount,kind,created_at&order=created_at.asc'),
+    safeCall('/rest/v1/consultations?select=status,price,client_stars,created_at'),
+  ]);
+
+  renderStats(cases, ledger, consults);
+  renderIncomeChart(ledger);
+  renderCaseStatusChart(cases);
+  renderCaseTypeChart(cases);
+  renderConsultChart(consults);
+}
+
+async function safeCall(path) {
+  try { return await window.Social.call(path); } catch (e) { return []; }
+}
+
+function renderStats(cases, ledger, consults) {
+  const totalIncome = ledger.filter(r => r.kind === 'credit').reduce((s, r) => s + Number(r.amount || 0), 0);
+  const caseCount = cases.length;
+  const consultCount = consults.length;
+  const rated = consults.filter(c => c.client_stars);
+  const avgRating = rated.length ? (rated.reduce((s, c) => s + Number(c.client_stars), 0) / rated.length) : 0;
+
+  const stats = [
+    { num: fmtMoney(totalIncome), lbl: 'إجمالي الدخل' },
+    { num: caseCount, lbl: 'عدد القضايا' },
+    { num: consultCount, lbl: 'عدد الاستشارات' },
+    { num: avgRating ? avgRating.toFixed(1) + ' ⭐' : '—', lbl: 'متوسط تقييم الموكلين' },
+  ];
+  document.getElementById('statRow').innerHTML = stats.map(s => `<div class="stat-card"><div class="num">${s.num}</div><div class="lbl">${s.lbl}</div></div>`).join('');
+}
+
+function monthLabel(d) { return d.toLocaleDateString('ar-EG', { month: 'short', year: '2-digit' }); }
+
+function renderIncomeChart(ledger) {
+  const now = new Date();
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({ key: `${d.getFullYear()}-${d.getMonth()}`, label: monthLabel(d), total: 0 });
+  }
+  const byKey = {};
+  months.forEach(m => byKey[m.key] = m);
+  ledger.filter(r => r.kind === 'credit').forEach(r => {
+    const d = new Date(r.created_at);
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    if (byKey[key]) byKey[key].total += Number(r.amount || 0);
+  });
+
+  const ctx = document.getElementById('incomeChart');
+  if (!ledger.length) { ctx.closest('.chart-box').innerHTML = '<div class="empty-note">لسه مفيش حركة دخل مسجّلة</div>'; return; }
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: months.map(m => m.label),
+      datasets: [{
+        label: 'الدخل', data: months.map(m => m.total),
+        borderColor: COLORS.gold, backgroundColor: 'rgba(20,35,60,0.08)',
+        fill: true, tension: 0.35, pointBackgroundColor: COLORS.gold, pointRadius: 4,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => fmtMoney(c.parsed.y) } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: (v) => v.toLocaleString('ar-EG') } } },
+    },
+  });
+}
+
+const CASE_STATUS_LABELS = { 'نشطة': 'نشطة', 'معلّقة': 'معلّقة', 'مغلقة': 'مغلقة' };
+const CASE_STATUS_COLORS = { 'نشطة': COLORS.success, 'معلّقة': COLORS.warn, 'مغلقة': COLORS.gray };
+
+function renderCaseStatusChart(cases) {
+  const ctx = document.getElementById('caseStatusChart');
+  if (!cases.length) { ctx.closest('.section').querySelector('.chart-box').innerHTML = '<div class="empty-note">لسه مفيش قضايا مسجّلة</div>'; return; }
+  const counts = {};
+  cases.forEach(c => { const s = (c.data && c.data.status) || 'نشطة'; counts[s] = (counts[s] || 0) + 1; });
+  const labels = Object.keys(counts);
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: labels.map(l => CASE_STATUS_LABELS[l] || l),
+      datasets: [{ data: labels.map(l => counts[l]), backgroundColor: labels.map(l => CASE_STATUS_COLORS[l] || COLORS.cyan), borderWidth: 0 }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, cutout: '68%' },
+  });
+  document.getElementById('caseStatusLegend').innerHTML = labels.map(l => `
+    <div class="legend-row"><span class="legend-dot" style="background:${CASE_STATUS_COLORS[l] || COLORS.cyan}"></span><span class="lab">${CASE_STATUS_LABELS[l] || l}</span><span class="val">${counts[l]}</span></div>
+  `).join('');
+}
+
+function renderCaseTypeChart(cases) {
+  const ctx = document.getElementById('caseTypeChart');
+  if (!cases.length) { ctx.closest('.section').querySelector('.chart-box').innerHTML = '<div class="empty-note">لسه مفيش قضايا مسجّلة</div>'; return; }
+  const counts = {};
+  cases.forEach(c => { const t = (c.data && c.data.caseType) || 'أخرى'; counts[t] = (counts[t] || 0) + 1; });
+  const labels = Object.keys(counts);
+  new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data: labels.map(l => counts[l]), backgroundColor: COLORS.cyan, borderRadius: 6, maxBarThickness: 28 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+    },
+  });
+}
+
+const CONSULT_LABELS = { released: 'مكتملة', disputed: 'متنازع عليها', refunded: 'مسترجعة', cancelled: 'ملغاة', expired: 'منتهية' };
+const CONSULT_COLORS = { released: COLORS.success, disputed: COLORS.danger, refunded: COLORS.warn, cancelled: COLORS.gray, expired: '#CBD5E1' };
+
+function renderConsultChart(consults) {
+  const ctx = document.getElementById('consultChart');
+  if (!consults.length) { ctx.closest('.chart-box').innerHTML = '<div class="empty-note">لسه مفيش استشارات مسجّلة</div>'; return; }
+  const counts = {};
+  consults.forEach(c => { counts[c.status] = (counts[c.status] || 0) + 1; });
+  const labels = Object.keys(counts);
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: labels.map(l => CONSULT_LABELS[l] || l),
+      datasets: [{ data: labels.map(l => counts[l]), backgroundColor: labels.map(l => CONSULT_COLORS[l] || COLORS.cyan), borderWidth: 0 }],
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, cutout: '68%' },
+  });
+  const total = consults.length;
+  const releasedRevenue = consults.filter(c => c.status === 'released').reduce((s, c) => s + Number(c.price || 0), 0);
+  document.getElementById('consultLegend').innerHTML = labels.map(l => `
+    <div class="legend-row"><span class="legend-dot" style="background:${CONSULT_COLORS[l] || COLORS.cyan}"></span><span class="lab">${CONSULT_LABELS[l] || l}</span><span class="val">${counts[l]}</span></div>
+  `).join('') + `<div class="legend-row" style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px;"><span class="lab">معدل الإتمام</span><span class="val">${total ? Math.round((counts.released || 0) / total * 100) : 0}%</span></div>
+  <div class="legend-row"><span class="lab">دخل الاستشارات المكتملة</span><span class="val">${fmtMoney(releasedRevenue)}</span></div>`;
+}
+
+boot();
+</script>
+</body>
+</html>
