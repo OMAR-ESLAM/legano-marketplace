@@ -114,12 +114,35 @@ module.exports = async (req, res) => {
   try {
     if (action === 'case_qa') return await caseQA(req, res);
     if (action === 'general_qa') return await generalQA(req, res);
+    if (action === 'diag_think') return await diagThink(req, res);
     res.status(400).json({ error: 'unknown_action' });
   } catch (e) {
     console.error('ai error', e);
     res.status(e.status || 500).json({ error: e.message || 'server_error' });
   }
 };
+
+// تشخيص مؤقت: بنتأكد هل الموديل بيستهلك جزء من maxOutputTokens في "تفكير" داخلي
+// قبل الرد، وده اللي بيخلي الرد يتقطع فجأة. هيتشال بعد ما نتأكد من السبب.
+async function diagThink(req, res) {
+  const variants = [
+    { label: 'no_thinking_config', generationConfig: { temperature: 0.3, maxOutputTokens: 1200 } },
+    { label: 'thinking_budget_0', generationConfig: { temperature: 0.3, maxOutputTokens: 1200, thinkingConfig: { thinkingBudget: 0 } } },
+    { label: 'higher_tokens', generationConfig: { temperature: 0.3, maxOutputTokens: 4096 } },
+  ];
+  const prompt = 'اشرحلي بالتفصيل إيه هي خطوات رفع دعوى مطالبة بأتعاب محاماة في مصر، واذكر المستندات المطلوبة.';
+  const out = [];
+  for (const v of variants) {
+    const r = await callGeminiModel(MODEL, {
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: v.generationConfig,
+    }, 1, 1);
+    const cand = r.j && r.j.candidates && r.j.candidates[0];
+    const text = ((cand && cand.content && cand.content.parts) || []).map(p => p.text || '').join('');
+    out.push({ label: v.label, ok: r.ok, status: r.status, finishReason: cand && cand.finishReason, usage: r.j && r.j.usageMetadata, textLen: text.length, text: text.slice(0, 300) });
+  }
+  res.status(200).json({ model: MODEL, out });
+}
 
 async function caseQA(req, res) {
   if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
