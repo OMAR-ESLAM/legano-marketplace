@@ -1,6 +1,6 @@
 {
   "functions": {
-    "api/ai.js": { "maxDuration": 120 }
+    "api/ai.js": { "maxDuration": 45 }
   },
   "redirects": [
     {

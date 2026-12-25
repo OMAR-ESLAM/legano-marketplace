@@ -114,33 +114,12 @@ module.exports = async (req, res) => {
   try {
     if (action === 'case_qa') return await caseQA(req, res);
     if (action === 'general_qa') return await generalQA(req, res);
-    if (action === 'diag_think') return await diagThink(req, res);
     res.status(400).json({ error: 'unknown_action' });
   } catch (e) {
     console.error('ai error', e);
     res.status(e.status || 500).json({ error: e.message || 'server_error' });
   }
 };
-
-// تشخيص مؤقت: بنتأكد هل الموديل بيستهلك جزء من maxOutputTokens في "تفكير" داخلي
-// قبل الرد، وده اللي بيخلي الرد يتقطع فجأة. هيتشال بعد ما نتأكد من السبب.
-async function diagThink(req, res) {
-  const VARIANTS = {
-    plain: { temperature: 0.3, maxOutputTokens: 1200 },
-    think0: { temperature: 0.3, maxOutputTokens: 1200, thinkingConfig: { thinkingBudget: 0 } },
-    high: { temperature: 0.3, maxOutputTokens: 4096 },
-  };
-  const label = req.query.variant || 'plain';
-  const generationConfig = VARIANTS[label] || VARIANTS.plain;
-  const prompt = 'اشرحلي بالتفصيل إيه هي خطوات رفع دعوى مطالبة بأتعاب محاماة في مصر، واذكر المستندات المطلوبة.';
-  const r = await callGeminiModel(MODEL, {
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig,
-  }, 1, 1);
-  const cand = r.j && r.j.candidates && r.j.candidates[0];
-  const text = ((cand && cand.content && cand.content.parts) || []).map(p => p.text || '').join('');
-  res.status(200).json({ model: MODEL, label, ok: r.ok, status: r.status, finishReason: cand && cand.finishReason, usage: r.j && r.j.usageMetadata, textLen: text.length, text: text.slice(0, 500) });
-}
 
 async function caseQA(req, res) {
   if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
@@ -209,7 +188,7 @@ ${dafouText(sectionIds)}`;
   const { ok, status, rawText, j } = await callGemini({
     systemInstruction: { role: 'system', parts: [{ text: sys }] },
     contents,
-    generationConfig: { temperature: 0.3, maxOutputTokens: 1200 },
+    generationConfig: { temperature: 0.3, maxOutputTokens: 1600, thinkingConfig: { thinkingBudget: 0 } },
   });
   if (!ok) {
     console.error('gemini error', status, rawText.slice(0, 500));
@@ -264,7 +243,7 @@ ${dafouText(sectionIds)}`;
   const { ok, status, rawText, j } = await callGemini({
     systemInstruction: { role: 'system', parts: [{ text: sys }] },
     contents,
-    generationConfig: { temperature: 0.4, maxOutputTokens: 1200 },
+    generationConfig: { temperature: 0.4, maxOutputTokens: 1600, thinkingConfig: { thinkingBudget: 0 } },
   });
   if (!ok) {
     console.error('gemini error (general)', status, rawText.slice(0, 500));
