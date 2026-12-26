@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>التوقيع الإلكتروني — Legano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF0F3; --bg2:#FFFFFF; --gold:#14233C; --gold-soft:#8A6A1F;
+  --cyber:#3B5A82; --white:#1E293B; --gray:#64748B; --success:#15803D;
+  --danger:#DC2626; --surface:#F5F6F8; --border:#E2E8F0;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--white);font-family:'Cairo',sans-serif;}
+.top-nav{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;}
+.nav-back{color:var(--gray);text-decoration:none;font-size:13px;font-weight:700;}
+.nav-section{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:var(--gold);}
+.nav-logo{font-family:'Syne',sans-serif;font-weight:800;color:var(--white);text-decoration:none;font-size:16px;}
+.wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px;}
+.login-gate{text-align:center;padding:80px 20px;}
+.login-gate .icon{font-size:40px;margin-bottom:10px;}
+.page-title{font-size:16px;font-weight:800;}
+
+.create-box{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:24px;}
+.create-box .ct{font-size:14.5px;font-weight:800;margin-bottom:14px;}
+.cw-field{margin-bottom:14px;}
+.cw-field label{display:block;font-size:12.5px;font-weight:700;color:var(--gray);margin-bottom:6px;}
+.cw-field input, .cw-field textarea{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:10px;font-family:'Cairo',sans-serif;font-size:14px;background:var(--surface);color:var(--white);}
+.cw-field textarea{min-height:140px;resize:vertical;line-height:1.8;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media (max-width:520px){.row2{grid-template-columns:1fr;}}
+.btn-primary{width:100%;padding:14px;border:none;border-radius:11px;background:linear-gradient(90deg,var(--gold),var(--gold-soft));color:#fff;font-family:'Cairo',sans-serif;font-weight:800;font-size:14.5px;cursor:pointer;}
+.btn-primary:disabled{opacity:.6;cursor:default;}
+
+.list-head{font-size:13.5px;font-weight:800;margin:0 0 12px;}
+.sign-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:12px;}
+.sign-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.sign-title{font-weight:800;font-size:14px;}
+.sign-client{font-size:11.5px;color:var(--gray);margin-top:2px;}
+.sign-status{font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;white-space:nowrap;}
+.sign-status.pending{background:#FFF8E6;color:var(--gold-soft);}
+.sign-status.signed{background:#ECFDF5;color:var(--success);}
+.sign-status.cancelled{background:#FEF2F2;color:var(--danger);}
+.sign-meta{font-size:11.5px;color:var(--gray);margin-top:10px;}
+.sign-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.sign-row input{flex:1;min-width:160px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--surface);color:var(--white);}
+.sign-row button{padding:9px 14px;border:none;border-radius:8px;font-family:'Cairo',sans-serif;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;}
+.copy-btn{background:var(--gold);color:#fff;}
+.view-btn{background:var(--cyber);color:#fff;}
+.cancel-btn{background:transparent;border:1px solid var(--border)!important;color:var(--danger);}
+.empty-state{text-align:center;padding:40px 10px;color:var(--gray);}
+.empty-state .icon{font-size:30px;margin-bottom:8px;}
+</style>
+</head>
+<body>
+
+<div class="top-nav">
+  <a href="dashboard.html" class="nav-back">← لوحة التحكم</a>
+  <span class="nav-section">◈ التوقيع الإلكتروني</span>
+  <a href="/" class="nav-logo">Legano</a>
+</div>
+
+<div class="wrap">
+  <div id="loginGate" class="login-gate" style="display:none;"><script>setTimeout(function(){var g=document.getElementById("loginGate");if(g&&g.style.display!=="none"){location.replace("/dashboard.html")}},1200)</script>
+    <div class="icon">🔒</div>
+    <div class="page-title">سجّل الدخول لعرض التوقيع الإلكتروني</div>
+  </div>
+
+  <div id="content" style="display:none;">
+    <div class="create-box">
+      <div class="ct">✍️ طلب توقيع إلكتروني جديد</div>
+      <div class="cw-field"><label>عنوان المستند</label><input id="sTitle" placeholder="مثلاً: توكيل خاص — قضية إيجارات"></div>
+      <div class="row2">
+        <div class="cw-field"><label>اسم الموكّل (اختياري)</label><input id="sSigner" placeholder="اسم الشخص اللي هيوقّع"></div>
+      </div>
+      <div class="cw-field"><label>نص المستند (التوكيل أو العقد كامل)</label><textarea id="sDoc" placeholder="الصق أو اكتب نص التوكيل/العقد هنا بالكامل..."></textarea></div>
+      <button class="btn-primary" id="btnCreate">إنشاء رابط التوقيع</button>
+    </div>
+
+    <div class="list-head">طلبات التوقيع</div>
+    <div id="signList"></div>
+    <div id="signEmpty" class="empty-state" style="display:none;">
+      <div class="icon">✍️</div>
+      <div>مفيش طلبات توقيع لسه</div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/social.js"></script>
+<script>
+function getUser() {
+  const saved = localStorage.getItem('legista_user');
+  if (!saved) return null;
+  try { return JSON.parse(saved); } catch (e) { return null; }
+}
+function esc(s) { return window.Social.esc(s); }
+function statusLabel(s) { return { pending: 'في انتظار التوقيع', signed: 'اتوقّع ✓', cancelled: 'ملغي' }[s] || s; }
+function fmtWhen(iso) { return iso ? new Date(iso).toLocaleDateString('ar-EG') : ''; }
+
+async function boot() {
+  const user = getUser();
+  if (!user) { document.getElementById('loginGate').style.display = 'block'; return; }
+  document.getElementById('content').style.display = '';
+  await refresh();
+}
+
+async function refresh() {
+  let rows = [];
+  try {
+    rows = await window.Social.call('/rest/v1/sign_requests?select=id,title,signer_name,status,signed_by_name,signed_at,created_at&order=created_at.desc');
+  } catch (e) { rows = []; }
+  const list = document.getElementById('signList');
+  document.getElementById('signEmpty').style.display = rows.length ? 'none' : 'block';
+  list.innerHTML = rows.map(s => {
+    const link = `https://legano.site/sign.html?id=${s.id}`;
+    return `<div class="sign-card" data-id="${s.id}">
+      <div class="sign-top">
+        <div>
+          <div class="sign-title">${esc(s.title)}</div>
+          ${s.signer_name ? `<div class="sign-client">👤 ${esc(s.signer_name)}</div>` : ''}
+        </div>
+        <span class="sign-status ${s.status}">${statusLabel(s.status)}</span>
+      </div>
+      <div class="sign-meta">${s.status === 'signed'
+        ? `اتوقّع بواسطة ${esc(s.signed_by_name || s.signer_name || '')} — ${fmtWhen(s.signed_at)}`
+        : `اتعمل في ${fmtWhen(s.created_at)}`}</div>
+      ${s.status === 'cancelled' ? '' : `<div class="sign-row">
+        <input readonly value="${link}">
+        ${s.status === 'pending' ? `<button class="copy-btn">نسخ الرابط</button><button class="cancel-btn">إلغاء</button>` : `<button class="view-btn">عرض التوقيع</button>`}
+      </div>`}
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.copy-btn').forEach(btn => btn.addEventListener('click', () => {
+    const input = btn.closest('.sign-row').querySelector('input');
+    navigator.clipboard.writeText(input.value).then(() => window.Social.toast('اتنسخ الرابط ✓'));
+  }));
+  list.querySelectorAll('.view-btn').forEach(btn => btn.addEventListener('click', () => {
+    const input = btn.closest('.sign-row').querySelector('input');
+    window.open(input.value, '_blank');
+  }));
+  list.querySelectorAll('.cancel-btn').forEach(btn => btn.addEventListener('click', async () => {
+    if (!confirm('إلغاء طلب التوقيع ده؟')) return;
+    const id = btn.closest('.sign-card').dataset.id;
+    await window.Social.rpc('sign_request_cancel', { p_id: id });
+    refresh();
+  }));
+}
+
+document.getElementById('btnCreate').addEventListener('click', async () => {
+  const btn = document.getElementById('btnCreate');
+  const title = document.getElementById('sTitle').value.trim() || 'توكيل / عقد';
+  const signer = document.getElementById('sSigner').value.trim();
+  const doc = document.getElementById('sDoc').value.trim();
+  if (!doc) { window.Social.toast('لازم تكتب نص المستند'); return; }
+  btn.disabled = true;
+  try {
+    await window.Social.rpc('sign_request_create', {
+      p_title: title, p_document_text: doc, p_signer_name: signer || null, p_case_ref: null,
+    });
+    document.getElementById('sTitle').value = '';
+    document.getElementById('sSigner').value = '';
+    document.getElementById('sDoc').value = '';
+    window.Social.toast('اتعمل رابط التوقيع ✓');
+    refresh();
+  } catch (e) {
+    window.Social.toast('حصل خطأ، حاول تاني');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+boot();
+</script>
+</body>
+</html>

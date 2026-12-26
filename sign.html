@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<meta charset="UTF-8"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>توقيع إلكتروني | Legano</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Syne:wght@800&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: light; --background:#F8FAFB; --foreground:#1E293B; --card:#FFFFFF; --border:#E2E8F0; --muted-foreground:#64748B; --gold:#0F172A; --gold-soft:#92620C; --success:#15803D; --danger:#B91C1C; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: 'Cairo', sans-serif; background: var(--background); color: var(--foreground); line-height: 1.7; min-height: 100vh; }
+.top { display: flex; justify-content: center; padding: 14px; background: #fff; border-bottom: 1px solid var(--border); }
+.logo-text { font-family: 'Syne', sans-serif; font-weight: 800; letter-spacing: 5px; font-size: 18px; text-decoration: none; background: linear-gradient(90deg, #0F172A, #92620C); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.wrap { max-width: 520px; margin: 0 auto; padding: 24px 16px 60px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 24px 20px; }
+.lock { font-size: 12px; color: var(--muted-foreground); text-align: center; margin: 0 0 14px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.title-row { font-family:'Syne',sans-serif; font-weight: 800; font-size: 18px; text-align:center; margin-bottom: 4px; }
+.doc-box { background: #F8FAFB; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 16px 0; max-height: 320px; overflow-y: auto; white-space: pre-wrap; font-size: 13.5px; line-height: 1.9; }
+.field { margin-bottom: 14px; text-align: right; }
+.field label { display:block; font-size: 12.5px; font-weight: 700; color: var(--muted-foreground); margin-bottom: 6px; }
+.field input { width: 100%; padding: 11px 13px; border: 1px solid var(--border); border-radius: 10px; font-family: 'Cairo', sans-serif; font-size: 14px; background:#fff; }
+.pad-wrap { border: 1.5px dashed var(--border); border-radius: 12px; background:#fff; position: relative; touch-action: none; }
+.pad-wrap canvas { width: 100%; height: 160px; display:block; border-radius: 12px; }
+.pad-hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#CBD5E1; font-size:13px; pointer-events:none; }
+.pad-row { display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+.clear-btn { background:none; border:none; color: var(--gold-soft); font-size: 12.5px; font-weight: 700; cursor:pointer; }
+.agree-row { display:flex; align-items:flex-start; gap:8px; margin: 14px 0; font-size: 12px; color: var(--muted-foreground); }
+.agree-row input { margin-top: 3px; }
+.btn-pay { width: 100%; padding: 15px; border: none; border-radius: 12px; background: linear-gradient(90deg, var(--gold), var(--gold-soft)); color: #fff; font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 15px; cursor: pointer; }
+.btn-pay:disabled { opacity: .6; cursor: default; }
+.note { font-size: 11.5px; color: var(--muted-foreground); margin-top: 12px; line-height: 1.8; text-align:center; }
+.status-box { padding: 20px; border-radius: 14px; font-weight: 800; text-align:center; }
+.status-signed { background: #ECFDF5; color: var(--success); border: 1px solid #A7F3D0; }
+.status-cancelled { background: #FEF2F2; color: var(--danger); border: 1px solid #FECACA; }
+.status-box .ic { font-size: 30px; display: block; margin-bottom: 6px; }
+.err { text-align: center; padding: 60px 16px; color: var(--muted-foreground); }
+.foot { text-align: center; font-size: 11.5px; color: var(--muted-foreground); padding: 20px 10px; }
+.loading { text-align: center; padding: 60px 0; color: var(--muted-foreground); font-size: 13.5px; }
+.sig-preview { background:#fff; border:1px solid var(--border); border-radius: 12px; padding: 10px; margin: 16px 0; text-align:center; }
+.sig-preview img { max-width: 100%; max-height: 140px; }
+.meta-row { display:flex; justify-content:space-between; font-size:12px; color:var(--muted-foreground); padding: 4px 0; }
+</style>
+</head>
+<body>
+<div class="top"><a href="/" class="logo-text">LEGANO</a></div>
+<div class="wrap" id="app">
+  <div class="loading">جارِ التحميل...</div>
+</div>
+<div class="foot">توقيع إلكتروني موثّق عن طريق Legano — التوقيع ده بيتسجّل بتاريخ ووقت المصادقة.</div>
+<script>
+const SU = 'https://qlboprdqnjvsmcwfpjwl.supabase.co';
+const SK = 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i';
+const app = document.getElementById('app');
+const reqId = new URLSearchParams(location.search).get('id') || '';
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtWhen(iso){ if(!iso) return ''; return new Date(iso).toLocaleString('ar-EG', { dateStyle:'medium', timeStyle:'short' }); }
+
+async function rpc(fn, json){
+  const r = await fetch(`${SU}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SK, Authorization: 'Bearer ' + SK, 'Content-Type': 'application/json' }, body: JSON.stringify(json || {}) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.message) || 'server_error');
+  return j;
+}
+
+function renderErr(msg){
+  app.innerHTML = `<div class="err">⚠️<br>${esc(msg)}</div>`;
+}
+
+function renderDoneCard(req){
+  if (req.status === 'cancelled') {
+    return `<div class="card"><div class="status-box status-cancelled"><span class="ic">✖️</span>تم إلغاء طلب التوقيع ده</div></div>`;
+  }
+  return `<div class="card">
+    <div class="status-box status-signed"><span class="ic">✅</span>تم التوقيع بنجاح</div>
+    <div class="title-row" style="margin-top:16px;">${esc(req.title)}</div>
+    <div class="doc-box">${esc(req.document_text)}</div>
+    <div class="sig-preview">
+      <img src="${req.signature_data}" alt="التوقيع">
+      <div class="meta-row"><span>الموقّع</span><b>${esc(req.signed_by_name || req.signer_name || '')}</b></div>
+      <div class="meta-row"><span>تاريخ التوقيع</span><b>${fmtWhen(req.signed_at)}</b></div>
+    </div>
+  </div>`;
+}
+
+function setupPad(canvas){
+  const ctx = canvas.getContext('2d');
+  const ratio = window.devicePixelRatio || 1;
+  function resize(){
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * ratio;
+    canvas.height = rect.height * ratio;
+    ctx.scale(ratio, ratio);
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#0F172A';
+  }
+  resize();
+  let drawing = false, has = false;
+  let last = null;
+  function pos(e){
+    const rect = canvas.getBoundingClientRect();
+    const p = e.touches ? e.touches[0] : e;
+    return { x: p.clientX - rect.left, y: p.clientY - rect.top };
+  }
+  function start(e){ e.preventDefault(); drawing = true; has = true; last = pos(e); document.getElementById('padHint').style.display = 'none'; }
+  function move(e){ if(!drawing) return; e.preventDefault(); const p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; }
+  function end(){ drawing = false; }
+  canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+  canvas.addEventListener('touchstart', start, { passive:false }); canvas.addEventListener('touchmove', move, { passive:false }); canvas.addEventListener('touchend', end);
+  return {
+    isEmpty: () => !has,
+    clear: () => { ctx.clearRect(0,0,canvas.width,canvas.height); has = false; document.getElementById('padHint').style.display = 'flex'; },
+    toDataURL: () => canvas.toDataURL('image/png'),
+  };
+}
+
+async function load(){
+  if (!/^[0-9a-f-]{36}$/i.test(reqId)) { renderErr('رابط التوقيع مش صحيح.'); return; }
+  let req;
+  try { req = await rpc('sign_request_public', { p_id: reqId }); }
+  catch (e) { renderErr('حصل خطأ أثناء تحميل بيانات التوقيع.'); return; }
+  const row = Array.isArray(req) ? req[0] : req;
+  if (!row || !row.id) { renderErr('رابط التوقيع ده مش موجود.'); return; }
+
+  if (row.status !== 'pending') { app.innerHTML = renderDoneCard(row); return; }
+
+  app.innerHTML = `<div class="card">
+    <div class="lock">🔒 توقيع آمن وموثّق</div>
+    <div class="title-row">${esc(row.title)}</div>
+    <div class="doc-box">${esc(row.document_text)}</div>
+    <div class="field"><label>اسمك بالكامل</label><input id="signerName" value="${esc(row.signer_name || '')}" placeholder="اكتب اسمك زي ما هيظهر في التوقيع"></div>
+    <div class="field">
+      <label>وقّع هنا بإصبعك أو بالماوس</label>
+      <div class="pad-wrap"><canvas id="padCanvas"></canvas><div class="pad-hint" id="padHint">وقّع هنا ✍️</div></div>
+      <div class="pad-row"><span></span><button class="clear-btn" id="btnClear">مسح التوقيع</button></div>
+    </div>
+    <label class="agree-row"><input type="checkbox" id="agreeBox"> أنا موافق إن التوقيع ده له نفس القوة القانونية للتوقيع اليدوي على المستند ده.</label>
+    <button class="btn-pay" id="btnSign">تأكيد التوقيع ✍️</button>
+    <div class="note">هيتم تسجيل اسمك وتوقيعك وتاريخ ووقت المصادقة مع المستند ده بشكل دائم.</div>
+  </div>`;
+
+  const pad = setupPad(document.getElementById('padCanvas'));
+  document.getElementById('btnClear').onclick = () => pad.clear();
+
+  document.getElementById('btnSign').onclick = async () => {
+    const btn = document.getElementById('btnSign');
+    const name = document.getElementById('signerName').value.trim();
+    if (!name) { alert('اكتب اسمك الأول.'); return; }
+    if (pad.isEmpty()) { alert('لازم توقّع في المكان المخصص.'); return; }
+    if (!document.getElementById('agreeBox').checked) { alert('لازم توافق على الإقرار قبل التوقيع.'); return; }
+    btn.disabled = true; btn.textContent = 'جارِ التأكيد...';
+    try {
+      await rpc('sign_request_sign', { p_id: reqId, p_signature_data: pad.toDataURL(), p_signer_name: name, p_ip: null });
+      load();
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'تأكيد التوقيع ✍️';
+      alert(e.message === 'already_processed' ? 'المستند ده اتوقّع أو اتلغى قبل كده.' : 'حصل خطأ أثناء التوقيع. حاول تاني.');
+    }
+  };
+}
+load();
+</script>
+</body>
+</html>
