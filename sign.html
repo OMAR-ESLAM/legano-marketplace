@@ -40,6 +40,19 @@ body { margin: 0; font-family: 'Cairo', sans-serif; background: var(--background
 .sig-preview { background:#fff; border:1px solid var(--border); border-radius: 12px; padding: 10px; margin: 16px 0; text-align:center; }
 .sig-preview img { max-width: 100%; max-height: 140px; }
 .meta-row { display:flex; justify-content:space-between; font-size:12px; color:var(--muted-foreground); padding: 4px 0; }
+.btn-print { width: 100%; padding: 13px; border: 1.5px solid var(--gold); border-radius: 12px; background: #fff; color: var(--gold); font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 14.5px; cursor: pointer; margin-top: 10px; }
+.print-head { display:none; }
+
+@media print {
+  .top, .foot, .btn-print, .lock { display: none !important; }
+  body { background: #fff; }
+  .wrap { max-width: none; padding: 0; margin: 0; }
+  .card { border: none; border-radius: 0; padding: 0; }
+  .doc-box { max-height: none; overflow: visible; background: #fff; border: 1px solid #ccc; }
+  .status-box { border: 1px solid #ccc; background: #fff !important; color: #000 !important; }
+  .sig-preview { border: 1px solid #ccc; }
+  .print-head { display: block; text-align: center; font-family: 'Syne', sans-serif; font-weight: 800; letter-spacing: 4px; font-size: 16px; margin-bottom: 18px; }
+}
 </style>
 </head>
 <body>
@@ -73,6 +86,7 @@ function renderDoneCard(req){
     return `<div class="card"><div class="status-box status-cancelled"><span class="ic">✖️</span>تم إلغاء طلب التوقيع ده</div></div>`;
   }
   return `<div class="card">
+    <div class="print-head">LEGANO — مستند موقّع إلكترونيًا</div>
     <div class="status-box status-signed"><span class="ic">✅</span>تم التوقيع بنجاح</div>
     <div class="title-row" style="margin-top:16px;">${esc(req.title)}</div>
     <div class="doc-box">${esc(req.document_text)}</div>
@@ -80,7 +94,9 @@ function renderDoneCard(req){
       <img src="${req.signature_data}" alt="التوقيع">
       <div class="meta-row"><span>الموقّع</span><b>${esc(req.signed_by_name || req.signer_name || '')}</b></div>
       <div class="meta-row"><span>تاريخ التوقيع</span><b>${fmtWhen(req.signed_at)}</b></div>
+      <div class="meta-row"><span>رقم المستند</span><b style="font-size:10px;">${esc(req.id)}</b></div>
     </div>
+    <button class="btn-print" id="btnPrint">🖨️ طباعة / حفظ كـ PDF</button>
   </div>`;
 }
 
@@ -124,7 +140,12 @@ async function load(){
   const row = Array.isArray(req) ? req[0] : req;
   if (!row || !row.id) { renderErr('رابط التوقيع ده مش موجود.'); return; }
 
-  if (row.status !== 'pending') { app.innerHTML = renderDoneCard(row); return; }
+  if (row.status !== 'pending') {
+    app.innerHTML = renderDoneCard(row);
+    const printBtn = document.getElementById('btnPrint');
+    if (printBtn) printBtn.onclick = () => window.print();
+    return;
+  }
 
   app.innerHTML = `<div class="card">
     <div class="lock">🔒 توقيع آمن وموثّق</div>
