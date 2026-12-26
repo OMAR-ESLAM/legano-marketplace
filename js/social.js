@@ -1101,6 +1101,7 @@
         @keyframes lgAiPulse{0%{transform:scale(.85);opacity:.9;}70%{transform:scale(1.35);opacity:0;}100%{opacity:0;}}
         @media (prefers-reduced-motion: reduce){#lgAiFab .lg-ai-ring{animation:none;}}
         body.has-tabbar #lgAiFab{bottom:86px;}
+        @media print{#lgAiFab{display:none !important;}}
       `;
       document.head.appendChild(style);
 
