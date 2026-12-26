@@ -104,6 +104,10 @@
     {
       "path": "/api/push?cron=hearing",
       "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/push?cron=deadlines",
+      "schedule": "0 5 * * *"
     }
   ],
   "headers": [
