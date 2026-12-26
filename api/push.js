@@ -22,8 +22,59 @@ const AD = {
   flag: (A, s) => ({ title: A.source === 'client_report' ? '🚩 موكل بلّغ عن تواصل برّه المنصة' : (A.suspended ? '⛔ محامي اتحظر تلقائي لمخالفة التواصل' : '⚠️ محامي خد إنذار لمحاولة تواصل برّه المنصة'), body: `${T(A.lawyer || 'محامي', 40)} • مخالفات: ${Number(A.violations) || 0}`, url: '/admin.html', tag: 'flag-' + (s && s.id), urgent: true }),
   ddisp: (A, s) => ({ title: '⚠️ نزاع على مستند: محتاج قرارك', body: `${T(A.title || 'مستند', 50)} • ${Number(A.price) || 0} ج`, url: '/admin.html', tag: 'ddisp-' + (s && s.id), urgent: true })
 };
+const T2 = (x, n) => String(x == null ? '' : x).slice(0, n);
+function fmtHearingDate(iso) {
+  try { return new Date(iso + 'T00:00:00').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }); }
+  catch { return iso; }
+}
+
+// مهمة Vercel Cron يومية (GET /api/push?cron=hearing): بتبعت تذكير للمحامي بجلسة بكرة.
+// بتتفعّل بالـ CRON_SECRET اللي Vercel بيبعته تلقائي في هيدر Authorization لأي مهمة مجدولة.
+async function runHearingCron(req, res) {
+  const cronSecret = process.env.CRON_SECRET;
+  const got = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!cronSecret || got !== cronSecret) { res.statusCode = 401; return res.end('unauthorized'); }
+
+  const pushSecret = process.env.PUSH_SECRET, pub = process.env.VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY;
+  if (!pushSecret || !pub || !priv) { res.statusCode = 200; return res.end(JSON.stringify({ skipped: 'not_configured' })); }
+
+  try {
+    const r = await rpc('hearing_reminder_scan', { p_secret: pushSecret });
+    if (!r.ok) { res.statusCode = 502; return res.end(JSON.stringify({ error: 'scan_failed' })); }
+    const targets = await r.json();
+    if (!Array.isArray(targets) || !targets.length) { res.statusCode = 200; return res.end(JSON.stringify({ sent: 0, dropped: 0, cases: 0 })); }
+
+    const webpush = require('web-push');
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@legano.site', pub, priv);
+
+    let sent = 0, dropped = 0;
+    const caseIds = new Set();
+    await Promise.all(targets.map(async t => {
+      caseIds.add(t.case_id);
+      const payload = JSON.stringify({
+        title: '⏰ تذكير بجلسة بكرة',
+        body: `${T2(t.title || 'قضية', 50)}${t.court_name ? ' — ' + T2(t.court_name, 40) : ''} • ${fmtHearingDate(t.hearing_date)}`,
+        url: '/office/case-file.html', tag: 'hearing-' + t.case_id, urgent: true,
+      });
+      try {
+        await webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, payload, { TTL: 3600, urgency: 'high' });
+        sent++;
+      } catch (e) {
+        if (e && (e.statusCode === 404 || e.statusCode === 410)) {
+          dropped++;
+          try { await rpc('push_drop', { p_secret: pushSecret, p_endpoint: t.endpoint }); } catch {}
+        }
+      }
+    }));
+    res.statusCode = 200; res.end(JSON.stringify({ sent, dropped, cases: caseIds.size }));
+  } catch (e) {
+    res.statusCode = 500; res.end(JSON.stringify({ error: 'failed' }));
+  }
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'GET' && req.query && req.query.cron === 'hearing') return runHearingCron(req, res);
   const secret = process.env.PUSH_SECRET, pub = process.env.VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY;
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!secret || !pub || !priv) return res.status(500).json({ error: 'not_configured' });
