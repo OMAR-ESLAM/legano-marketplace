@@ -431,6 +431,7 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
       <div class="detail-title" id="detailTitle"></div>
       <div class="detail-actions">
         <button class="btn-sm share" id="btnShareLink" title="انسخ رابط يتابع بيه الموكل قضيته من غير ما يدخل حسابك"><span class="ic">🔗</span> رابط للموكل</button>
+        <button class="btn-sm" id="btnArchiveCase" title="تقرير شامل بكل بيانات القضية جاهز للطباعة أو الحفظ PDF">📦 أرشفة شاملة</button>
         <button class="btn-sm danger" id="btnDeleteCase" title="حذف القضية نهائياً">🗑️ حذف القضية</button>
       </div>
     </div>
@@ -441,6 +442,7 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
       <div class="tab" data-tab="hearings">الجلسات<span class="tab-badge" id="tabBadge-hearings" style="display:none;"></span></div>
       <div class="tab" data-tab="bailiff">أوراق المحضرين<span class="tab-badge" id="tabBadge-bailiff" style="display:none;"></span></div>
       <div class="tab" data-tab="fees">الأتعاب<span class="tab-badge" id="tabBadge-fees" style="display:none;"></span></div>
+      <div class="tab" data-tab="expenses">المصروفات<span class="tab-badge" id="tabBadge-expenses" style="display:none;"></span></div>
       <div class="tab" data-tab="documents">المستندات<span class="tab-badge" id="tabBadge-documents" style="display:none;"></span></div>
       <div class="tab" data-tab="analyses">التحليل والدفوع<span class="tab-badge" id="tabBadge-analyses" style="display:none;"></span></div>
       <div class="tab" data-tab="evidence">المرفقات والأدلة<span class="tab-badge" id="tabBadge-evidence" style="display:none;"></span></div>
@@ -588,6 +590,25 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
       <div id="paymentsEmpty" class="empty-state" style="display:none;">
         <div class="icon">💰</div>
         <div class="t">مفيش دفعات مسجّلة لسه</div>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-expenses">
+      <div class="fee-summary">
+        <div class="fee-stat"><div class="lbl">إجمالي المصروفات</div><div class="val" id="expTotalVal">٠</div></div>
+        <div class="fee-stat paid"><div class="lbl">إجمالي المحصّل</div><div class="val" id="expPaidVal">٠</div></div>
+        <div class="fee-stat remaining"><div class="lbl">صافي الربح من القضية</div><div class="val" id="expNetVal">٠</div></div>
+      </div>
+      <div class="payment-form">
+        <input id="expTitle" placeholder="بيان المصروف (مثلاً: رسوم قلم المحكمة)">
+        <input type="number" id="expAmount" placeholder="المبلغ" min="0">
+        <input type="date" id="expDate">
+        <button class="btn-save-info" id="btnAddExpense">+ إضافة مصروف</button>
+      </div>
+      <div id="expensesList"></div>
+      <div id="expensesEmpty" class="empty-state" style="display:none;">
+        <div class="icon">🧾</div>
+        <div class="t">مفيش مصروفات مسجّلة لسه</div>
       </div>
     </div>
 
@@ -924,6 +945,7 @@ async function openDetail(caseId) {
   document.getElementById('hDate').value = today;
   document.getElementById('bpDeliveryDate').value = today;
   document.getElementById('pDate').value = today;
+  document.getElementById('expDate').value = today;
   await loadStages(caseId, c.caseType);
   await loadDocuments(caseId);
   await loadAnalyses(caseId);
@@ -931,6 +953,7 @@ async function openDetail(caseId) {
   await loadHearings(caseId);
   await loadBailiffPapers(caseId);
   await loadFees(caseId, c);
+  await loadExpenses(caseId);
   await loadPortalTab(caseId);
   await refreshAllTabBadges(caseId);
   markTabSeen(caseId, 'stages');
@@ -971,6 +994,98 @@ document.getElementById('btnDeleteCase').addEventListener('click', async () => {
   history.replaceState(null, '', 'case-file.html');
   refreshCases();
 });
+
+document.getElementById('btnArchiveCase').addEventListener('click', () => exportCaseArchive(currentCaseId));
+
+async function exportCaseArchive(caseId) {
+  const esc = window.CaseWidget.escapeHTML;
+  const btn = document.getElementById('btnArchiveCase');
+  btn.disabled = true; btn.textContent = 'جارِ التجهيز...';
+  try {
+    const c = await window.CaseWidget.getCase(caseId);
+    if (!c) return;
+    const [stages, hearings, documents, payments, expenses] = await Promise.all([
+      window.CaseWidget.listSub(caseId, 'stages'),
+      window.CaseWidget.listSub(caseId, 'hearings'),
+      window.CaseWidget.listSub(caseId, 'documents'),
+      window.CaseWidget.listSub(caseId, 'payments'),
+      window.CaseWidget.listSub(caseId, 'expenses'),
+    ]);
+    stages.sort((a, b) => a.order - b.order);
+    hearings.sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+    documents.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+    payments.sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+    expenses.sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+
+    const paidTotal = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const expTotal = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const lh = window.Social ? window.Social.getLetterhead() : null;
+    const lhHTML = window.Social ? window.Social.letterheadHTML('أرشيف القضية') : '';
+    const lhCSS = window.Social ? window.Social.LH_CSS : '';
+
+    const infoRows = [
+      ['نوع القضية', c.caseType], ['الحالة', c.status], ['اسم الموكل', c.clientName],
+      ['الخصم', c.opponentName], ['المحكمة', c.courtName], ['رقم القضية', c.caseNumber],
+      ['تاريخ الفتح', c.createdAt ? new Date(c.createdAt).toLocaleDateString('ar-EG') : ''],
+    ].filter(([, v]) => v);
+
+    const stagesHTML = stages.length ? stages.map(s => `<div class="arc-row"><b>${esc(s.title)}</b> — ${esc(s.status)}</div>`).join('') : '<div class="arc-empty">لا توجد مراحل مسجّلة</div>';
+    const hearingsHTML = hearings.length ? hearings.map(h => `<div class="arc-row">📅 ${h.date ? new Date(h.date).toLocaleDateString('ar-EG') : '—'}${h.decision ? ' — ' + esc(h.decision) : ''}${h.notes ? '<div class="arc-sub">' + esc(h.notes) + '</div>' : ''}</div>`).join('') : '<div class="arc-empty">لا توجد جلسات مسجّلة</div>';
+    const documentsHTML = documents.length ? documents.map(d => `<div class="arc-doc"><div class="arc-doc-head">${esc(d.templateName || d.sourceTool || 'مستند')} — ${d.createdAt ? new Date(d.createdAt).toLocaleDateString('ar-EG') : ''}</div><div class="arc-doc-body">${esc(d.content)}</div></div>`).join('') : '<div class="arc-empty">لا توجد مستندات محفوظة</div>';
+    const paymentsHTML = payments.length ? payments.map(p => `<div class="arc-row">${fmtMoney(p.amount)}${p.note ? ' — ' + esc(p.note) : ''} <span class="arc-sub">${p.date ? new Date(p.date).toLocaleDateString('ar-EG') : ''}</span></div>`).join('') : '<div class="arc-empty">لا توجد دفعات مسجّلة</div>';
+    const expensesHTML = expenses.length ? expenses.map(e => `<div class="arc-row">${fmtMoney(e.amount)}${e.title ? ' — ' + esc(e.title) : ''} <span class="arc-sub">${e.date ? new Date(e.date).toLocaleDateString('ar-EG') : ''}</span></div>`).join('') : '<div class="arc-empty">لا توجد مصروفات مسجّلة</div>';
+
+    const win = window.open('', '_blank');
+    win.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>أرشيف قضية ${esc(c.title)} | Legano</title>
+    <style>
+      body{font-family:'Cairo',Arial,sans-serif;padding:50px;line-height:2;font-size:14.5px;direction:rtl;color:#1E293B}
+      h1{font-size:22px;margin-bottom:4px;}
+      h2{font-size:15.5px;margin:28px 0 10px;padding-bottom:6px;border-bottom:2px solid #14233C;color:#14233C;}
+      .arc-info{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-top:10px;}
+      .arc-info div{font-size:13.5px;}
+      .arc-info b{color:#64748B;font-weight:700;margin-left:6px;}
+      .arc-row{padding:8px 0;border-bottom:1px solid #E2E8F0;font-size:13.5px;}
+      .arc-sub{color:#64748B;font-size:12px;}
+      .arc-empty{color:#94A3B8;font-size:13px;padding:10px 0;}
+      .arc-doc{margin-bottom:16px;border:1px solid #E2E8F0;border-radius:8px;padding:12px 14px;}
+      .arc-doc-head{font-weight:800;font-size:12.5px;color:#92620C;margin-bottom:8px;}
+      .arc-doc-body{white-space:pre-wrap;font-size:13px;}
+      .arc-summary{display:flex;gap:24px;margin-top:10px;font-size:13.5px;}
+      .arc-summary b{display:block;font-size:16px;color:#14233C;}
+      @media print{body{padding:20px;}}
+      ${lhCSS}
+    </style></head><body>
+    ${lhHTML}
+    <h1>أرشيف القضية: ${esc(c.title)}</h1>
+    <div style="color:#64748B;font-size:12.5px;">تم إنشاء هذا الأرشيف بتاريخ ${new Date().toLocaleDateString('ar-EG')}</div>
+    <h2>بيانات القضية</h2>
+    <div class="arc-info">${infoRows.map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('')}</div>
+    <h2>مراحل القضية</h2>
+    ${stagesHTML}
+    <h2>الجلسات</h2>
+    ${hearingsHTML}
+    <h2>الأتعاب والمصروفات</h2>
+    <div class="arc-summary">
+      <div><b>${fmtMoney(paidTotal)}</b>إجمالي المحصّل</div>
+      <div><b>${fmtMoney(expTotal)}</b>إجمالي المصروفات</div>
+      <div><b>${fmtMoney(paidTotal - expTotal)}</b>صافي الربح</div>
+    </div>
+    <div style="margin-top:14px;font-size:13px;font-weight:700;">الدفعات المحصّلة</div>
+    ${paymentsHTML}
+    <div style="margin-top:14px;font-size:13px;font-weight:700;">المصروفات</div>
+    ${expensesHTML}
+    <h2>المستندات المحفوظة</h2>
+    ${documentsHTML}
+    ${c.quickNotes ? `<h2>ملاحظات</h2><div class="arc-doc-body">${esc(c.quickNotes)}</div>` : ''}
+    <script>window.onload = () => setTimeout(() => window.print(), 300);<\/script>
+    </body></html>`);
+    win.document.close();
+  } catch (e) {
+    window.CaseWidget.toast('حصل خطأ أثناء تجهيز الأرشيف');
+  } finally {
+    btn.disabled = false; btn.textContent = '📦 أرشفة شاملة';
+  }
+}
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', async () => {
@@ -1468,6 +1583,7 @@ const TAB_BADGE_CONFIG = {
   stages:    { subs: [{ name: 'stages',    timeField: 'createdAt' }] },
   hearings:  { subs: [{ name: 'hearings',  timeField: 'createdAt' }] },
   fees:      { subs: [{ name: 'payments',  timeField: 'createdAt' }] },
+  expenses:  { subs: [{ name: 'expenses',  timeField: 'createdAt' }] },
   documents: { subs: [{ name: 'documents', timeField: 'createdAt' }] },
   analyses:  { subs: [{ name: 'analyses',  timeField: 'createdAt' }] },
   evidence:  { subs: [{ name: 'evidence',  timeField: 'createdAt' }] },
@@ -1801,6 +1917,55 @@ async function loadFees(caseId, c) {
     });
   });
 }
+
+/* ---------- case expenses (مصروفات القضية) ---------- */
+async function loadExpenses(caseId) {
+  const payments = await window.CaseWidget.listSub(caseId, 'payments');
+  const paidTotal = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const expenses = await window.CaseWidget.listSub(caseId, 'expenses');
+  const expTotal = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  document.getElementById('expTotalVal').textContent = fmtMoney(expTotal);
+  document.getElementById('expPaidVal').textContent = fmtMoney(paidTotal);
+  const netEl = document.getElementById('expNetVal');
+  const net = paidTotal - expTotal;
+  netEl.textContent = (net < 0 ? '−' : '') + fmtMoney(Math.abs(net));
+  netEl.classList.toggle('overpaid', net < 0);
+
+  expenses.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  const list = document.getElementById('expensesList');
+  document.getElementById('expensesEmpty').style.display = expenses.length ? 'none' : 'block';
+  list.innerHTML = expenses.map(e => `
+    <div class="payment-card" data-id="${e.id}">
+      <div>
+        <span class="payment-amount">${fmtMoney(e.amount)}</span>
+        ${e.title ? ` <span class="payment-meta">— ${window.CaseWidget.escapeHTML(e.title)}</span>` : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="payment-meta">${e.date ? new Date(e.date).toLocaleDateString('ar-EG') : ''}</span>
+        <button class="link-btn danger del-expense-btn">حذف</button>
+      </div>
+    </div>`).join('');
+  list.querySelectorAll('.del-expense-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('حذف المصروف ده؟')) return;
+      const id = btn.closest('.payment-card').dataset.id;
+      await window.CaseWidget.deleteSubDoc(caseId, 'expenses', id);
+      loadExpenses(caseId);
+    });
+  });
+}
+
+document.getElementById('btnAddExpense').addEventListener('click', async () => {
+  const title = document.getElementById('expTitle').value.trim();
+  const amount = parseFloat(document.getElementById('expAmount').value);
+  const date = document.getElementById('expDate').value || new Date().toISOString().slice(0, 10);
+  if (!amount || amount <= 0) { window.CaseWidget.toast('لازم تكتب مبلغ صحيح'); return; }
+  await window.CaseWidget.addSubDoc(currentCaseId, 'expenses', { title: title || 'مصروف', amount, date });
+  document.getElementById('expTitle').value = '';
+  document.getElementById('expAmount').value = '';
+  window.CaseWidget.toast('تم تسجيل المصروف ✓');
+  loadExpenses(currentCaseId);
+});
 
 /* ---------- online fee-payment links ---------- */
 function feeLinkStatusLabel(s) {
