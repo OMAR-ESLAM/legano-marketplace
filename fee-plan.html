@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<meta charset="UTF-8"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>خطة سداد الأتعاب | Legano</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Syne:wght@800&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: light; --background:#F8FAFB; --foreground:#1E293B; --card:#FFFFFF; --border:#E2E8F0; --muted-foreground:#64748B; --gold:#0F172A; --gold-soft:#92620C; --success:#15803D; --danger:#B91C1C; --warn:#92620C; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: 'Cairo', sans-serif; background: var(--background); color: var(--foreground); line-height: 1.7; min-height: 100vh; }
+.top { display: flex; justify-content: center; padding: 14px; background: #fff; border-bottom: 1px solid var(--border); }
+.logo-text { font-family: 'Syne', sans-serif; font-weight: 800; letter-spacing: 5px; font-size: 18px; text-decoration: none; background: linear-gradient(90deg, #0F172A, #92620C); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.wrap { max-width: 480px; margin: 0 auto; padding: 24px 16px 60px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 22px 18px; }
+.lock { font-size: 12px; color: var(--muted-foreground); text-align: center; margin: 0 0 14px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.lawyer { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 14px; }
+.lawyer img { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); background: #EEF2F7; }
+.lawyer .nm { font-weight: 800; font-size: 15px; }
+.title-row { font-family:'Syne',sans-serif; font-weight: 800; font-size: 17px; text-align:center; margin-bottom: 2px; }
+.client-row { text-align:center; font-size: 12.5px; color: var(--muted-foreground); margin-bottom: 16px; }
+
+.progress-box { background:#F8FAFB; border:1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 18px; }
+.progress-top { display:flex; justify-content:space-between; font-size: 12.5px; margin-bottom: 8px; }
+.progress-top b { color: var(--gold); }
+.progress-bar { height: 8px; border-radius: 10px; background: #E2E8F0; overflow:hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-soft)); border-radius: 10px; }
+
+.inst-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.inst-row:last-child { border-bottom: none; }
+.inst-info .no { font-weight: 800; font-size: 13.5px; }
+.inst-info .due { font-size: 11.5px; color: var(--muted-foreground); margin-top: 2px; }
+.inst-amount { font-weight: 800; font-size: 14px; }
+.inst-badge { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 20px; white-space:nowrap; }
+.inst-badge.paid { background:#ECFDF5; color: var(--success); }
+.inst-badge.cancelled { background:#F1F5F9; color: var(--muted-foreground); }
+.btn-pay-sm { padding: 8px 16px; border: none; border-radius: 9px; background: linear-gradient(90deg, var(--gold), var(--gold-soft)); color:#fff; font-family:'Cairo',sans-serif; font-weight: 800; font-size: 12.5px; cursor:pointer; white-space:nowrap; }
+.btn-pay-sm:disabled { opacity:.6; cursor:default; }
+
+.cancelled-banner { background:#FEF2F2; color: var(--danger); border:1px solid #FECACA; border-radius: 12px; padding: 14px; text-align:center; font-weight:800; margin-bottom:16px; }
+.err { text-align: center; padding: 60px 16px; color: var(--muted-foreground); }
+.foot { text-align: center; font-size: 11.5px; color: var(--muted-foreground); padding: 20px 10px; }
+.loading { text-align: center; padding: 60px 0; color: var(--muted-foreground); font-size: 13.5px; }
+</style>
+</head>
+<body>
+<div class="top"><a href="/" class="logo-text">LEGANO</a></div>
+<div class="wrap" id="app">
+  <div class="loading">جارِ التحميل...</div>
+</div>
+<div class="foot">دفعة آمنة عن طريق كاشير — المنصة مش بتشوف بيانات بطاقتك أو محفظتك.</div>
+<script>
+const SU = 'https://qlboprdqnjvsmcwfpjwl.supabase.co';
+const SK = 'sb_publishable_i-9FiXSNKe5xf_mEawmEfQ_PjSjf2_i';
+const app = document.getElementById('app');
+const planId = new URLSearchParams(location.search).get('plan') || '';
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function photoUrl(p){ return p ? `${SU}/storage/v1/object/public/lawyer-photos/${p.split('/').map(encodeURIComponent).join('/')}` : ''; }
+function fmt(n){ return Number(n).toLocaleString('ar-EG'); }
+function fmtDate(d){ return d ? new Date(d + 'T00:00:00').toLocaleDateString('ar-EG', { day:'numeric', month:'long', year:'numeric' }) : ''; }
+
+async function rpc(fn, json){
+  const r = await fetch(`${SU}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SK, Authorization: 'Bearer ' + SK, 'Content-Type': 'application/json' }, body: JSON.stringify(json || {}) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.message) || 'server_error');
+  return j;
+}
+
+function renderErr(msg){
+  app.innerHTML = `<div class="err">⚠️<br>${esc(msg)}</div>`;
+}
+
+const STATUS_BADGE = { paid: { cls: 'paid', label: '✅ مدفوع' }, cancelled: { cls: 'cancelled', label: 'ملغي' } };
+
+async function load(){
+  if (!/^[0-9a-f-]{36}$/i.test(planId)) { renderErr('رابط خطة السداد مش صحيح.'); return; }
+  let plan;
+  try { plan = await rpc('fee_plan_public', { p_id: planId }); }
+  catch (e) { renderErr('حصل خطأ أثناء تحميل بيانات الخطة.'); return; }
+  if (!plan || !plan.id) { renderErr('خطة السداد دي مش موجودة.'); return; }
+
+  const installments = plan.installments || [];
+  const total = installments.reduce((s, i) => s + Number(i.amount || 0), 0);
+  const paidTotal = installments.filter(i => i.status === 'paid').reduce((s, i) => s + Number(i.amount || 0), 0);
+  const paidCount = installments.filter(i => i.status === 'paid').length;
+  const pct = total ? Math.round((paidTotal / total) * 100) : 0;
+
+  const cancelledBanner = plan.cancelled ? `<div class="cancelled-banner">✖️ خطة السداد دي ملغاة</div>` : '';
+
+  const rows = installments.map(inst => {
+    const badge = STATUS_BADGE[inst.status];
+    const action = (inst.status === 'pending' && !plan.cancelled)
+      ? `<button class="btn-pay-sm" data-fee="${inst.id}">ادفع 💳</button>`
+      : (badge ? `<span class="inst-badge ${badge.cls}">${badge.label}</span>` : '');
+    return `<div class="inst-row">
+      <div class="inst-info">
+        <div class="no">قسط ${inst.installment_no}</div>
+        <div class="due">يستحق ${fmtDate(inst.due_date)}</div>
+      </div>
+      <div class="inst-amount">${fmt(inst.amount)} ج.م</div>
+      ${action}
+    </div>`;
+  }).join('');
+
+  app.innerHTML = `<div class="card">
+    <div class="lock">🔒 خطة سداد آمنة</div>
+    <div class="lawyer">
+      ${plan.lawyer_photo ? `<img src="${photoUrl(plan.lawyer_photo)}" alt="">` : ''}
+      <div class="nm">${esc(plan.lawyer_name || '')}</div>
+    </div>
+    <div class="title-row">${esc(plan.title)}</div>
+    ${plan.client_name ? `<div class="client-row">${esc(plan.client_name)}</div>` : ''}
+    ${cancelledBanner}
+    <div class="progress-box">
+      <div class="progress-top"><span>${paidCount} من ${installments.length} أقساط مدفوعة</span><b>${fmt(paidTotal)} / ${fmt(total)} ج.م</b></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+    ${rows}
+  </div>`;
+
+  app.querySelectorAll('.btn-pay-sm').forEach(btn => btn.addEventListener('click', async () => {
+    const feeId = btn.dataset.fee;
+    btn.disabled = true; btn.textContent = 'جارِ التحويل...';
+    try {
+      const r = await fetch('/api/kashier?action=fee_session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fee_id: feeId }) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.sessionUrl) throw new Error('fail');
+      location.href = j.sessionUrl;
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'ادفع 💳';
+      alert('حصل خطأ أثناء بدء الدفع. حاول تاني.');
+    }
+  }));
+}
+load();
+</script>
+</body>
+</html>
