@@ -536,6 +536,7 @@ function withLegistaDb() {}
           <button class="btn-copy" onclick="copyOutput()">نسخ النص</button>
           <button class="btn-copy" onclick="editOfficeLetterhead()">بيانات المكتب</button>
           <button class="btn-print" onclick="printOutput()">طباعة</button>
+          <button class="btn-print" onclick="sendForSignature(this)">✍️ إرسال للتوقيع الإلكتروني</button>
         </div>
       </div>
       <div class="output-box" id="outputBox"></div>
@@ -880,6 +881,29 @@ function copyOutput(){
   });
 }
 function editOfficeLetterhead() { if (window.Social) window.Social.editLetterhead(); }
+
+async function sendForSignature(btn) {
+  const docBodyEl = document.querySelector('#outputBox .doc-body');
+  const text = ((docBodyEl || document.getElementById('outputBox')).textContent || '').trim();
+  if (!text) { if (window.Social) window.Social.toast('لازم تولّد المحرر الأول'); return; }
+  if (!window.Social || !window.Social.rpc) return;
+  const signerName = prompt('اسم الطرف اللي هيوقّع (الموكل أو الطرف التاني):');
+  if (signerName === null) return;
+  if (btn) { btn.disabled = true; btn.textContent = 'جارِ الإرسال...'; }
+  try {
+    await window.Social.rpc('sign_request_create', {
+      p_title: (currentTmpl && currentTmpl.title) || 'محرر قانوني',
+      p_document_text: text,
+      p_signer_name: signerName.trim() || null,
+      p_case_ref: null,
+    });
+    window.Social.toast('اتبعت المحرر للتوقيع ✓ هتلاقي رابط التوقيع في صفحة "التوقيع الإلكتروني"');
+    setTimeout(() => { location.href = '../office/sign.html'; }, 1200);
+  } catch (e) {
+    window.Social.toast('حصل خطأ، حاول تاني');
+    if (btn) { btn.disabled = false; btn.textContent = '✍️ إرسال للتوقيع الإلكتروني'; }
+  }
+}
 
 function printOutput(){
   const docBodyEl = document.querySelector('#outputBox .doc-body');

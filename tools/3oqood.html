@@ -358,6 +358,7 @@ function withLegistaDb() {}
           <button class="btn-copy" onclick="copyOutput()">نسخ النص</button>
           <button class="btn-copy" onclick="editOfficeLetterhead()">بيانات المكتب</button>
           <button class="btn-print" onclick="printOutput()">طباعة</button>
+          <button class="btn-print" onclick="sendForSignature(this)">✍️ إرسال للتوقيع الإلكتروني</button>
         </div>
       </div>
       <div class="output-box" id="outputBox"></div>
@@ -381,7 +382,7 @@ function withLegistaDb() {}
       <div class="ai-stat"><span class="ai-stat-key">الحالة</span><span class="ai-stat-val green">● نشط</span></div>
     </div>
     <div class="section-divider"></div>
-    <div class="ai-tip"><strong>💡 تلميح:</strong> بعد توليد العقد، استخدم زر الطباعة للحصول على نسخة جاهزة للتوقيع والتوثيق.</div>
+    <div class="ai-tip"><strong>💡 تلميح:</strong> بعد توليد العقد، تقدر تطبعه أو تبعته مباشرة للطرف التاني يوقّعه إلكترونيًا بزرار "إرسال للتوقيع الإلكتروني".</div>
   </div>
 </div>
 <button class="mob-back-btn" id="mobBackBtn" onclick="mobShowSidebar()">☰ الصيغ</button>
@@ -4199,6 +4200,28 @@ function copyOutput() {
 }
 
 function editOfficeLetterhead() { if (window.Social) window.Social.editLetterhead(); }
+
+async function sendForSignature(btn) {
+  const text = document.getElementById('outputBox').innerText.trim();
+  if (!text) { if (window.Social) window.Social.toast('لازم تولّد العقد الأول'); return; }
+  if (!window.Social || !window.Social.rpc) return;
+  const signerName = prompt('اسم الطرف اللي هيوقّع (الموكل أو الطرف التاني):');
+  if (signerName === null) return;
+  if (btn) { btn.disabled = true; btn.textContent = 'جارِ الإرسال...'; }
+  try {
+    await window.Social.rpc('sign_request_create', {
+      p_title: (currentTemplate && currentTemplate.name) || 'عقد',
+      p_document_text: text,
+      p_signer_name: signerName.trim() || null,
+      p_case_ref: null,
+    });
+    window.Social.toast('اتبعت العقد للتوقيع ✓ هتلاقي رابط التوقيع في صفحة "التوقيع الإلكتروني"');
+    setTimeout(() => { location.href = '../office/sign.html'; }, 1200);
+  } catch (e) {
+    window.Social.toast('حصل خطأ، حاول تاني');
+    if (btn) { btn.disabled = false; btn.textContent = '✍️ إرسال للتوقيع الإلكتروني'; }
+  }
+}
 
 function printOutput() {
   const content = document.getElementById('outputBox').innerHTML;
