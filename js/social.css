@@ -191,7 +191,7 @@ fieldset.aud legend { font-size: 12.5px; font-weight: 800; padding: 0 6px; color
 .fb-cover::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 22px); }
 .fb-cover::before { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, transparent, #B08D3C, transparent); z-index: 1; }
 @media (min-width: 768px) { .fb-cover { height: 260px; } }
-.fb-idrow { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; padding: 0 24px 14px; margin-top: -70px; }
+.fb-idrow { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; padding: 0 24px 14px; margin-top: -70px; }
 .fb-ava { width: 148px; height: 148px; padding: 5px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(20,35,60,.25); flex-shrink: 0; }
 .fb-main { flex: 1; min-width: 230px; padding-top: 74px; }
 .fb-name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 28px; font-weight: 900; line-height: 1.4; color: #14233C; margin: 0; }
