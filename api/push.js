@@ -23,6 +23,10 @@ const AD = {
   ddisp: (A, s) => ({ title: '⚠️ نزاع على مستند: محتاج قرارك', body: `${T(A.title || 'مستند', 50)} • ${Number(A.price) || 0} ج`, url: '/admin.html', tag: 'ddisp-' + (s && s.id), urgent: true })
 };
 const T2 = (x, n) => String(x == null ? '' : x).slice(0, n);
+const LAWYER_TIPS = {
+  photo: { title: '📸 حط صورة بروفايلك', body: 'بروفايل فيه صورة شخصية بيكسب ثقة الموكلين أكتر وبيزوّد فرصتك تتعاقد. كمّل بياناتك دلوقتي.', url: '/dashboard.html?panel=1' },
+  tools: { title: '🧰 اتعرف على أدوات الموقع', body: 'صياغة عقود وإنذارات، تنبيهات جلسات، تحصيل أتعاب، توقيع إلكتروني وأكتر — كله جاهز لك.', url: '/tools.html' },
+};
 function fmtHearingDate(iso) {
   try { return new Date(iso + 'T00:00:00').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }); }
   catch { return iso; }
@@ -128,10 +132,31 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!secret || !pub || !priv) return res.status(500).json({ error: 'not_configured' });
   if (!same(req.headers['x-push-secret'], secret)) return res.status(403).json({ error: 'forbidden' });
-  const b = req.body || {}, isQ = typeof b.question === 'string', isD = typeof b.doc === 'string', isT = typeof b.topup === 'string', isA = ['new', 'confirmed', 'wd', 'disp', 'vr', 'lawyer', 'rep', 'doc', 'ddisp', 'flag'].includes(b.admin), id = isT ? b.topup : isA ? b.id : isD ? b.doc : isQ ? b.question : b.consultation;
-  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'bad_id' });
+  const b = req.body || {};
   const webpush = require('web-push');
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@legano.site', pub, priv);
+
+  // إشعار دفع مباشر لمحامٍ معيّن (تنبيه يدوي من الأدمن: كمّل بروفايلك / اتعرف على الأدوات...)
+  if (typeof b.lawyer_tip === 'string' && LAWYER_TIPS[b.lawyer_tip]) {
+    const lawyerId = b.lawyer_id;
+    if (typeof lawyerId !== 'string' || !/^[0-9a-f-]{36}$/i.test(lawyerId)) return res.status(400).json({ error: 'bad_id' });
+    try {
+      const r = await rpc('lawyer_push_target', { p_secret: secret, p_lawyer_id: lawyerId });
+      if (!r.ok) return res.status(502).json({ error: 'targets' });
+      const subs = await r.json();
+      const tip = LAWYER_TIPS[b.lawyer_tip];
+      const payload = JSON.stringify({ title: tip.title, body: tip.body, url: tip.url, tag: 'tip-' + b.lawyer_tip + '-' + lawyerId, urgent: false });
+      let sent = 0, dropped = 0;
+      await Promise.all((Array.isArray(subs) ? subs : []).map(async s => {
+        try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: 'normal' }); sent++; }
+        catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) { dropped++; try { await rpc('push_drop', { p_secret: secret, p_endpoint: s.endpoint }); } catch {} } }
+      }));
+      return res.status(200).json({ sent, dropped });
+    } catch { return res.status(500).json({ error: 'failed' }); }
+  }
+
+  const isQ = typeof b.question === 'string', isD = typeof b.doc === 'string', isT = typeof b.topup === 'string', isA = ['new', 'confirmed', 'wd', 'disp', 'vr', 'lawyer', 'rep', 'doc', 'ddisp', 'flag'].includes(b.admin), id = isT ? b.topup : isA ? b.id : isD ? b.doc : isQ ? b.question : b.consultation;
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'bad_id' });
   try {
     const r = isA ? await rpc('admin_push_targets', { p_secret: secret, p_kind: b.admin, p_id: id }) : isT ? await rpc('topup_push_targets', { p_secret: secret, p_id: id }) : isD ? await rpc('doc_push_targets', { p_secret: secret, p_order: id }) : isQ ? await rpc('push_targets_q', { p_secret: secret, p_question: id }) : await rpc('push_targets', { p_secret: secret, p_consultation: id });
     if (!r.ok) return res.status(502).json({ error: 'targets' });
