@@ -240,6 +240,7 @@ body { background:#F5F1E8; }
       <button class="tab-btn" data-view="consults"><i>🎥</i><b>الاستشارات</b><span class="bdg" id="csBadge"></span></button>
       <button class="tab-btn" data-view="verify"><i>✅</i><b>التوثيق</b><span class="bdg" id="pendBadge"></span></button>
       <button class="tab-btn" data-view="lawyers"><i>⚖️</i><b>المحامين</b></button>
+      <button class="tab-btn" data-view="idcards"><i>🪪</i><b>الكرانيه</b></button>
       <button class="tab-btn" data-view="docs"><i>📄</i><b>المستندات</b><span class="bdg" id="docBadge"></span></button>
       <button class="tab-btn" data-view="qa"><i>❓</i><b>الأسئلة</b><span class="bdg" id="qaBadge"></span></button>
       <button class="tab-btn" data-view="reports"><i>🚩</i><b>البلاغات</b></button>
@@ -266,6 +267,12 @@ body { background:#F5F1E8; }
         <button class="upload-btn" id="bExportPhones">⬇️ تصدير أرقام المحامين (CSV)</button>
       </div>
       <div id="lawyersWrap"><div class="loading-msg">جارٍ التحميل...</div></div>
+    </div>
+    <div class="view" id="view-idcards">
+      <div class="section-title">كرانيه المحامين (دائم، مابيختفيش بعد التوثيق)</div>
+      <div style="font-size:12px;color:var(--gray);margin-bottom:10px">كل محامي وجنبه الكارنيه والسيلفي اللي بعتهم وقت طلب التوثيق، أياً كانت حالة الطلب. اضغط على الصورة لتكبيرها.</div>
+      <div class="file-toolbar"><input class="search-bar" id="icSearch" placeholder="ابحث بالاسم أو المحافظة..." style="flex:1;margin:0"></div>
+      <div id="idcardsWrap"><div class="loading-msg">جارٍ التحميل...</div></div>
     </div>
     <div class="view" id="view-reports">
       <div class="section-title">🛡️ مخالفات التواصل برّه المنصة</div>
@@ -440,6 +447,7 @@ document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => {
   if (b.dataset.view === 'qa') loadQa();
   if (b.dataset.view === 'docs') loadDocs();
   if (b.dataset.view === 'topups') loadTopups();
+  if (b.dataset.view === 'idcards') loadIdCards();
 });
 $('lightbox').onclick = () => $('lightbox').classList.remove('show');
 const lightbox = src => { $('lightboxImg').src = src; $('lightbox').classList.add('show'); };
@@ -604,6 +612,48 @@ function renderLawyers() {
   });
 }
 $('lSearch').oninput = renderLawyers;
+
+/* كرانيه المحامين (عرض دائم، أياً كانت حالة طلب التوثيق) */
+let ID_CARDS = [];
+async function loadIdCards() {
+  const wrap = $('idcardsWrap'); wrap.innerHTML = '<div class="loading-msg">جارٍ التحميل...</div>';
+  try {
+    const [ls, reqs] = await Promise.all([
+      api('/rest/v1/lawyers?select=id,display_name,city,verification_status&order=created_at.desc'),
+      api('/rest/v1/verification_requests?select=lawyer_id,bar_number,id_card_path,selfie_path,status,created_at&order=created_at.desc')
+    ]);
+    const latest = {};
+    reqs.forEach(r => { if (!latest[r.lawyer_id]) latest[r.lawyer_id] = r; }); // أول ظهور = الأحدث (مرتب تنازلي)
+    const withDocs = ls.filter(l => latest[l.id]);
+    const imgs = await Promise.all(withDocs.map(async l => {
+      const r = latest[l.id];
+      try { return [await signed('verification-docs', r.id_card_path), r.selfie_path ? await signed('verification-docs', r.selfie_path) : '']; }
+      catch { return ['', '']; }
+    }));
+    ID_CARDS = withDocs.map((l, i) => ({ lawyer: l, req: latest[l.id], idCardUrl: imgs[i][0], selfieUrl: imgs[i][1] }));
+  } catch (e) { wrap.innerHTML = `<div class="empty-state">${esc(e.message)}</div>`; return; }
+  renderIdCards();
+}
+function renderIdCards() {
+  const wrap = $('idcardsWrap');
+  const q = $('icSearch').value.trim().toLowerCase();
+  const rows = ID_CARDS.filter(x => !q || (x.lawyer.display_name + ' ' + x.lawyer.city).toLowerCase().includes(q));
+  if (!rows.length) { wrap.innerHTML = '<div class="empty-state">مفيش محامين بعتوا كرانيه لسه</div>'; return; }
+  const stLabel = { verified: 'موثّق', pending: 'قيد المراجعة', rejected: 'مرفوض', unverified: 'غير موثّق' };
+  wrap.innerHTML = rows.map(x => { const l = x.lawyer; return `
+    <div class="payment-card">
+      ${x.idCardUrl ? `<img class="shot" src="${x.idCardUrl}" data-z="1" title="الكارنيه">` : '<div class="empty-state" style="padding:8px">تعذّر تحميل الكارنيه</div>'}
+      ${x.selfieUrl ? `<img class="shot" src="${x.selfieUrl}" data-z="1" title="سيلفي">` : ''}
+      <div class="info">
+        <div><b>${esc(l.display_name || '—')}</b> <small>${esc(l.city || '')}</small></div>
+        <div><b>رقم القيد:</b> <span dir="ltr">${esc(x.req.bar_number || '—')}</span></div>
+        <div><span class="status-tag ${l.verification_status === 'verified' ? 'approved' : l.verification_status === 'rejected' ? 'rejected' : 'pending'}">${stLabel[l.verification_status] || l.verification_status}</span></div>
+        <div><a class="file-view-btn" target="_blank" href="lawyer.html?id=${esc(l.id)}">عرض البروفايل</a></div>
+      </div>
+    </div>`; }).join('');
+  wrap.querySelectorAll('img[data-z]').forEach(im => im.onclick = () => lightbox(im.src));
+}
+$('icSearch').oninput = renderIdCards;
 
 /* تصدير أرقام المحامين (CSV) */
 async function exportLawyerPhones() {
