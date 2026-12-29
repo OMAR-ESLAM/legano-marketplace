@@ -145,7 +145,7 @@ module.exports = async (req, res) => {
       if (!r.ok) return res.status(502).json({ error: 'targets' });
       const subs = await r.json();
       const tip = LAWYER_TIPS[b.lawyer_tip];
-      const payload = JSON.stringify({ title: tip.title, body: tip.body, url: tip.url, tag: 'tip-' + b.lawyer_tip + '-' + lawyerId, urgent: false });
+      const payload = JSON.stringify({ title: tip.title, body: tip.body, url: tip.url, tag: 'tip-' + b.lawyer_tip + '-' + lawyerId, urgent: false, lawyerId });
       let sent = 0, dropped = 0;
       await Promise.all((Array.isArray(subs) ? subs : []).map(async s => {
         try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: 'normal' }); sent++; }

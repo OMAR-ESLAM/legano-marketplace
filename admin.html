@@ -561,10 +561,17 @@ async function loadRatings() {
 }
 
 /* المحامين */
+let PUSH_CLICKS = {};
 async function loadLawyers() {
-  try { LAWYERS = await api('/rest/v1/lawyers?select=id,display_name,city,verification_status,featured,featured_until,is_public,suspended,created_at&order=created_at.desc'); renderLawyers(); }
-  catch (e) { $('lawyersWrap').innerHTML = `<div class="empty-state">${esc(e.message)}</div>`; }
+  try { LAWYERS = await api('/rest/v1/lawyers?select=id,display_name,city,verification_status,featured,featured_until,is_public,suspended,created_at&order=created_at.desc'); } catch (e) { $('lawyersWrap').innerHTML = `<div class="empty-state">${esc(e.message)}</div>`; return; }
+  try {
+    const clicks = await rpc('admin_push_clicks', { p_limit: 200 });
+    PUSH_CLICKS = {};
+    (clicks || []).forEach(c => { if (!PUSH_CLICKS[c.lawyer_id]) PUSH_CLICKS[c.lawyer_id] = c; }); // أول ظهور = الأحدث (الترتيب جاي من السيرفر تنازلي)
+  } catch { PUSH_CLICKS = {}; }
+  renderLawyers();
 }
+const PUSH_TAG_LABELS = { photo: '📸 صورة البروفايل', tools: '🧰 أدوات الموقع' };
 function renderLawyers() {
   const q = $('lSearch').value.trim().toLowerCase();
   const rows = LAWYERS.filter(l => !q || (l.display_name + ' ' + l.city).toLowerCase().includes(q));
@@ -572,12 +579,15 @@ function renderLawyers() {
   const now = Date.now();
   $('lawyersWrap').innerHTML = rows.map(l => {
     const feat = l.featured && (!l.featured_until || new Date(l.featured_until) > now);
+    const pc = PUSH_CLICKS[l.id];
+    const tagBase = pc && pc.tag ? pc.tag.replace(/^tip-/, '').replace(/-[0-9a-f-]{36}$/i, '') : '';
     return `<div class="user-card">
       <div class="info"><b>${esc(l.display_name || '—')}</b> <small>${esc(l.city || '')}</small><br>
         <span class="status-tag ${l.verification_status === 'verified' ? 'approved' : l.verification_status === 'rejected' ? 'rejected' : 'pending'}">${{ verified: 'موثّق', pending: 'قيد المراجعة', rejected: 'مرفوض', unverified: 'غير موثّق' }[l.verification_status] || l.verification_status}</span>
         <span class="status-tag ${l.is_public ? 'approved' : 'pending'}">${l.is_public ? 'ظاهر' : 'مخفي'}</span>
         ${feat ? '<span class="status-tag approved">⭐ مميز' + (l.featured_until ? ' حتى ' + new Date(l.featured_until).toLocaleDateString('ar-EG') : '') + '</span>' : ''}
-        ${l.suspended ? '<span class="status-tag rejected">موقوف</span>' : ''}</div>
+        ${l.suspended ? '<span class="status-tag rejected">موقوف</span>' : ''}
+        ${pc ? `<span class="status-tag approved" title="دوس على إشعار">✅ دوس على ${esc(PUSH_TAG_LABELS[tagBase] || 'إشعار')} — ${new Date(pc.created_at).toLocaleString('ar-EG')}</span>` : ''}</div>
       <div class="payment-actions">
         <a class="pbtn copy" target="_blank" href="lawyer.html?id=${l.id}">عرض</a>
         <button class="pbtn approve" data-ft="${l.id}" data-on="${feat ? 0 : 1}">${feat ? 'إلغاء التمييز' : '⭐ تمييز 30 يوم'}</button>
