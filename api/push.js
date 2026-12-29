@@ -26,6 +26,8 @@ const T2 = (x, n) => String(x == null ? '' : x).slice(0, n);
 const LAWYER_TIPS = {
   photo: { title: '📸 حط صورة بروفايلك', body: 'بروفايل فيه صورة شخصية بيكسب ثقة الموكلين أكتر وبيزوّد فرصتك تتعاقد. كمّل بياناتك دلوقتي.', url: '/dashboard.html?panel=1' },
   tools: { title: '🧰 اتعرف على أدوات الموقع', body: 'صياغة عقود وإنذارات، تنبيهات جلسات، تحصيل أتعاب، توقيع إلكتروني وأكتر — كله جاهز لك.', url: '/tools.html' },
+  verified: { title: '🎉 مبروك! اتوثّق حسابك', body: 'العلامة الزرقاء ظهرت جنب اسمك دلوقتي، وده بيزوّد ثقة الموكلين فيك.', url: '/dashboard.html?panel=1' },
+  rejected: { title: '⚠️ طلب التوثيق اتراجع', body: 'راجع سبب الرفض من لوحتك وابعت طلب توثيق جديد.', url: '/dashboard.html?panel=1' },
 };
 function fmtHearingDate(iso) {
   try { return new Date(iso + 'T00:00:00').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }); }

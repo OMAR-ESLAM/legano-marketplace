@@ -571,7 +571,7 @@ async function loadLawyers() {
   } catch { PUSH_CLICKS = {}; }
   renderLawyers();
 }
-const PUSH_TAG_LABELS = { photo: '📸 صورة البروفايل', tools: '🧰 أدوات الموقع' };
+const PUSH_TAG_LABELS = { photo: '📸 صورة البروفايل', tools: '🧰 أدوات الموقع', verified: '🎉 إشعار التوثيق', rejected: '⚠️ إشعار رفض التوثيق' };
 function renderLawyers() {
   const q = $('lSearch').value.trim().toLowerCase();
   const rows = LAWYERS.filter(l => !q || (l.display_name + ' ' + l.city).toLowerCase().includes(q));
