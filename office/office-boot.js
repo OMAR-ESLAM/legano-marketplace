@@ -14,6 +14,19 @@ window.LegistaNotifications = window.LegistaNotifications || {
   listenForegroundMessages: function () {}
 };
 
+// Block access to office tools until the lawyer finishes their basic profile (photo/bio/fee/experience).
+(function () {
+  if (window.__OFFICE_PUBLIC) return;
+  var s = null; try { s = JSON.parse(localStorage.getItem('lg_s')); } catch (e) {}
+  if (!s || !s.access_token || !s.user || !s.user.id || !window.Social) return;
+  window.Social.call('/rest/v1/lawyers?id=eq.' + s.user.id + '&select=photo_path,bio,consultation_fee,experience_years').then(function (rows) {
+    var l = rows && rows[0];
+    if (!l) return;
+    var complete = !!(l.photo_path && l.bio && String(l.bio).trim() && l.consultation_fee && String(l.consultation_fee).trim() && l.experience_years);
+    if (!complete) location.replace('../dashboard.html?panel=1&force=1');
+  }).catch(function () {});
+})();
+
 // One-time automatic claim of data staged for this lawyer's confirmed email (legacy system migration).
 (function () {
   if (window.__OFFICE_PUBLIC) return;
