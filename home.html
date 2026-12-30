@@ -109,6 +109,23 @@
     .dust-dot { animation: none; opacity: var(--op-max); }
   }
 
+  /* Need-triage panel */
+  .path-opt { display:flex; flex-direction:column; align-items:center; gap:5px; padding:22px 16px 18px; border-radius:18px; border:1px solid var(--border); background:var(--card); text-decoration:none; transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+  .path-opt:hover { transform:translateY(-3px); border-color:color-mix(in oklch, var(--gold-soft) 45%, transparent); box-shadow:0 12px 26px rgba(15,23,42,.08); }
+  .path-opt .pi { width:30px; height:30px; color:var(--gold-soft); margin-bottom:2px; }
+  .path-t { font-weight:800; font-size:.95rem; color:var(--foreground); }
+  .path-d { font-size:.74rem; color:var(--muted-foreground); line-height:1.55; max-width:19ch; }
+  .path-main { position:relative; border-color:var(--gold-soft); background:linear-gradient(180deg,#fff, #FFF8E8); box-shadow:0 16px 32px rgba(146,98,12,.14); }
+  .path-main .pi { color:#0F172A; }
+  .path-tag { position:absolute; top:-11px; left:50%; transform:translateX(-50%); background:var(--gold-soft); color:#fff; font-size:.62rem; font-weight:800; padding:4px 12px; border-radius:999px; white-space:nowrap; }
+
+  /* Verified-lawyers strip */
+  .lawyer-strip { display:flex; flex-wrap:wrap; justify-content:center; gap:18px 14px; }
+  .lawyer-chip { display:flex; flex-direction:column; align-items:center; gap:6px; width:62px; text-decoration:none; }
+  .lawyer-chip .av { width:52px; height:52px; border-radius:9999px; overflow:hidden; background:var(--secondary); display:flex; align-items:center; justify-content:center; border:2px solid #fff; box-shadow:0 3px 8px rgba(15,23,42,.14); }
+  .lawyer-chip .av img { width:100%; height:100%; object-fit:cover; }
+  .lawyer-chip .nm { font-size:.64rem; font-weight:700; color:var(--foreground); text-align:center; line-height:1.25; max-width:62px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
   </style>
 <link rel="stylesheet" href="js/social.css">
 </head>
@@ -261,10 +278,39 @@
       </p>
     </div>
 
+    <!-- Need-triage: the three real paths to a lawyer, before the open directory -->
+    <section class="mt-8 w-full max-w-4xl text-center">
+      <h2 class="text-sm font-bold text-fg md:text-base">محتاج تتصرف في مشكلتك دلوقتي؟ اختار الأقرب لحالتك</h2>
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <a href="qa.html" class="path-opt">
+          <i data-lucide="message-circle-question" class="pi"></i>
+          <span class="path-t">اسأل سؤالك مجاناً</span>
+          <span class="path-d">إجابة من محامي حقيقي من غير ما تدفع ولا تسجّل</span>
+        </a>
+        <a href="match.html" class="path-opt path-main">
+          <span class="path-tag">الأنسب لو أول مرة</span>
+          <i data-lucide="compass" class="pi"></i>
+          <span class="path-t">خلّينا نرشّحلك محامي</span>
+          <span class="path-d">احكيلنا مشكلتك في خطوتين، ونجيبلك أنسب محامي لحالتك ومحافظتك</span>
+        </a>
+        <a href="consult.html" class="path-opt">
+          <i data-lucide="video" class="pi"></i>
+          <span class="path-t">استشارة فيديو فورية</span>
+          <span class="path-d">كلّم محامي متاح دلوقتي على طول، من غير ما تستنى</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Verified-lawyers strip: real faces, right under the triage panel -->
+    <section class="mt-8 w-full max-w-4xl">
+      <p class="mb-4 text-center text-xs font-semibold text-gold-soft-c">من نخبة محامينا الموثّقين</p>
+      <div id="topLawyers" class="lawyer-strip"></div>
+    </section>
+
     <!-- Search panel -->
-    <section class="mt-8 w-full max-w-4xl rounded-2xl p-4 shadow-lg md:p-6" style="border:1px solid var(--border); background:var(--card);">
+    <section id="allLawyers" class="mt-10 w-full max-w-4xl rounded-2xl p-4 shadow-lg md:p-6" style="border:1px solid var(--border); background:var(--card);">
       <p class="mb-3 text-right text-sm font-semibold text-gold-soft-c">
-        البحث المتقدم، حدد قضيتك.
+        أو دوّر بنفسك بين كل المحامين
       </p>
       <div class="flex flex-col gap-3 md:flex-row">
         <div class="flex-1 rounded-xl border-app bg-card-c/60 px-4 py-3 text-right border">

@@ -148,6 +148,28 @@ async function loadFeed() {
   try { feedData = await window.Social.listPosts({ limit: 30 }); } catch { feedData = null; }
 }
 
+// شريط "من نخبة محامينا الموثّقين" فوق الصفحة: وجوه حقيقية قبل ما الموكل يوصل للتصفح الحر
+function renderTopLawyers(lawyers) {
+  const el = document.getElementById('topLawyers');
+  if (!el) return;
+  const pick = lawyers.slice().sort((a, b) => {
+    if (!!b.verified !== !!a.verified) return b.verified ? 1 : -1;
+    return (b.rating?.avg || 0) - (a.rating?.avg || 0) || (b.rating?.count || 0) - (a.rating?.count || 0);
+  }).slice(0, 6);
+  if (!pick.length) { el.closest('section').hidden = true; return; }
+  el.innerHTML = pick.map(l => {
+    const p = l.publicProfile || {};
+    const photo = /^(https:\/\/|data:image\/)/.test(p.photoBase64 || '')
+      ? `<img src="${esc(p.photoBase64)}" alt="${esc(p.displayName || l.name || 'محامي')}" loading="lazy">`
+      : `<i data-lucide="scale" style="width:20px;height:20px;color:var(--gold-soft);"></i>`;
+    return `<a href="/lawyer/${encodeURIComponent(l.id)}" class="lawyer-chip">
+      <span class="av">${photo}</span>
+      <span class="nm">${esc(p.displayName || l.name || 'محامي')}</span>
+    </a>`;
+  }).join('');
+  icons();
+}
+
 function renderGrid(lawyers) {
   $count.textContent = lawyers.length ? `${lawyers.length} محامي متاح` : '';
   if (!lawyers.length) {
@@ -238,6 +260,7 @@ async function boot() {
   skeleton();
   try {
     [allLawyers] = await Promise.all([CW.listAllPublicLawyers(), loadFeed()]);
+    renderTopLawyers(allLawyers);
     applyFilters();
   } catch (e) {
     console.error('find-lawyer boot error', e);
