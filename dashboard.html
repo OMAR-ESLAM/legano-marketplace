@@ -18,7 +18,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--white);min-
 .m-submit{width:100%;margin-top:6px;background:linear-gradient(135deg,#0F172A,#1E3A5F);color:#fff;border:none;padding:14px;border-radius:12px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:900;cursor:pointer;transition:transform .15s,box-shadow .2s}.m-submit:hover{transform:scale(1.01);box-shadow:0 8px 28px rgba(15,23,42,.25)}
 .link{background:none;border:0;color:var(--cyber);font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:700;cursor:pointer;margin-top:16px}
 .topbar{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.topbar .logo{font-size:16px}
-.tabs{display:flex;gap:4px;flex-wrap:wrap}.tab-btn{padding:9px 16px;border-radius:8px;border:none;background:transparent;color:var(--gray);font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s}.tab-btn:hover{background:var(--bg2);color:var(--white)}.tab-btn.active{background:#0F172A;color:#fff}.tab-btn:disabled{display:none!important}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}.tab-btn{padding:9px 16px;border-radius:8px;border:none;background:transparent;color:var(--gray);font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s}.tab-btn:hover{background:var(--bg2);color:var(--white)}.tab-btn.active{background:#0F172A;color:#fff}
 .logout-btn{background:transparent;border:1px solid var(--border);color:var(--gray);padding:8px 14px;border-radius:8px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;cursor:pointer}
 .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}.view{display:none}.view.active{display:block;animation:fi .3s}@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .hello{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:20px}.hello h2{font-size:20px;font-weight:900}
@@ -65,7 +65,6 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--white);min-
       <div class="card"><h3>إزاي ترفع أرقامك؟</h3><p class="hint" style="margin:0">كمّل بياناتك وصورتك، وقدّم على التوثيق علشان تظهر بشارة «موثّق» وتاخد ثقة أكتر من الزوار.</p></div>
     </div>
     <div class="view" id="v_profile">
-      <div class="card" id="lockCard" style="display:none;background:rgba(184,134,11,.08);border-color:rgba(184,134,11,.35)"><h3>🔒 كمّل بياناتك الأساسية الأول</h3><p class="hint" style="margin:0">عشان تقدر تستخدم باقي أدوات الموقع (القضايا، المنشورات...)، لازم تكمّل الحقول دي: الصورة الشخصية، نبذة عنك، سعر الاستشارة، وسنوات الخبرة. احفظ وهتتفتحلك باقي الصفحات فورًا.</p></div>
       <div class="card"><h3>بياناتك العامة</h3><p class="hint">دي اللي بتظهر للزوار في صفحتك.</p>
       <div class="f"><label>الاسم</label><input id="fName" maxlength="80"></div>
       <div class="row"><div class="f"><label>المحافظة</label><select id="fCity"></select></div><div class="f"><label>سنوات الخبرة</label><input id="fExp" type="number" min="0" max="70"></div></div>
@@ -169,15 +168,7 @@ async function load(){
     const L = { view:['مشاهدات البروفايل','cyber'], call:['ضغطات الاتصال','success'], whatsapp:['ضغطات واتساب','gold'], reveal:['إظهار الرقم','']  };
     const g = (k, f) => { const r = (st||[]).find(x => x.type === k); return r ? Number(r[f]) : 0; };
     $('stats').innerHTML = Object.keys(L).map(k => `<div class="stat-card ${L[k][1]}"><div class="lbl">${L[k][0]}</div><div class="val">${g(k,'last30')}</div><div class="sub">الإجمالي ${g(k,'total')}</div></div>`).join('');
-    applyLock(isProfileComplete(l));
   } catch(e){ if (/JWT|expired/i.test(e.message)) out(); else say(e.message, 1); }
-}
-function isProfileComplete(l){ return !!(l.photo_path && l.bio && l.bio.trim() && l.consultation_fee && String(l.consultation_fee).trim() && l.experience_years); }
-function applyLock(complete){
-  $('lockCard').style.display = complete ? 'none' : 'block';
-  document.querySelectorAll('#mainTabs [data-tab="stats"],#mainTabs [data-tab="verify"]').forEach(b => b.disabled = !complete);
-  $('navLinks').style.display = complete ? '' : 'none';
-  if (!complete) tab('profile');
 }
 async function upload(bucket, file){
   const path = `${S.user.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')}`;
