@@ -337,7 +337,8 @@
     const inTools = location.pathname.includes('/tools/'), P = inTools ? '../' : '';
     const act = h => (h === here || (h === 'groups.html' && here === 'group.html') || (h === 'tools.html' && inTools)) ? ' on' : '';
     const item = (h, label, icon, extra = '') => `<a href="${h}" class="nav-ic${act(h)}" aria-label="${label}" title="${label}"${act(h) ? ' aria-current="page"' : ''}>${icon}<span class="nav-lb">${label}</span>${extra}</a>`;
-    el.innerHTML = item('feed.html', 'المنشورات', IC.home) + item('groups.html', 'الجروبات', IC.groups) + item('/office/case-file.html', 'قضاياي', IC.cases) + item('referrals.html', 'الإنابات', IC.ref) + item('calendar.html', 'المفكرة', IC.cal) + item('tools.html', 'الأدوات', IC.tools)
+    el.innerHTML = item('feed.html', 'المنشورات', IC.home) + item('groups.html', 'الجروبات', IC.groups) + item('/office/case-file.html', 'قضاياي', IC.cases) + item('referrals.html', 'الإنابات', IC.ref) + item('calendar.html', 'المفكرة', IC.cal)
+      + item('tools.html', 'الأدوات', IC.tools, '<span class="spark-badge" aria-hidden="true">✨ جديد</span>').replace('class="nav-ic','class="nav-ic nav-spark')
       + item('consultations.html', 'استشارات', IC.cons, '<span class="nav-live" aria-hidden="true"></span><span class="nav-earn">اكسب 💰</span>').replace('class="nav-ic','class="nav-ic nav-hot')
       + item('messages.html', 'الرسائل', IC.msg, '<span class="nav-dot nav-dot-msg" hidden></span>')
       + item('notifications.html', 'الإشعارات', BELL, '<span class="nav-dot" hidden></span>')
@@ -359,7 +360,9 @@
       const t = (h, label, icon, extra = '') => `<a href="${h}" class="tb-i${act(h)}" aria-label="${label}">${icon}<span>${label}</span>${extra}</a>`;
       tb.innerHTML = t('feed.html', 'الرئيسية', IC.home) + t('groups.html', 'الجروبات', IC.groups)
         + `<a href="feed.html?compose=1" class="tb-plus" id="tbPlus" aria-label="منشور جديد">${IC.plus}</a>`
-        + t('consultations.html', 'استشارات', IC.cons, '<span class="nav-live"></span>').replace('class="tb-i','class="tb-i nav-hot') + t('/office/case-file.html', 'قضاياي', IC.cases) + t('messages.html', 'الرسائل', IC.msg, '<span class="nav-dot nav-dot-msg tb-dot" hidden></span>') + t('notifications.html', 'الإشعارات', BELL, '<span class="nav-dot tb-dot" hidden></span>') + t('referrals.html', 'الإنابات', IC.ref) + t('calendar.html', 'المفكرة', IC.cal) + t('tools.html', 'الأدوات', IC.tools);
+        + t('consultations.html', 'استشارات', IC.cons, '<span class="nav-live"></span>').replace('class="tb-i','class="tb-i nav-hot') + t('/office/case-file.html', 'قضاياي', IC.cases)
+        + t('tools.html', 'الأدوات', IC.tools, '<span class="spark-badge" aria-hidden="true">✨ جديد</span>').replace('class="tb-i','class="tb-i nav-spark')
+        + t('messages.html', 'الرسائل', IC.msg, '<span class="nav-dot nav-dot-msg tb-dot" hidden></span>') + t('notifications.html', 'الإشعارات', BELL, '<span class="nav-dot tb-dot" hidden></span>') + t('referrals.html', 'الإنابات', IC.ref) + t('calendar.html', 'المفكرة', IC.cal);
       document.body.appendChild(tb); document.body.classList.add('has-tabbar');
       tb.querySelector('#tbPlus').addEventListener('click', e => { const c = document.querySelector('.comp-input'); if (c) { e.preventDefault(); c.click(); } });
     }

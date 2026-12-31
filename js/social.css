@@ -365,23 +365,32 @@ a.grp-ico { text-decoration: none; }
 .nav-live { position: absolute; top: 5px; inset-inline-end: 9px; width: 9px; height: 9px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 0 rgba(34,197,94,.7); animation: livePulse 1.6s infinite; }
 .nav-earn { font-size: 9.5px; font-weight: 800; color: #FDE68A; line-height: 1; }
 .nav-hot .nav-lb { font-size: 10.5px; }
+/* تمييز زرار "الأدوات": نفس فكرة nav-hot بس بلون وشارة مختلفين عشان يبان اكتشاف جديد مش كسب فلوس */
+.nav-spark { color: #fff !important; background: linear-gradient(135deg, #0B3B36, #0E7C66) !important; box-shadow: 0 4px 14px rgba(14,124,102,.45); animation: sparkGlow 2.4s ease-in-out infinite; }
+.nav-spark:hover { filter: brightness(1.1); }
+.nav-spark svg { animation: hotWiggle 4s ease-in-out infinite; transform-origin: center; }
+.nav-spark .nav-lb { font-size: 10.5px; }
+.spark-badge { position: absolute; top: -6px; inset-inline-end: -4px; font-size: 9px; font-weight: 800; color: #0B3B36; background: #6EE7B7; padding: 1px 5px; border-radius: 8px; line-height: 1.4; white-space: nowrap; }
 @keyframes livePulse { 70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
 @keyframes hotGlow { 50% { box-shadow: 0 4px 22px rgba(183,121,31,.8); } }
+@keyframes sparkGlow { 50% { box-shadow: 0 4px 22px rgba(14,124,102,.8); } }
 @keyframes hotWiggle { 0%,88%,100% { transform: rotate(0); } 92% { transform: rotate(-12deg) scale(1.12); } 96% { transform: rotate(10deg) scale(1.12); } }
-@media (prefers-reduced-motion: reduce) { .nav-hot, .nav-hot svg, .nav-live { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .nav-hot, .nav-hot svg, .nav-live, .nav-spark, .nav-spark svg { animation: none; } }
 
-/* شريط سفلي للموبايل */
+/* شريط سفلي للموبايل: شبكة من صفّين عشان كل الأزرار تبان من غير ما المحامي يحتاج يسحب الشريط */
 .tabbar { display: none; }
 @media (max-width: 760px) {
   #navSlot .nav-ic { display: none; }
-  .tabbar { display: flex; position: fixed; inset-inline: 0; bottom: 0; z-index: 60; align-items: center; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border, #E2E8F0); }
-  body.has-tabbar { padding-bottom: 72px; }
-  .tb-i { position: relative; flex: 1 0 62px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0; color: var(--muted-foreground, #64748B); text-decoration: none; font-size: 10.5px; font-weight: 800; }
+  .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset-inline: 0; bottom: 0; z-index: 60; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border, #E2E8F0); }
+  body.has-tabbar { padding-bottom: 126px; }
+  .tb-i { position: relative; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 2px; margin: 1px; color: var(--muted-foreground, #64748B); text-decoration: none; font-size: 10px; font-weight: 800; overflow: hidden; }
+  .tb-i span:not([class*=dot]):not([class*=nav-live]):not(.spark-badge) { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tb-i.on { color: #92620C; }
   .tb-dot { top: 0; inset-inline-end: calc(50% - 20px); }
-  .tb-i.nav-hot { color: #fff; margin: 0 2px; }
+  .tb-i.nav-hot, .tb-i.nav-spark { color: #fff; }
   .tb-i.nav-hot .nav-live { top: 3px; inset-inline-end: 14px; }
-  .tb-plus { flex: none; width: 48px; height: 48px; margin-top: -18px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #0F172A, #92620C); color: #fff; box-shadow: 0 6px 16px rgba(15,23,42,.3); text-decoration: none; }
+  .tb-i.nav-spark .spark-badge { top: -2px; inset-inline-end: 2px; }
+  .tb-plus { width: 48px; height: 48px; margin: -18px auto 0; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #0F172A, #92620C); color: #fff; box-shadow: 0 6px 16px rgba(15,23,42,.3); text-decoration: none; }
 }
 
 /* ===== صفحة المنشورات: عمود جانبي واحد + شغلي النهارده + وضع التركيز ===== */
