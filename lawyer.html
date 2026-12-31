@@ -89,8 +89,22 @@
 <div id="stickyBar" class="sticky-bar fixed inset-x-0 bottom-0 z-50 hidden gap-2 border-t border-app px-3 py-3" style="background:color-mix(in oklch, var(--background) 92%, transparent); backdrop-filter:blur(10px);"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+<div id="bookOv" class="modal-ov" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+  <div class="modal-h"><h2 id="bTitle">حجز ميعاد</h2><button type="button" class="modal-x" id="bX" aria-label="إغلاق">×</button></div>
+  <div class="modal-b">
+    <p id="bWho" style="margin:0 0 10px;font-size:13.5px;line-height:2"></p>
+    <label class="f-l" for="bName">اسمك</label><input id="bName" class="f-i" maxlength="60" placeholder="مثال: منى أحمد">
+    <label class="f-l" for="bTopic">موضوع الاستشارة (جملة أو اتنين)</label><textarea id="bTopic" class="f-i" rows="3" maxlength="300" placeholder="مثال: عايزة أعرف حقوقي في النفقة بعد الطلاق"></textarea>
+    <label id="bwUse" class="cs-sw" style="margin-top:10px;font-size:13.5px;font-weight:800" hidden><input type="checkbox" id="bwChk" disabled> <span id="bwTxt"></span></label>
+    <p style="margin:8px 0 0;font-size:12.5px;color:var(--muted-foreground);line-height:1.9">⚠️ ما تكتبش أرقام قومية أو بيانات حساسة هنا. هتحكي التفاصيل للمحامي وقت الميعاد.</p>
+  </div>
+  <div class="modal-f"><button id="bGo" type="button" class="soc-btn primary" disabled>احجز الميعاد</button></div>
+</div></div>
+
 <script src="js/data.js"></script>
 <script src="js/social.js"></script>
+<script src="js/client.js"></script>
+<script src="js/clientflow.js"></script>
 <script src="js/profile.js"></script>
 <script>Social.mountNav(document.getElementById('navSlot'));</script>
 </body>

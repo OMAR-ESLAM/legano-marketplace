@@ -82,6 +82,15 @@
     if (/wallet_login/.test(m)) return 'سجّل دخول بحسابك الأول علشان تدفع من المحفظة.';
     if (/lawyer_offline/.test(m)) return 'المحامي مش أونلاين دلوقتي. جرّب محامي تاني.';
     if (/lawyer_busy/.test(m)) return 'المحامي في استشارة دلوقتي. جرّب محامي تاني أو استنى شوية.';
+    if (/consult_not_configured/.test(m)) return 'الأول احفظ سعر ومدة استشارتك الفورية فوق، وبعدين تقدر تضيف مواعيد.';
+    if (/too_soon/.test(m)) return 'لازم الميعاد يكون بعد نص ساعة على الأقل من دلوقتي.';
+    if (/overlap/.test(m)) return 'عندك ميعاد تاني بيتعارض مع الوقت ده.';
+    if (/suspended/.test(m)) return 'مواعيدك المجدولة متوقفة مؤقتاً بسبب تكرار عدم الالتزام. التواصل مع الدعم.';
+    if (/bad_weekday|bad_weeks/.test(m)) return 'بيانات التكرار مش صحيحة.';
+    if (/slot_taken/.test(m)) return 'للأسف حد سبقك وحجز الميعاد ده. اختار ميعاد تاني.';
+    if (/lawyer_unavailable/.test(m)) return 'المحامي مش متاح دلوقتي.';
+    if (/too_late/.test(m)) return 'مينفعش تلغي ميعاد محجوز قبله بأقل من 24 ساعة.';
+    if (/not_found/.test(m)) return 'الميعاد ده مش موجود.';
     if (/rate_limited/.test(m)) return 'عدد كبير من الطلبات. جرّب كمان شوية.';
     if (/contact_warned/.test(m)) return '⚠️ إنذار: كتابة بيانات تواصل برّه المنصة ممنوعة. المرة الجاية حسابك هيتحظر.';
     if (/contact_banned/.test(m)) return '⛔ حسابك اتحظر بسبب تكرار محاولة التواصل برّه المنصة.';
@@ -843,6 +852,13 @@
       return j;
     },
     ST: { requested: 'في انتظار رد المحامي', accepted: 'مقبولة: في انتظار الموافقة والدخول', live: 'جارية', awaiting_confirm: 'في انتظار تأكيد الموكل', confirmed: 'الموكل أكّد، في انتظار تحويل المنصة لمحفظتك', released: 'تمّت وتحوّلت للمحفظة', disputed: 'قيد المراجعة', refunded: 'اتردّت للموكل', cancelled: 'اتلغت', expired: 'انتهت من غير رد' },
+    // ---------- مواعيد مجدولة (المحامي يفتح فتحات، الموكل يحجزها مقدّمًا) ----------
+    openSlots: lawyerId => call(`/rest/v1/public_open_slots?lawyer_id=eq.${lawyerId}&select=id,starts_at,ends_at,price,minutes&order=starts_at.asc`),
+    mySlots: () => rpc('lawyer_slots_list', {}),
+    slotAdd: (startsAt, endsAt) => rpc('lawyer_slot_add', { p_starts_at: startsAt, p_ends_at: endsAt }),
+    slotAddRecurring: (weekday, startTime, endTime, weeks) => rpc('lawyer_slot_add_recurring', { p_weekday: weekday, p_start_time: startTime, p_end_time: endTime, p_weeks: weeks || 8 }),
+    slotCancel: slotId => rpc('lawyer_slot_cancel', { p_slot_id: slotId }),
+    bookSlot: (slotId, name, topic) => rpc('consult_book_slot', { p_slot_id: slotId, p_name: name, p_topic: topic }),
   };
 
   // ---------- رسائل بين زميل وزميل (بدون أي قيود على المحتوى) ----------

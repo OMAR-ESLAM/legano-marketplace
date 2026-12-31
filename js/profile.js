@@ -95,6 +95,7 @@ function render(l, similar) {
     </div>`}
     <div role="tablist" aria-label="أقسام البروفايل" class="fb-tabs">
       <button class="fb-tab" role="tab" data-tab="posts" aria-selected="true">المنشورات</button>
+      ${isMe ? '' : '<button class="fb-tab" role="tab" data-tab="book" aria-selected="false">📅 احجز ميعاد</button>'}
       <button class="fb-tab" role="tab" data-tab="answers" aria-selected="false">الإجابات</button>
       <button class="fb-tab" role="tab" data-tab="services" aria-selected="false">الخدمات والمحاكم</button>
       <button class="fb-tab" role="tab" data-tab="info" aria-selected="false">معلومات التواصل</button>
@@ -124,6 +125,11 @@ function render(l, similar) {
 
     <div class="fb-content">
       <div data-panel="posts" role="tabpanel"><div id="socialBox"></div></div>
+      ${isMe ? '' : `<div data-panel="book" role="tabpanel" hidden class="glass rounded-2xl p-4 md:p-6">
+        <h3 class="fb-h">مواعيد مجدولة متاحة</h3>
+        <p class="mb-3 text-xs leading-relaxed text-muted-c">احجز ميعاد ثابت مع الأستاذ، وادفع تمن الاستشارة مقدّمًا من رصيدك. الميعاد بيتخصص لك لوحدك أول ما تحجزه.</p>
+        <div id="slotsBox" class="flex flex-col gap-2">جاري تحميل المواعيد...</div>
+      </div>`}
       <div data-panel="answers" role="tabpanel" hidden class="glass rounded-2xl p-4 md:p-6"><h3 class="fb-h">إجابات الأستاذ على أسئلة الناس</h3><div id="ansBox" class="text-sm text-muted-c">جاري التحميل...</div></div>
       <div data-panel="services" role="tabpanel" hidden class="glass flex flex-col gap-5 rounded-2xl p-4 md:p-6">
         <div><h3 class="fb-h">الخدمات</h3>${list(p.services)}</div>
@@ -159,7 +165,55 @@ function render(l, similar) {
   loadCounts(l, isMe);
   refreshRate(l);
   loadAnswers(l);
+  if (!isMe) loadSlots(l);
 }
+
+// ---------- مواعيد مجدولة: عرض الفتحات الفاضية وحجزها ----------
+const fmtSlot = d => d ? new Date(d).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) : '';
+
+async function loadSlots(l) {
+  const box = $('slotsBox'); if (!box) return;
+  let slots = [];
+  try { slots = await S.Consult.openSlots(l.id); } catch { slots = []; }
+  if (!slots || !slots.length) {
+    box.innerHTML = `<p class="text-sm text-muted-c">مفيش مواعيد مجدولة فاضية دلوقتي. تقدر تتواصل مع الأستاذ على طول من خلال <a href="/consult.html?l=${encodeURIComponent(l.id)}" class="font-bold text-gold-soft-c">استشارة فيديو فورية</a> لو كان أونلاين.</p>`;
+    return;
+  }
+  box.innerHTML = slots.map(s => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-app p-3" data-slot="${esc(s.id)}">
+    <div><div class="text-sm font-bold text-fg">📅 ${esc(fmtSlot(s.starts_at))}</div><div class="text-xs text-muted-c">${esc(s.minutes)} دقيقة بـ ${esc(S.num(s.price))} ج</div></div>
+    <button type="button" class="soc-btn primary" data-book="${esc(s.id)}">احجز</button>
+  </div>`).join('');
+  box.querySelectorAll('[data-book]').forEach(b => b.addEventListener('click', () => openBookModal(l, slots.find(s => s.id === b.dataset.book))));
+}
+
+function openBookModal(l, slot) {
+  if (!slot) return;
+  const CA = window.ClientAuth;
+  $('bWho').innerHTML = `هتحجز ميعاد مع <b>${esc(l.publicProfile.displayName)}</b> يوم ${esc(fmtSlot(slot.starts_at))}، ${esc(slot.minutes)} دقيقة بـ ${esc(S.num(slot.price))} ج.`;
+  $('bookOv').hidden = false;
+  const valid = () => { $('bGo').disabled = !($('bName').value.trim().length >= 2 && $('bTopic').value.trim().length >= 5); };
+  $('bName').value = ''; $('bTopic').value = ''; valid();
+  ['bName', 'bTopic'].forEach(i => { $(i).oninput = valid; });
+  $('bwUse').hidden = true; $('bwChk').checked = true;
+  ClientFlow.open({ price: Number(slot.price), back: location.pathname + location.search, onReady: () => {
+    $('bwUse').hidden = false; $('bwTxt').textContent = `هتتخصم ${S.num(slot.price)} ج من رصيدك`;
+  } });
+  $('bGo').onclick = async () => {
+    $('bGo').disabled = true;
+    try {
+      const r = await CA.rpc('consult_book_slot', { p_slot_id: slot.id, p_name: $('bName').value.trim(), p_topic: $('bTopic').value.trim() });
+      location.href = 'room.html?t=' + encodeURIComponent(r.token);
+    } catch (e) { toast(S.friendly(e)); valid(); loadSlots(l); $('bookOv').hidden = true; }
+  };
+}
+
+(() => {
+  const ov = document.getElementById('bookOv');
+  if (ov) {
+    document.getElementById('bX').onclick = () => { ov.hidden = true; };
+    ov.addEventListener('mousedown', e => { if (e.target === ov) ov.hidden = true; });
+  }
+})();
 
 async function loadAnswers(l) {
   const box = $('ansBox'); if (!box) return;

@@ -28,6 +28,7 @@ const LAWYER_TIPS = {
   tools: { title: '🧰 اتعرف على أدوات الموقع', body: 'صياغة عقود وإنذارات، تنبيهات جلسات، تحصيل أتعاب، توقيع إلكتروني وأكتر — كله جاهز لك.', url: '/tools.html' },
   verified: { title: '🎉 مبروك! اتوثّق حسابك', body: 'العلامة الزرقاء ظهرت جنب اسمك دلوقتي، وده بيزوّد ثقة الموكلين فيك.', url: '/dashboard.html?panel=1' },
   rejected: { title: '⚠️ طلب التوثيق اتراجع', body: 'راجع سبب الرفض من لوحتك وابعت طلب توثيق جديد.', url: '/dashboard.html?panel=1' },
+  noshow_strike: { title: '⚠️ فوّت ميعاد مجدول', body: 'ما دخلتش غرفة استشارة في ميعادها المحجوز، فاتحوّل رصيد الموكل له تاني. لو تكرر الأمر هتتوقف مواقيتك المجدولة فترة.', url: '/consultations.html' },
 };
 function fmtHearingDate(iso) {
   try { return new Date(iso + 'T00:00:00').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }); }

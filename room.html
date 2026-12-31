@@ -372,6 +372,7 @@
     wireDrop(); renderFiles(); renderChat(); wireDoc(); if (ROLE === 'lawyer') wireNotes(); updateSum(); startP2P();
   }
   function statusLine() {
+    if (st.status === 'accepted' && st.kind === 'scheduled' && Date.parse(st.scheduled_start) > nowMs()) return `<span style="color:#7A5200;font-weight:800">📅 الاستشارة محجوزة يوم ${fmt(st.scheduled_start)}</span>`;
     if (st.status === 'accepted') return `<span style="color:#7A5200;font-weight:800">في انتظار ${who()} يدخل الغرفة...</span>`;
     const el = Math.max(0, (nowMs() - Date.parse(st.started_at)) / 1000), tot = st.minutes * 60;
     const c = connState === 'connected' ? '<span style="color:#15803D;font-weight:800">● متصل</span>' : '<span style="color:#7A5200;font-weight:800">● بيتوصّل</span>';
