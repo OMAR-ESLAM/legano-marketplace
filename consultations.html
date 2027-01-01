@@ -31,6 +31,23 @@
   .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.14);margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#F59E0B,#FCD34D);transition:width 1.2s}
   .mh .go{margin-top:14px;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:900;color:#1E293B;background:linear-gradient(90deg,#FCD34D,#F59E0B);cursor:pointer;box-shadow:0 6px 18px rgba(245,158,11,.4)}
   @media (prefers-reduced-motion:reduce){.mh .coin{animation:none}}
+  /* شاشة القفل قبل إطلاق الاستشارات */
+  .lock-hero{text-align:center}
+  .lock-badge{display:inline-block;background:rgba(252,211,77,.15);border:1px solid rgba(252,211,77,.4);color:#FCD34D;font-weight:800;font-size:12.5px;padding:5px 14px;border-radius:999px;margin-bottom:12px}
+  .lock-hero h2{font-size:24px;margin-top:0}
+  .lock-hero p{font-size:14px;max-width:520px;margin:0 auto}
+  .lock-cd{display:flex;gap:10px;justify-content:center;margin:20px 0 10px;flex-wrap:wrap}
+  .lock-cd div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 16px;min-width:64px}
+  .lock-cd b{display:block;font-size:26px;font-weight:900;color:#FCD34D;text-shadow:0 0 18px rgba(252,211,77,.45);font-variant-numeric:tabular-nums}
+  .lock-cd small{display:block;font-size:11px;color:#CBD5E1;margin-top:2px}
+  .lock-date{margin:2px 0 0;font-size:13px;color:#CBD5E1}
+  .lock-steps{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);margin-top:2px}
+  .lock-steps>div{background:var(--secondary);border:1px solid var(--border);border-radius:14px;padding:14px}
+  .lock-steps span{font-size:22px}
+  .lock-steps b{display:block;margin:6px 0 4px;font-size:14px}
+  .lock-steps p{margin:0;font-size:12.5px;color:var(--muted-foreground);line-height:1.6}
+  .lock-note{margin-top:14px;font-size:12.5px;color:var(--muted-foreground);background:var(--secondary);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+  @media(max-width:640px){.lock-steps{grid-template-columns:1fr}.lock-cd div{min-width:56px;padding:8px 10px}.lock-cd b{font-size:20px}}
   .lg{position:relative;overflow:hidden;border-radius:20px;padding:18px;margin:0 0 14px;color:#fff;background:linear-gradient(135deg,#052e1b,#0B1220 70%);border:1px solid #14532D}
   .lg[hidden]{display:none}.lg-top{display:flex;align-items:center;gap:16px}
   .radar{position:relative;flex:none;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle,#22C55E 0 5px,transparent 6px),repeating-radial-gradient(circle,rgba(34,197,94,.35) 0 1px,transparent 1px 14px);overflow:hidden}
@@ -103,6 +120,27 @@
 <main class="cs-wrap">
   <div id="vioBar" class="warn" hidden style="background:#FEF2F2;border-color:#FECACA;color:#991B1B"></div>
   <div id="gate" class="soc-card gate" hidden><h1>منطقة المحامين</h1><p>الاستشارات الفورية للمحامين الموثّقين. سجّل دخول علشان تبدأ.</p><a class="soc-btn primary" href="dashboard.html">دخول المحامين</a></div>
+  <div id="lockScreen" hidden>
+    <div class="mh lock-hero">
+      <span class="coin" style="inset-inline-end:10%;bottom:0">🪙</span><span class="coin" style="inset-inline-end:28%;bottom:0;animation-delay:2s">💰</span><span class="coin" style="inset-inline-end:46%;bottom:0;animation-delay:4s">🪙</span><span class="coin" style="inset-inline-end:62%;bottom:0;animation-delay:1s">💰</span>
+      <div class="lock-badge">🔒 استشارات الفيديو المدفوعة — قريبًا</div>
+      <h2>اكسب فلوس حقيقية من كل دقيقة استشارة 💰</h2>
+      <p>موكلين بيدفعوا للمنصة مقدّمًا عشان يتكلموا معاك فيديو — فورًا لو كنت أونلاين، أو بميعاد تحدده إنت مسبقًا. فلوسك مضمونة عندنا قبل ما الاستشارة تبدأ أصلاً.</p>
+      <div class="lock-cd" id="lockCd" aria-live="polite">
+        <div><b id="cdD">00</b><small>يوم</small></div><div><b id="cdH">00</b><small>ساعة</small></div><div><b id="cdM">00</b><small>دقيقة</small></div><div><b id="cdS">00</b><small>ثانية</small></div>
+      </div>
+      <p class="lock-date">بتتفتح لكل المحامين في نفس اللحظة يوم <b>15 فبراير</b></p>
+    </div>
+    <div class="cs-box">
+      <h3 style="margin:0 0 10px;font-size:15px">إزاي هتكسب منها؟</h3>
+      <div class="lock-steps">
+        <div><span>🟢</span><b>استشارة فورية</b><p>تفتح نفسك أونلاين وقت ما يريحك، وأي موكل يدخل يحجز معاك على طول ويدفع قبل ما تبدأوا.</p></div>
+        <div><span>📅</span><b>مواعيد مجدولة</b><p>تحدد مواعيدك الفاضية مقدّمًا، والموكل يحجز الميعاد اللي يناسبه ويدفع فورًا.</p></div>
+        <div><span>💳</span><b>فلوسك مضمونة</b><p>الموكل بيدفع للمنصة الأول، وفلوسك بتتفرج في محفظتك أول ما الاستشارة تتقفل.</p></div>
+      </div>
+      <p class="lock-note">لو كنت وصّلت بياناتك أو فعّلت حاجة قبل كده، متقلقش عليها — هتتفعّل تلقائيًا أول ما الموعد يجي من غير ما تعمل حاجة تانية.</p>
+    </div>
+  </div>
   <div id="wrap" hidden>
     <h1 class="cs-h">الاستشارات الفورية</h1>
     <div class="feed-tabs" role="tablist"><button class="tab" data-t="cons" aria-selected="true" type="button">الاستشارات</button><button class="tab" data-t="sched" aria-selected="false" type="button">📅 مواعيد مجدولة</button><button class="tab" data-t="wal" aria-selected="false" type="button">المحفظة</button><button class="tab" data-t="inv" aria-selected="false" type="button">ادعُ زميل</button></div>
@@ -183,6 +221,20 @@
   S.mountNav($('navSlot'));
   try { if (S.me()) S.Consult.myViolations().then(n => { if (n >= 1) { const b = $('vioBar'); b.hidden = false; b.innerHTML = n >= 2 ? '⛔ حسابك موقوف بسبب تكرار محاولة التواصل برّه المنصة.' : '⚠️ <b>عليك إنذار:</b> اتمنعت رسالة فيها بيانات تواصل برّه المنصة. المخالفة الجاية بتوقف حسابك تلقائياً.'; } }).catch(() => {}); } catch {}
   if (!S.me()) { $('gate').hidden = false; return; }
+  const LAUNCH_AT = new Date('2027-02-15T00:00:00+02:00').getTime();
+  if (Date.now() < LAUNCH_AT) {
+    $('lockScreen').hidden = false;
+    const tick = () => {
+      const diff = Math.max(0, LAUNCH_AT - Date.now());
+      $('cdD').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+      $('cdH').textContent = String(Math.floor(diff / 3600000) % 24).padStart(2, '0');
+      $('cdM').textContent = String(Math.floor(diff / 60000) % 60).padStart(2, '0');
+      $('cdS').textContent = String(Math.floor(diff / 1000) % 60).padStart(2, '0');
+      if (diff <= 0) { clearInterval(iv); location.reload(); }
+    };
+    tick(); const iv = setInterval(tick, 1000);
+    return;
+  }
   $('wrap').hidden = false;
   const fmt = d => d ? new Date(d).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
   let cfg = null, hb = null, seen = new Set(), first = true, baseTitle = document.title, flash = null;
