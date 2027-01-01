@@ -358,13 +358,34 @@
       const tb = document.createElement('nav');
       tb.id = 'tabbar'; tb.className = 'tabbar'; tb.setAttribute('aria-label', 'التنقل');
       const t = (h, label, icon, extra = '') => `<a href="${h}" class="tb-i${act(h)}" aria-label="${label}">${icon}<span>${label}</span>${extra}</a>`;
-      tb.innerHTML = t('feed.html', 'الرئيسية', IC.home) + t('groups.html', 'الجروبات', IC.groups)
+      // أول 4 زرار ظاهرين من غير سحب: الأدوات، الاستشارات، الرئيسية، قضاياي — زي ما اتطلب بالظبط
+      tb.innerHTML = t('tools.html', 'الأدوات', IC.tools, '<span class="spark-badge" aria-hidden="true">✨ جديد</span>').replace('class="tb-i','class="tb-i nav-spark')
+        + t('consultations.html', 'استشارات', IC.cons, '<span class="nav-live"></span>').replace('class="tb-i','class="tb-i nav-hot')
+        + t('feed.html', 'الرئيسية', IC.home) + t('/office/case-file.html', 'قضاياي', IC.cases)
         + `<a href="feed.html?compose=1" class="tb-plus" id="tbPlus" aria-label="منشور جديد">${IC.plus}</a>`
-        + t('consultations.html', 'استشارات', IC.cons, '<span class="nav-live"></span>').replace('class="tb-i','class="tb-i nav-hot') + t('/office/case-file.html', 'قضاياي', IC.cases)
-        + t('tools.html', 'الأدوات', IC.tools, '<span class="spark-badge" aria-hidden="true">✨ جديد</span>').replace('class="tb-i','class="tb-i nav-spark')
-        + t('messages.html', 'الرسائل', IC.msg, '<span class="nav-dot nav-dot-msg tb-dot" hidden></span>') + t('notifications.html', 'الإشعارات', BELL, '<span class="nav-dot tb-dot" hidden></span>') + t('referrals.html', 'الإنابات', IC.ref) + t('calendar.html', 'المفكرة', IC.cal);
+        + t('groups.html', 'الجروبات', IC.groups) + t('messages.html', 'الرسائل', IC.msg, '<span class="nav-dot nav-dot-msg tb-dot" hidden></span>') + t('notifications.html', 'الإشعارات', BELL, '<span class="nav-dot tb-dot" hidden></span>') + t('referrals.html', 'الإنابات', IC.ref) + t('calendar.html', 'المفكرة', IC.cal);
       document.body.appendChild(tb); document.body.classList.add('has-tabbar');
       tb.querySelector('#tbPlus').addEventListener('click', e => { const c = document.querySelector('.comp-input'); if (c) { e.preventDefault(); c.click(); } });
+
+      // سهم نابض + سحبة تلقائية خفيفة أول ما الشريط يظهر، عشان المحامي يحس فعليًا إن فيه زرارات تانية
+      const hint = document.createElement('div');
+      hint.className = 'tb-hint'; hint.setAttribute('aria-hidden', 'true'); hint.textContent = '‹';
+      document.body.appendChild(hint);
+      const hideHint = () => { hint.hidden = true; };
+      tb.addEventListener('scroll', hideHint, { once: true, passive: true });
+      tb.addEventListener('touchstart', hideHint, { once: true, passive: true });
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setTimeout(() => {
+          const max = tb.scrollWidth - tb.clientWidth;
+          if (max <= 4) { hideHint(); return; }
+          // بنكتشف امتداد السحب الفعلي في المتصفح ده (بيختلف مع RTL بين متصفح وتاني)
+          tb.scrollLeft = max; const probe = tb.scrollLeft; tb.scrollLeft = 0;
+          const dir = probe > 0 ? 1 : -1;
+          tb.scrollTo({ left: dir * Math.min(80, max), behavior: 'smooth' });
+          setTimeout(() => tb.scrollTo({ left: 0, behavior: 'smooth' }), 750);
+        }, 1100);
+      } else hideHint();
+      setTimeout(hideHint, 8000);
     }
     if (P) document.querySelectorAll('#navSlot a[href], #tabbar a[href]').forEach(a => { const h = a.getAttribute('href'); if (!/^(\/|https?:|#|\.\.)/.test(h)) a.setAttribute('href', P + h); });
     // صورتي + عدّاد الإشعارات
