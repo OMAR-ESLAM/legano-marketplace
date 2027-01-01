@@ -358,11 +358,12 @@
       const tb = document.createElement('nav');
       tb.id = 'tabbar'; tb.className = 'tabbar'; tb.setAttribute('aria-label', 'التنقل');
       const t = (h, label, icon, extra = '') => `<a href="${h}" class="tb-i${act(h)}" aria-label="${label}">${icon}<span>${label}</span>${extra}</a>`;
-      // أول 4 زرار ظاهرين من غير سحب: الأدوات، الاستشارات، الرئيسية، قضاياي — زي ما اتطلب بالظبط
-      tb.innerHTML = t('tools.html', 'الأدوات', IC.tools, '<span class="spark-badge" aria-hidden="true">✨ جديد</span>').replace('class="tb-i','class="tb-i nav-spark')
-        + t('consultations.html', 'استشارات', IC.cons, '<span class="nav-live"></span>').replace('class="tb-i','class="tb-i nav-hot')
-        + t('feed.html', 'الرئيسية', IC.home) + t('/office/case-file.html', 'قضاياي', IC.cases)
+      // الترتيب المطلوب بالظبط: الرئيسية، الأدوات، [+]، قضاياي، الاستشارات، وبعدين الباقي
+      tb.innerHTML = t('feed.html', 'الرئيسية', IC.home)
+        + t('tools.html', 'الأدوات', IC.tools, '<span class="spark-badge" aria-hidden="true">✨ جديد</span>').replace('class="tb-i','class="tb-i nav-spark')
         + `<a href="feed.html?compose=1" class="tb-plus" id="tbPlus" aria-label="منشور جديد">${IC.plus}</a>`
+        + t('/office/case-file.html', 'قضاياي', IC.cases)
+        + t('consultations.html', 'استشارات', IC.cons, '<span class="nav-live"></span>').replace('class="tb-i','class="tb-i nav-hot')
         + t('groups.html', 'الجروبات', IC.groups) + t('messages.html', 'الرسائل', IC.msg, '<span class="nav-dot nav-dot-msg tb-dot" hidden></span>') + t('notifications.html', 'الإشعارات', BELL, '<span class="nav-dot tb-dot" hidden></span>') + t('referrals.html', 'الإنابات', IC.ref) + t('calendar.html', 'المفكرة', IC.cal);
       document.body.appendChild(tb); document.body.classList.add('has-tabbar');
       tb.querySelector('#tbPlus').addEventListener('click', e => { const c = document.querySelector('.comp-input'); if (c) { e.preventDefault(); c.click(); } });
