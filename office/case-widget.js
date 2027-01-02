@@ -761,6 +761,56 @@ async function deleteInvoice(invoiceId) {
 
 function fmtMoneyPlain(n) { return (Number(n) || 0).toLocaleString('ar-EG') + ' ج.م'; }
 
+// ═══ تتبع الوقت (Time Tracking) ═══
+
+function timeEntryRowToObj(r) {
+  const minutes = Number(r.minutes) || 0, rate = Number(r.hourly_rate) || 0;
+  return {
+    id: r.id, matterId: r.matter_id, staffId: r.staff_id, minutes, billable: !!r.billable,
+    hourlyRate: rate, amount: (minutes / 60) * rate, description: r.description || '',
+    invoiceItemId: r.invoice_item_id, createdAt: +new Date(r.created_at),
+  };
+}
+
+async function listTimeEntries(matterId) {
+  try {
+    const rows = await call(`/rest/v1/office_time_entries?matter_id=eq.${matterId}&select=*&order=created_at.desc`);
+    return rows.map(timeEntryRowToObj);
+  } catch (e) {
+    console.error('CaseWidget.listTimeEntries error', e);
+    return [];
+  }
+}
+
+async function addTimeEntry(matterId, { staffId, minutes, billable, hourlyRate, description } = {}) {
+  const firmId = await ensureFirm();
+  const rows = await call('/rest/v1/office_time_entries', {
+    method: 'POST',
+    json: { firm_id: firmId, matter_id: matterId || null, staff_id: staffId || null, minutes: Number(minutes) || 0, billable: billable !== false, hourly_rate: Number(hourlyRate) || 0, description: description || '' },
+    headers: { Prefer: 'return=representation' },
+  });
+  if (matterId) logTimelineEvent(matterId, 'time_entry', `اتسجّل وقت: ${Math.round(Number(minutes) || 0)} دقيقة${description ? ' — ' + description : ''}`);
+  toast('تم تسجيل الوقت ✓');
+  return timeEntryRowToObj(rows[0]);
+}
+
+async function deleteTimeEntry(entryId) {
+  try { await call(`/rest/v1/office_time_entries?id=eq.${entryId}`, { method: 'DELETE' }); return true; } catch (e) { return false; }
+}
+
+async function billTimeEntries(matterId, entryIds, { clientName, dueDate, taxPct } = {}) {
+  const entries = await call(`/rest/v1/office_time_entries?matter_id=eq.${matterId}&select=*`);
+  const chosen = entries.filter(e => entryIds.includes(e.id) && !e.invoice_item_id).map(timeEntryRowToObj);
+  if (!chosen.length) return null;
+  const items = chosen.map(e => ({ description: e.description || 'أتعاب وقت', qty: +(e.minutes / 60).toFixed(2) || 0.01, unitPrice: e.hourlyRate }));
+  const invoice = await createInvoice({ matterId, clientName, dueDate, taxPct, items });
+  const invItems = await call(`/rest/v1/office_invoice_items?invoice_id=eq.${invoice.id}&select=id&order=item_order.asc`);
+  for (let i = 0; i < chosen.length && i < invItems.length; i++) {
+    await call(`/rest/v1/office_time_entries?id=eq.${chosen[i].id}`, { method: 'PATCH', json: { invoice_item_id: invItems[i].id }, headers: { Prefer: 'return=minimal' } });
+  }
+  return invoice;
+}
+
 window.CaseWidget = {
   CASE_TYPES, CASE_STATUSES, STAGE_TEMPLATES, BRANCH_TEMPLATES, DECISION_STAGE_TITLE, DEADLINE_SOON_DAYS,
   STAFF_ROLES, getRoleDef,
@@ -778,6 +828,7 @@ window.CaseWidget = {
   listSalaryPayments, addSalaryPayment, deleteSalaryPayment,
   listInvoices, getInvoice, createInvoice, addInvoiceItem, deleteInvoiceItem,
   recordInvoicePayment, updateInvoiceStatus, deleteInvoice,
+  listTimeEntries, addTimeEntry, deleteTimeEntry, billTimeEntries,
   submitLeadRequest, findMatchingLawyers, assignLeadToLawyer, listLeadsForOffice, listAllPublicLawyers,
   getPublicProfile, setPublicProfile, incrementProfileImpression,
 };

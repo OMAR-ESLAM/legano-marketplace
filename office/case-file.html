@@ -443,6 +443,7 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
       <div class="tab" data-tab="bailiff">أوراق المحضرين<span class="tab-badge" id="tabBadge-bailiff" style="display:none;"></span></div>
       <div class="tab" data-tab="fees">الأتعاب<span class="tab-badge" id="tabBadge-fees" style="display:none;"></span></div>
       <div class="tab" data-tab="billing">الفواتير</div>
+      <div class="tab" data-tab="time">تتبع الوقت</div>
       <div class="tab" data-tab="expenses">المصروفات<span class="tab-badge" id="tabBadge-expenses" style="display:none;"></span></div>
       <div class="tab" data-tab="documents">المستندات<span class="tab-badge" id="tabBadge-documents" style="display:none;"></span></div>
       <div class="tab" data-tab="analyses">التحليل والدفوع<span class="tab-badge" id="tabBadge-analyses" style="display:none;"></span></div>
@@ -621,6 +622,28 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
         <div class="icon">🧾</div>
         <div class="t">مفيش فواتير لسه</div>
         <div>اعمل أول فاتورة للقضية دي من زرار "فاتورة جديدة" فوق.</div>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-time">
+      <div class="fee-summary">
+        <div class="fee-stat"><div class="lbl">إجمالي الوقت المسجّل</div><div class="val" id="timeTotalVal">٠</div></div>
+        <div class="fee-stat"><div class="lbl">قيمة غير مفوترة بعد</div><div class="val" id="timeUnbilledVal">٠</div></div>
+      </div>
+      <div class="payment-form">
+        <input id="teDesc" placeholder="وصف المهمة (مثلاً: مراجعة مذكرة الدفاع)">
+        <input type="number" id="teMinutes" placeholder="الدقايق" min="1">
+        <input type="number" id="teRate" placeholder="الأجر بالساعة (جنيه)" min="0">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;"><input type="checkbox" id="teBillable" checked style="width:16px;height:16px;"> قابل للفوترة</label>
+        <button class="btn-save-info" id="btnAddTimeEntry">+ تسجيل وقت</button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin:10px 0;">
+        <button id="btnBillSelectedTime" class="btn-save-info" style="display:none;">حوّل المحدد لفاتورة جديدة</button>
+      </div>
+      <div id="timeEntriesList"></div>
+      <div id="timeEntriesEmpty" class="empty-state" style="display:none;">
+        <div class="icon">⏱</div>
+        <div class="t">مفيش وقت متسجّل لسه على القضية دي</div>
       </div>
     </div>
 
@@ -1007,6 +1030,7 @@ async function openDetail(caseId) {
   await loadTeam(caseId);
   await loadTimeline(caseId);
   await loadInvoices(caseId);
+  await loadTimeEntries(caseId);
   await refreshAllTabBadges(caseId);
   markTabSeen(caseId, 'stages');
   loadNotes(c);
@@ -1150,6 +1174,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     if (tab.dataset.tab === 'timeline') loadTimeline(currentCaseId);
     if (tab.dataset.tab === 'team') loadTeam(currentCaseId);
     if (tab.dataset.tab === 'billing') loadInvoices(currentCaseId);
+    if (tab.dataset.tab === 'time') loadTimeEntries(currentCaseId);
     markTabSeen(currentCaseId, tab.dataset.tab);
     tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
@@ -1348,6 +1373,75 @@ document.getElementById('btnSaveNewInvoice').addEventListener('click', async () 
   document.getElementById('newInvoiceForm').style.display = 'none';
   await loadInvoices(currentCaseId);
   await loadTimeline(currentCaseId);
+});
+
+// ═══ تتبع الوقت (Time Tracking) ═══
+
+function fmtHours(minutes) {
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return h ? (m ? `${h}س ${m}د` : `${h}س`) : `${m}د`;
+}
+
+async function loadTimeEntries(caseId) {
+  const entries = await window.CaseWidget.listTimeEntries(caseId);
+  document.getElementById('timeEntriesEmpty').style.display = entries.length ? 'none' : 'block';
+  const totalMin = entries.reduce((s, e) => s + e.minutes, 0);
+  const unbilledVal = entries.filter(e => e.billable && !e.invoiceItemId).reduce((s, e) => s + e.amount, 0);
+  document.getElementById('timeTotalVal').textContent = fmtHours(totalMin);
+  document.getElementById('timeUnbilledVal').textContent = fmtMoney(unbilledVal);
+
+  const list = document.getElementById('timeEntriesList');
+  list.innerHTML = entries.map(e => `
+    <div class="time-entry-row" data-entry-id="${e.id}" style="display:flex;align-items:center;gap:10px;background:var(--bg2,#fff);border:1px solid var(--border,#E2E8F0);border-radius:10px;padding:10px 14px;margin-bottom:8px;">
+      ${e.billable && !e.invoiceItemId ? `<input type="checkbox" class="te-select" style="width:17px;height:17px;flex-shrink:0;">` : `<div style="width:17px;flex-shrink:0;"></div>`}
+      <div style="flex:1;">
+        <div style="font-size:13.5px;">${window.CaseWidget.escapeHTML(e.description || 'بدون وصف')}</div>
+        <div style="font-size:11.5px;color:var(--gray,#64748B);margin-top:2px;">${fmtHours(e.minutes)} × ${fmtMoney(e.hourlyRate)}/ساعة = ${fmtMoney(e.amount)}
+          ${e.invoiceItemId ? ' · اتفوترت ✓' : (e.billable ? '' : ' · غير قابلة للفوترة')}
+        </div>
+      </div>
+      <button class="btn-del-time-entry" style="background:none;border:none;color:#EF4444;cursor:pointer;">✕</button>
+    </div>`).join('');
+
+  list.querySelectorAll('.btn-del-time-entry').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      const entryId = e.target.closest('.time-entry-row').dataset.entryId;
+      await window.CaseWidget.deleteTimeEntry(entryId);
+      await loadTimeEntries(caseId);
+    });
+  });
+  list.querySelectorAll('.te-select').forEach(cb => cb.addEventListener('change', updateBillSelectedButton));
+  updateBillSelectedButton();
+}
+
+function updateBillSelectedButton() {
+  const any = document.querySelectorAll('#timeEntriesList .te-select:checked').length > 0;
+  document.getElementById('btnBillSelectedTime').style.display = any ? 'inline-block' : 'none';
+}
+
+document.getElementById('btnAddTimeEntry').addEventListener('click', async () => {
+  const description = document.getElementById('teDesc').value.trim();
+  const minutes = document.getElementById('teMinutes').value;
+  const hourlyRate = document.getElementById('teRate').value;
+  const billable = document.getElementById('teBillable').checked;
+  if (!minutes || Number(minutes) <= 0) { window.CaseWidget.toast('حدد عدد الدقايق'); return; }
+  await window.CaseWidget.addTimeEntry(currentCaseId, { minutes, hourlyRate, billable, description });
+  document.getElementById('teDesc').value = '';
+  document.getElementById('teMinutes').value = '';
+  document.getElementById('teRate').value = '';
+  await loadTimeEntries(currentCaseId);
+  await loadTimeline(currentCaseId);
+});
+
+document.getElementById('btnBillSelectedTime').addEventListener('click', async () => {
+  const ids = Array.from(document.querySelectorAll('#timeEntriesList .te-select:checked')).map(cb => cb.closest('.time-entry-row').dataset.entryId);
+  if (!ids.length) return;
+  if (!confirm(`هتتعمل فاتورة جديدة من ${ids.length} بند وقت محدد. متابعة؟`)) return;
+  await window.CaseWidget.billTimeEntries(currentCaseId, ids, {});
+  await loadTimeEntries(currentCaseId);
+  await loadInvoices(currentCaseId);
+  await loadTimeline(currentCaseId);
+  window.CaseWidget.toast('تم إنشاء الفاتورة من الوقت المحدد ✓');
 });
 
 async function loadTimeline(caseId) {
