@@ -5,12 +5,21 @@
 // على الموبايل، بعد أول فتح ناجح، بيعرض تفعيل بصمة الجهاز عشان الزيارات الجاية تتفتح بالبصمة بدل
 // الباصورد على نفس التليفون بس (ده قفل جهاز، مش تحقق سيرفر حقيقي بالبصمة).
 
-import { initializeApp, getApps } from './fs-shim.js';
-import { getFirestore, doc, getDoc, setDoc } from './fs-shim.js';
-
-const firebaseConfig = {};
-const app = getApps().find(a => a.name === 'legista-gate') || initializeApp(firebaseConfig, 'legista-gate');
-const db = getFirestore(app);
+// v2: القفل ده بقى بيتخزن في office_firms.office_password_hash (سكيما حقيقية) بدل office_docs القديمة.
+const call = (path, o) => window.Social.call(path, o);
+async function ensureFirmId() {
+  let rows = await call('/rest/v1/office_firms?select=id&limit=1');
+  if (!rows.length) rows = await call('/rest/v1/office_firms', { method: 'POST', json: { owner_lawyer_id: window.Social.me() }, headers: { Prefer: 'return=representation' } });
+  return rows[0].id;
+}
+async function getHash() {
+  const rows = await call('/rest/v1/office_firms?select=office_password_hash&limit=1');
+  return rows.length ? rows[0].office_password_hash : null;
+}
+async function setHash(hash) {
+  const firmId = await ensureFirmId();
+  await call(`/rest/v1/office_firms?id=eq.${firmId}`, { method: 'PATCH', json: { office_password_hash: hash }, headers: { Prefer: 'return=minimal' } });
+}
 
 async function sha256(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -65,10 +74,8 @@ export async function initOfficeGate(user, onUnlocked) {
     return;
   }
 
-  const userRef = doc(db, 'users', email);
-  const snap = await getDoc(userRef);
-  const data = snap.exists() ? snap.data() : {};
-  const hasPassword = !!data.officePasswordHash;
+  let cachedHash = await getHash();
+  const hasPassword = !!cachedHash;
 
   // القفل اختياري: لو المحامي ماعملوش لحد دلوقتي، يدخل على طول من غير أي شاشة وسط.
   if (!hasPassword) {
@@ -125,14 +132,15 @@ export async function initOfficeGate(user, onUnlocked) {
       const pass2 = document.getElementById('ogPass2').value;
       if (pass !== pass2) { render('setup', 'الباصوردين مش متطابقين'); return; }
       const hash = await sha256(email + ':' + pass);
-      await setDoc(userRef, { officePasswordHash: hash }, { merge: true });
+      await setHash(hash);
+      cachedHash = hash;
       afterUnlock();
       return;
     }
 
     const hash = await sha256(email + ':' + pass);
-    const freshSnap = await getDoc(userRef);
-    if (freshSnap.exists() && freshSnap.data().officePasswordHash === hash) {
+    const freshHash = await getHash();
+    if (freshHash === hash) {
       afterUnlock();
     } else {
       render('password', 'الباصورد غلط، حاول تاني');
@@ -204,13 +212,13 @@ export async function initOfficeGate(user, onUnlocked) {
 
 /** هل المحامي مفعّل عنده القفل الإضافي؟ */
 export async function hasOfficeLock(email) {
-  const snap = await getDoc(doc(db, 'users', email));
-  return !!(snap.exists() && snap.data().officePasswordHash);
+  const hash = await getHash();
+  return !!hash;
 }
 
 /** يلغي القفل الإضافي (المحامي قرر يرجع للدخول العادي بس) */
 export async function removeOfficeLock(email) {
-  await setDoc(doc(db, 'users', email), { officePasswordHash: null }, { merge: true });
+  await setHash(null);
   sessionStorage.removeItem(unlockKey(email));
   localStorage.removeItem(credKey(email));
 }
@@ -241,7 +249,7 @@ export function setupOfficeLock(email) {
       if (!p1 || p1.length < 4) { err.textContent = 'الباصورد لازم يكون 4 حروف/أرقام على الأقل'; return; }
       if (p1 !== p2) { err.textContent = 'الباصوردين مش متطابقين'; return; }
       const hash = await sha256(email + ':' + p1);
-      await setDoc(doc(db, 'users', email), { officePasswordHash: hash }, { merge: true });
+      await setHash(hash);
       sessionStorage.setItem(unlockKey(email), '1');
       close(true);
     });

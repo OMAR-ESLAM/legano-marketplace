@@ -1,58 +1,29 @@
-// case-widget.js
+// case-widget.js — v2
 // ══════════════════════════════════════════════════════════════════════════
-// وحدة مشتركة للتعامل مع Firestore الخاص بنظام "ملف القضية" الموحّد.
-// تُستخدم من case-file.html، وكمان (لاحقًا) من الأربع صفحات:
-// tahlil.html / 3oqood.html / junah.html / inzarat.html
-// عشان تقدر تحفظ نتايجها داخل قضية بدل ما تكون معزولة.
+// نفس الواجهة البرمجية (API) بالظبط اللي كانت مبنية فوق fs-shim/office_docs،
+// لكن دلوقتي بتتكلم مباشرة مع السكيما الجديدة الحقيقية في Postgres:
+//   office_firms          — مكتب واحد لكل محامي (هيتبقى فيه أكتر من محامي لاحقًا)
+//   office_matters        — "القضايا"، بنفس شكل بيانات Firestore القديم بالظبط
+//                            جوه عمود data jsonb (zero-risk field migration)
+//   office_matter_items   — كل الـ subcollections القديمة (stages/hearings/
+//                            payments/documents/analyses/evidence/portalRequests/
+//                            messages/expenses/bailiffPapers وأي حاجة تانية)
+//                            كصفوف مرتبطة بـ matter_id حقيقي (FK + cascade delete)
+//   office_staff / office_tasks / office_salary_payments / office_leads
 //
-// بنية البيانات في Firestore:
-//   cases/{caseId}
-//     - ownerEmail, title, caseType, status,
-//       clientName, opponentName, courtName,
-//       caseNumber (رقم الدعوى/القضية), policeStation (القسم/مركز الشرطة المحرر فيه المحضر — جنائي غالبًا),
-//       tags (مصفوفة تصنيفات نصية), quickNotes (ملاحظات حرة سريعة),
-//       feeAgreed (الأتعاب المتفق عليها), paymentsTotal (إجمالي المدفوع — متزامن من subcollection payments),
-//       nextHearingDate (أقرب جلسة قادمة — متزامنة من subcollection hearings),
-//       stageProgress ({done,total}), currentStageTitle,
-//       deadlineStatus ('overdue'|'soon'|'ok'|null), deadlineDate, deadlineStageTitle (متزامنين من مرحلة "جارية" الحالية),
-//       createdAt, updatedAt
-//   cases/{caseId}/documents/{docId}
-//     - sourceTool, templateName, content, createdAt
-//   cases/{caseId}/analyses/{analysisId}
-//     - summary, points, defenses[], scenarios, selectedDefenses[], createdAt
-//   cases/{caseId}/stages/{stageId}
-//     - title, order, status ('لسه'|'جارية'|'مكتملة'), isAuto, note,
-//       isDecision (true لمرحلة قرار النيابة في القضايا الجنائية), branch,
-//       deadlineDays (عدد أيام الميعاد القانوني من بداية المرحلة، اختياري), startedAt (وقت ما بقت "جارية"),
-//       createdAt
-//   cases/{caseId}/evidence/{evidenceId}
-//     - kind ('محضر'|'حكم'|'عقد'|'أخرى'), name, mimeType, data (base64 مضغوط),
-//       notes (ملاحظات المحامي), gapAnalysis (نتيجة تحليل الذكاء الاصطناعي للثغرات إن وُجدت), createdAt
-//   cases/{caseId}/hearings/{hearingId}
-//     - date (تاريخ الجلسة), notes (اللي حصل فيها), decision (القرار/التأجيل), nextHearingDate, createdAt
-//   cases/{caseId}/payments/{paymentId}
-//     - amount, date, note, createdAt
+// الصفحات اللي بتستخدم الملف ده (case-file.html, staff.html, staff-portal.html,
+// case-status.html, dashboard.html) محتاجتش تتغيّر خالص — العقد البرمجي واحد.
 // ══════════════════════════════════════════════════════════════════════════
 
-import { initializeApp, getApps } from './fs-shim.js';
-import {
-  getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, setDoc,
-  deleteDoc, query, where, writeBatch, increment
-} from './fs-shim.js';
+const S = () => window.Social;
+const call = (path, o) => S().call(path, o);
+const isPublic = () => !!window.__OFFICE_PUBLIC;
 
-const firebaseConfig = {};
-
-// اسم مخصص لتفادي أي تعارض لو الصفحة عندها فعلًا instance تاني باسم "legista-site"
-const APP_NAME = "legista-case-widget";
-const app = getApps().find(a => a.name === APP_NAME) || initializeApp(firebaseConfig, APP_NAME);
-const db = getFirestore(app);
-
-// ═══ ثوابت ═══
+// ═══ ثوابت (زي ما هي بالظبط) ═══
 const CASE_TYPES = ['مدني', 'جنائي', 'تجاري', 'أحوال شخصية', 'عمالي', 'إداري', 'أخرى'];
 const CASE_STATUSES = ['نشطة', 'معلّقة', 'مغلقة'];
-const DEADLINE_SOON_DAYS = 3; // لو باقي على الميعاد ٣ أيام أو أقل بيتحول لتنبيه "قرب"
+const DEADLINE_SOON_DAYS = 3;
 
-// ═══ تصنيفات سوق العملاء (صفحة "دورلي على محامي" العامة) ═══
 const LEAD_CATEGORIES = [
   { key: 'rent',      label: 'إيجارات وعقارات',   emoji: '🏠' },
   { key: 'labor',     label: 'عمالي',              emoji: '💼' },
@@ -70,7 +41,6 @@ const EGYPT_GOVERNORATES = [
   'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح',
 ];
 
-// ═══ مهن مكتب المحاماة — كل مهنة ليها تابات/أقسام خاصة بيها في بوابة الموظف ═══
 const STAFF_ROLES = [
   { key: 'partner',          label: 'محامي شريك',            emoji: '🤝', tabs: ['كل القضايا', 'التقارير المالية', 'إدارة الموظفين', 'الجلسات القادمة', 'المواعيد القانونية', 'المرتب'] },
   { key: 'lawyer',           label: 'محامي',                  emoji: '⚖️', tabs: ['قضاياي', 'الجلسات القادمة', 'المستندات', 'بوابة العميل', 'مهامي اليوم', 'المرتب'] },
@@ -83,213 +53,9 @@ const STAFF_ROLES = [
   { key: 'client_relations', label: 'مسؤول علاقات العملاء',   emoji: '💬', tabs: ['بوابة العميل', 'طلبات جديدة', 'رسائل العملاء', 'المرتب'] },
   { key: 'reviewer',         label: 'مراجع مستندات',          emoji: '📝', tabs: ['مستندات للمراجعة', 'مهامي اليوم', 'المرتب'] },
 ];
-function getRoleDef(roleKey) {
-  return STAFF_ROLES.find(r => r.key === roleKey) || null;
-}
+function getRoleDef(roleKey) { return STAFF_ROLES.find(r => r.key === roleKey) || null; }
 
-// ═══ أدوات مساعدة عامة ═══
-function escapeHTML(str) {
-  if (str === undefined || str === null) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-function ensureToastEl() {
-  let t = document.getElementById('cwToast');
-  if (!t) {
-    t = document.createElement('div');
-    t.id = 'cwToast';
-    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);' +
-      'background:#1A1A2E;color:#fff;padding:12px 22px;border-radius:10px;font-size:13px;' +
-      'font-weight:700;font-family:Cairo,sans-serif;z-index:99999;opacity:0;pointer-events:none;' +
-      'transition:opacity .25s, transform .25s;white-space:nowrap;max-width:90vw;text-align:center;';
-    document.body.appendChild(t);
-  }
-  return t;
-}
-function toast(msg) {
-  const t = ensureToastEl();
-  t.textContent = msg;
-  t.style.opacity = '1';
-  t.style.transform = 'translateX(-50%) translateY(-6px)';
-  clearTimeout(window._cwToastTimer);
-  window._cwToastTimer = setTimeout(() => {
-    t.style.opacity = '0';
-    t.style.transform = 'translateX(-50%) translateY(0)';
-  }, 2600);
-}
-
-function toMillis(v) {
-  if (!v) return 0;
-  if (typeof v.toMillis === 'function') return v.toMillis();
-  return v;
-}
-
-// بتحسب حالة الميعاد القانوني لمرحلة معينة بناءً على تاريخ بداية المرحلة + عدد أيام الميعاد
-// بترجع null لو مفيش ميعاد متحدد للمرحلة دي، أو { dueDate, daysLeft, status } لو موجود
-// status: 'overdue' (فات) | 'soon' (قرب، DEADLINE_SOON_DAYS أيام أو أقل) | 'ok' (لسه في وقت)
-function computeDeadlineInfo(stage) {
-  if (!stage || !stage.deadlineDays || !stage.startedAt) return null;
-  const start = toMillis(stage.startedAt);
-  const dueDate = start + stage.deadlineDays * 86400000;
-  const now = Date.now();
-  const daysLeft = Math.ceil((dueDate - now) / 86400000);
-  let status = 'ok';
-  if (now > dueDate) status = 'overdue';
-  else if (daysLeft <= DEADLINE_SOON_DAYS) status = 'soon';
-  return { dueDate, daysLeft, status };
-}
-
-// ═══ CASES ═══
-
-async function listCases(ownerEmail) {
-  if (!ownerEmail) return [];
-  try {
-    const q = query(collection(db, 'cases'), where('ownerEmail', '==', ownerEmail));
-    const snap = await getDocs(q);
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    rows.sort((a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt));
-    return rows;
-  } catch (e) {
-    console.error('CaseWidget.listCases error', e);
-    toast('تعذّر تحميل القضايا');
-    return [];
-  }
-}
-
-async function getCase(caseId) {
-  try {
-    const snap = await getDoc(doc(db, 'cases', caseId));
-    if (!snap.exists()) return null;
-    return { id: snap.id, ...snap.data() };
-  } catch (e) {
-    console.error('CaseWidget.getCase error', e);
-    return null;
-  }
-}
-
-async function createCase({ ownerEmail, title, caseType, clientName, opponentName, courtName, caseNumber, policeStation, status, tags }) {
-  const now = Date.now();
-  const payload = {
-    ownerEmail: ownerEmail || '',
-    title: (title || 'قضية بدون عنوان').trim(),
-    caseType: caseType || CASE_TYPES[0],
-    status: status || 'نشطة',
-    clientName: clientName || '',
-    opponentName: opponentName || '',
-    courtName: courtName || '',
-    caseNumber: caseNumber || '',
-    policeStation: policeStation || '',
-    tags: tags || [],
-    quickNotes: '',
-    feeAgreed: 0,
-    paymentsTotal: 0,
-    nextHearingDate: '',
-    createdAt: now,
-    updatedAt: now,
-  };
-  const ref = await addDoc(collection(db, 'cases'), payload);
-  toast('تم إنشاء القضية ✓');
-  return { id: ref.id, ...payload };
-}
-
-async function updateCase(caseId, fields) {
-  try {
-    await updateDoc(doc(db, 'cases', caseId), { ...fields, updatedAt: Date.now() });
-    return true;
-  } catch (e) {
-    console.error('CaseWidget.updateCase error', e);
-    toast('حصل خطأ أثناء الحفظ');
-    return false;
-  }
-}
-
-// تثبيت/إلغاء تثبيت قضية فوق قايمة الداشبورد — من غير ما نلمس updatedAt
-// (عشان تثبيت قضية ما يخليهاش تقفز فوق قسم "آخر تحديث" وهي مالهاش تحديث فعلي)
-async function setCasePinned(caseId, pinned) {
-  try {
-    await updateDoc(doc(db, 'cases', caseId), { pinned: !!pinned });
-    return true;
-  } catch (e) {
-    console.error('CaseWidget.setCasePinned error', e);
-    toast('حصل خطأ أثناء التثبيت');
-    return false;
-  }
-}
-
-async function deleteCaseFully(caseId) {
-  try {
-    for (const sub of ['documents', 'analyses', 'stages', 'evidence', 'hearings', 'payments']) {
-      const snap = await getDocs(collection(db, 'cases', caseId, sub));
-      if (snap.docs.length) {
-        const batch = writeBatch(db);
-        snap.docs.forEach(d => batch.delete(d.ref));
-        await batch.commit();
-      }
-    }
-    await deleteDoc(doc(db, 'cases', caseId));
-    toast('تم حذف القضية ✓');
-    return true;
-  } catch (e) {
-    console.error('CaseWidget.deleteCaseFully error', e);
-    toast('حصل خطأ أثناء حذف القضية');
-    return false;
-  }
-}
-
-// ═══ SUBCOLLECTIONS: documents / analyses ═══
-
-async function listSub(caseId, subName) {
-  try {
-    const snap = await getDocs(collection(db, 'cases', caseId, subName));
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    rows.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
-    return rows;
-  } catch (e) {
-    console.error('CaseWidget.listSub error', e);
-    return [];
-  }
-}
-
-async function addSubDoc(caseId, subName, data) {
-  const payload = { ...data, createdAt: Date.now() };
-  const ref = await addDoc(collection(db, 'cases', caseId, subName), payload);
-  updateDoc(doc(db, 'cases', caseId), { updatedAt: Date.now() }).catch(() => {});
-  return { id: ref.id, ...payload };
-}
-
-async function updateSubDoc(caseId, subName, docId, fields) {
-  try {
-    await updateDoc(doc(db, 'cases', caseId, subName, docId), fields);
-    return true;
-  } catch (e) {
-    console.error('CaseWidget.updateSubDoc error', e);
-    return false;
-  }
-}
-
-async function deleteSubDoc(caseId, subName, docId) {
-  try {
-    await deleteDoc(doc(db, 'cases', caseId, subName, docId));
-    return true;
-  } catch (e) {
-    console.error('CaseWidget.deleteSubDoc error', e);
-    return false;
-  }
-}
-
-// ═══ مراحل القضية (workflow) ═══
-// خطة افتراضية مقترحة لكل نوع قضية — المحامي يقدر يحمّلها كنقطة بداية،
-// وبعدين يعدّل/يضيف/يحذف مراحله الخاصة بحرية كاملة.
-// ملحوظة: القضايا الجنائية فيها نقطة تفرّع حقيقية (قرار النيابة: حفظ أم إحالة)،
-// فمش كل القضايا بتكمل بنفس المسار بعدها — ده بيتحدد ديناميكيًا بعد قرار النيابة
-// عن طريق branchStagesAfterDecision تحت، مش جزء ثابت من القالب.
 const DECISION_STAGE_TITLE = 'قرار النيابة: حفظ التحقيق أم الإحالة إلى المحكمة؟';
-
 const STAGE_TEMPLATES = {
   'مدني': [
     'فحص المستندات والوقائع وتحديد سند الدعوى',
@@ -307,7 +73,6 @@ const STAGE_TEMPLATES = {
     'تحرير المحضر بمعرفة الشرطة أو تقديم البلاغ للنيابة مباشرة',
     'عرض المحضر على النيابة العامة والتحقيق (استجواب، سماع شهود، معاينة)',
     DECISION_STAGE_TITLE,
-    // الخطوات اللي بعد كده بتتحدد تلقائيًا حسب قرار النيابة (حفظ / إحالة) — شوف BRANCH_TEMPLATES
   ],
   'تجاري': [
     'فحص العقد والمستندات التجارية وتحديد سند المطالبة',
@@ -348,10 +113,7 @@ const STAGE_TEMPLATES = {
   ],
   'أخرى': ['فحص الموقف القانوني وتحديد الجهة المختصة', 'تحديد الإجراء المناسب واتخاذه', 'المتابعة حتى الحل'],
 };
-
-// خطط الفروع بعد قرار النيابة في القضايا الجنائية
 const BRANCH_TEMPLATES = {
-  // النيابة قررت إحالة القضية للمحكمة المختصة
   referral: [
     'الإحالة إلى المحكمة المختصة وقيد الجنحة/الجناية',
     'الجلسة الأولى ومتابعة الحضور',
@@ -360,38 +122,234 @@ const BRANCH_TEMPLATES = {
     'صدور الحكم',
     'الطعن بالاستئناف خلال المواعيد القانونية (إن لزم)',
   ],
-  // النيابة قررت حفظ التحقيق
   dismissal: [
     'كتابة وتقديم التظلم من قرار الحفظ لرئاسة النيابة المختصة',
     'متابعة الرد على التظلم',
     'تحريك الدعوى الجنائية بطريق الادعاء المباشر (لو استمر الحفظ ورأى المحامي أن الأدلة كافية)',
   ],
 };
+function getStageTemplate(caseType) { return STAGE_TEMPLATES[caseType] || STAGE_TEMPLATES['أخرى']; }
 
-function getStageTemplate(caseType) {
-  return STAGE_TEMPLATES[caseType] || STAGE_TEMPLATES['أخرى'];
+// ═══ أدوات مساعدة عامة (زي ما هي) ═══
+function escapeHTML(str) {
+  if (str === undefined || str === null) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+function ensureToastEl() {
+  let t = document.getElementById('cwToast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'cwToast';
+    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1A1A2E;color:#fff;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:700;font-family:Cairo,sans-serif;z-index:99999;opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;white-space:nowrap;max-width:90vw;text-align:center;';
+    document.body.appendChild(t);
+  }
+  return t;
+}
+function toast(msg) {
+  const t = ensureToastEl();
+  t.textContent = msg; t.style.opacity = '1'; t.style.transform = 'translateX(-50%) translateY(-6px)';
+  clearTimeout(window._cwToastTimer);
+  window._cwToastTimer = setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(-50%) translateY(0)'; }, 2600);
+}
+function toMillis(v) {
+  if (!v) return 0;
+  if (typeof v.toMillis === 'function') return v.toMillis();
+  return v;
+}
+function computeDeadlineInfo(stage) {
+  if (!stage || !stage.deadlineDays || !stage.startedAt) return null;
+  const start = toMillis(stage.startedAt);
+  const dueDate = start + stage.deadlineDays * 86400000;
+  const now = Date.now();
+  const daysLeft = Math.ceil((dueDate - now) / 86400000);
+  let status = 'ok';
+  if (now > dueDate) status = 'overdue';
+  else if (daysLeft <= DEADLINE_SOON_DAYS) status = 'soon';
+  return { dueDate, daysLeft, status };
 }
 
-// بيحمّل خطة المراحل الافتراضية جوه القضية (أول مرحلة "جارية"، والباقي "لسه ماجاش عليها")
+// ═══ تحويل صف Postgres لنفس شكل مستند Firestore القديم ═══
+function rowToObj(r) {
+  const d = r.data || {};
+  return {
+    ...d,
+    id: r.id,
+    createdAt: r.created_at ? +new Date(r.created_at) : (d.createdAt || 0),
+    updatedAt: r.updated_at ? +new Date(r.updated_at) : d.updatedAt,
+  };
+}
+
+// ═══ المكتب (firm) — كيان واحد لكل محامي، هيتربط بيه أكتر من حساب لاحقًا ═══
+let _firmIdCache = null;
+async function ensureFirm() {
+  if (_firmIdCache) return _firmIdCache;
+  let rows = await call('/rest/v1/office_firms?select=id&limit=1');
+  if (!rows.length) {
+    rows = await call('/rest/v1/office_firms', { method: 'POST', json: { owner_lawyer_id: S().me() }, headers: { Prefer: 'return=representation' } });
+  }
+  _firmIdCache = rows[0].id;
+  return _firmIdCache;
+}
+
+// ═══ CASES (matters) ═══
+
+async function listCases(_ownerEmail) {
+  try {
+    const rows = await call('/rest/v1/office_matters?select=id,data,created_at,updated_at&order=updated_at.desc');
+    return rows.map(rowToObj);
+  } catch (e) {
+    console.error('CaseWidget.listCases error', e);
+    toast('تعذّر تحميل القضايا');
+    return [];
+  }
+}
+
+const pubCache = {};
+async function pub(caseId) {
+  if (!pubCache[caseId]) pubCache[caseId] = call('/rest/v1/rpc/office_public_case_v2', { method: 'POST', json: { p_case: caseId } });
+  return pubCache[caseId];
+}
+
+async function getCase(caseId) {
+  if (isPublic()) {
+    try { const r = await pub(caseId); return r ? { id: caseId, ...r.case } : null; } catch (e) { return null; }
+  }
+  try {
+    const rows = await call(`/rest/v1/office_matters?id=eq.${caseId}&select=id,data,created_at,updated_at`);
+    return rows.length ? rowToObj(rows[0]) : null;
+  } catch (e) {
+    console.error('CaseWidget.getCase error', e);
+    return null;
+  }
+}
+
+async function createCase({ title, caseType, clientName, opponentName, courtName, caseNumber, policeStation, status, tags }) {
+  const firmId = await ensureFirm();
+  const now = Date.now();
+  const data = {
+    title: (title || 'قضية بدون عنوان').trim(),
+    caseType: caseType || CASE_TYPES[0],
+    status: status || 'نشطة',
+    clientName: clientName || '', opponentName: opponentName || '', courtName: courtName || '',
+    caseNumber: caseNumber || '', policeStation: policeStation || '',
+    tags: tags || [], quickNotes: '', feeAgreed: 0, paymentsTotal: 0, nextHearingDate: '',
+    createdAt: now, updatedAt: now,
+  };
+  const rows = await call('/rest/v1/office_matters', { method: 'POST', json: { firm_id: firmId, data }, headers: { Prefer: 'return=representation' } });
+  toast('تم إنشاء القضية ✓');
+  return rowToObj(rows[0]);
+}
+
+async function updateCase(caseId, fields) {
+  try {
+    const cur = await call(`/rest/v1/office_matters?id=eq.${caseId}&select=data`);
+    if (!cur.length) return false;
+    const merged = { ...cur[0].data, ...fields, updatedAt: Date.now() };
+    await call(`/rest/v1/office_matters?id=eq.${caseId}`, { method: 'PATCH', json: { data: merged }, headers: { Prefer: 'return=minimal' } });
+    return true;
+  } catch (e) {
+    console.error('CaseWidget.updateCase error', e);
+    toast('حصل خطأ أثناء الحفظ');
+    return false;
+  }
+}
+
+async function setCasePinned(caseId, pinned) {
+  try {
+    const cur = await call(`/rest/v1/office_matters?id=eq.${caseId}&select=data`);
+    if (!cur.length) return false;
+    const merged = { ...cur[0].data, pinned: !!pinned };
+    await call(`/rest/v1/office_matters?id=eq.${caseId}`, { method: 'PATCH', json: { data: merged }, headers: { Prefer: 'return=minimal' } });
+    return true;
+  } catch (e) {
+    console.error('CaseWidget.setCasePinned error', e);
+    toast('حصل خطأ أثناء التثبيت');
+    return false;
+  }
+}
+
+async function deleteCaseFully(caseId) {
+  try {
+    await call(`/rest/v1/office_matters?id=eq.${caseId}`, { method: 'DELETE' }); // cascade deletes all matter_items
+    toast('تم حذف القضية ✓');
+    return true;
+  } catch (e) {
+    console.error('CaseWidget.deleteCaseFully error', e);
+    toast('حصل خطأ أثناء حذف القضية');
+    return false;
+  }
+}
+
+// ═══ SUBCOLLECTIONS (matter items) ═══
+
+async function touchMatter(caseId) {
+  try {
+    const cur = await call(`/rest/v1/office_matters?id=eq.${caseId}&select=data`);
+    if (!cur.length) return;
+    await call(`/rest/v1/office_matters?id=eq.${caseId}`, { method: 'PATCH', json: { data: { ...cur[0].data, updatedAt: Date.now() } }, headers: { Prefer: 'return=minimal' } });
+  } catch (e) {}
+}
+
+async function listSub(caseId, subName) {
+  if (isPublic()) {
+    try { const r = await pub(caseId); return (r && r.subs && r.subs[subName]) || []; } catch (e) { return []; }
+  }
+  try {
+    const rows = await call(`/rest/v1/office_matter_items?select=id,data,created_at&matter_id=eq.${caseId}&coll=eq.${encodeURIComponent(subName)}&order=created_at.desc`);
+    return rows.map(rowToObj);
+  } catch (e) {
+    console.error('CaseWidget.listSub error', e);
+    return [];
+  }
+}
+
+async function addSubDoc(caseId, subName, data) {
+  const payload = { ...data, createdAt: Date.now() };
+  const rows = await call('/rest/v1/office_matter_items', { method: 'POST', json: { matter_id: caseId, coll: subName, data: payload }, headers: { Prefer: 'return=representation' } });
+  touchMatter(caseId).catch(() => {});
+  return rowToObj(rows[0]);
+}
+
+async function updateSubDoc(caseId, subName, docId, fields) {
+  try {
+    const cur = await call(`/rest/v1/office_matter_items?id=eq.${docId}&select=data`);
+    if (!cur.length) return false;
+    const merged = { ...cur[0].data, ...fields };
+    await call(`/rest/v1/office_matter_items?id=eq.${docId}`, { method: 'PATCH', json: { data: merged, updated_at: new Date().toISOString() }, headers: { Prefer: 'return=minimal' } });
+    return true;
+  } catch (e) {
+    console.error('CaseWidget.updateSubDoc error', e);
+    return false;
+  }
+}
+
+async function deleteSubDoc(caseId, subName, docId) {
+  try {
+    await call(`/rest/v1/office_matter_items?id=eq.${docId}`, { method: 'DELETE' });
+    return true;
+  } catch (e) {
+    console.error('CaseWidget.deleteSubDoc error', e);
+    return false;
+  }
+}
+
+// ═══ خطة المراحل (workflow) ═══
+
 async function seedStagesFromTemplate(caseId, caseType) {
   const titles = getStageTemplate(caseType);
   const now = Date.now();
   const created = [];
   for (let i = 0; i < titles.length; i++) {
     const row = await addSubDoc(caseId, 'stages', {
-      title: titles[i], order: i,
-      status: i === 0 ? 'جارية' : 'لسه',
-      isAuto: false, note: '',
-      isDecision: titles[i] === DECISION_STAGE_TITLE,
-      deadlineDays: null,
-      startedAt: i === 0 ? now : null,
+      title: titles[i], order: i, status: i === 0 ? 'جارية' : 'لسه',
+      isAuto: false, note: '', isDecision: titles[i] === DECISION_STAGE_TITLE,
+      deadlineDays: null, startedAt: i === 0 ? now : null,
     });
     created.push(row);
   }
   return created;
 }
 
-// بعد ما مرحلة تخلص، بيفعّل اللي بعدها تلقائيًا (لو كانت لسه معلّقة)
 async function advanceAfterStage(caseId, finishedOrder) {
   const stages = await listSub(caseId, 'stages');
   stages.sort((a, b) => a.order - b.order);
@@ -399,8 +357,6 @@ async function advanceAfterStage(caseId, finishedOrder) {
   if (next) await updateSubDoc(caseId, 'stages', next.id, { status: 'جارية', startedAt: Date.now() });
 }
 
-// بعد قرار النيابة (حفظ/إحالة)، بنمسح أي مراحل قديمة بعد نقطة القرار (لو اتغيّر القرار)
-// ونضيف مسار الفرع الصحيح، أول مرحلة فيه بتبقى "جارية" تلقائيًا
 async function branchStagesAfterDecision(caseId, decisionOrder, branchKey) {
   const titles = BRANCH_TEMPLATES[branchKey] || [];
   const existing = await listSub(caseId, 'stages');
@@ -410,11 +366,8 @@ async function branchStagesAfterDecision(caseId, decisionOrder, branchKey) {
   const created = [];
   for (let i = 0; i < titles.length; i++) {
     const row = await addSubDoc(caseId, 'stages', {
-      title: titles[i], order: decisionOrder + i + 1,
-      status: i === 0 ? 'جارية' : 'لسه',
-      isAuto: false, note: '', branch: branchKey,
-      deadlineDays: null,
-      startedAt: i === 0 ? now : null,
+      title: titles[i], order: decisionOrder + i + 1, status: i === 0 ? 'جارية' : 'لسه',
+      isAuto: false, note: '', branch: branchKey, deadlineDays: null, startedAt: i === 0 ? now : null,
     });
     created.push(row);
   }
@@ -422,19 +375,13 @@ async function branchStagesAfterDecision(caseId, decisionOrder, branchKey) {
 }
 
 // ═══ لوحة التحكم (Dashboard) ═══
-// بتجمّع من فوق بيانات القضايا المتزامنة (deadlineStatus / nextHearingDate / updatedAt...)
-// من غير ما تعمل قراءة إضافية لكل subcollection — الاعتماد على إن case-file.html
-// بيزامن الحقول دي كل ما تتغير مرحلة أو جلسة أو دفعة.
-async function getDashboardSummary(ownerEmail) {
-  const cases = await listCases(ownerEmail);
+async function getDashboardSummary(_ownerEmail) {
+  const cases = await listCases();
   const openCases = cases.filter(c => c.status !== 'مغلقة');
 
   const deadlines = openCases
     .filter(c => c.deadlineStatus === 'overdue' || c.deadlineStatus === 'soon')
-    .map(c => ({
-      caseId: c.id, caseTitle: c.title, stageTitle: c.deadlineStageTitle || c.currentStageTitle || '',
-      dueDate: c.deadlineDate || null, status: c.deadlineStatus,
-    }))
+    .map(c => ({ caseId: c.id, caseTitle: c.title, stageTitle: c.deadlineStageTitle || c.currentStageTitle || '', dueDate: c.deadlineDate || null, status: c.deadlineStatus }))
     .sort((a, b) => (a.status === b.status ? (a.dueDate || 0) - (b.dueDate || 0) : (a.status === 'overdue' ? -1 : 1)));
 
   const now = Date.now();
@@ -452,50 +399,89 @@ async function getDashboardSummary(ownerEmail) {
   };
 }
 
-// ═══ الموظفين (Staff) ═══
-// staff/{staffId}: officeEmail (صاحب المكتب), name, role (مفتاح من STAFF_ROLES), phone, createdAt
-
-async function createStaff(officeEmail, { name, role, phone }) {
-  const payload = {
-    officeEmail: officeEmail || '',
-    name: (name || '').trim(),
-    role: role || STAFF_ROLES[0].key,
-    phone: (phone || '').trim(),
-    createdAt: Date.now(),
-  };
-  const ref = await addDoc(collection(db, 'staff'), payload);
-  toast('تم إضافة الموظف ✓');
-  return { id: ref.id, ...payload };
+// ═══ اختصارات الأدوات الأربعة ═══
+function saveDocumentToCase(caseId, { sourceTool, templateName, content }) {
+  return addSubDoc(caseId, 'documents', { sourceTool: sourceTool || '', templateName: templateName || '', content: content || '' });
+}
+function saveAnalysisToCase(caseId, analysisData) {
+  return addSubDoc(caseId, 'analyses', { ...analysisData, selectedDefenses: analysisData.selectedDefenses || [] });
+}
+function saveEvidenceToCase(caseId, { kind, name, mimeType, data, notes, gapAnalysis }) {
+  return addSubDoc(caseId, 'evidence', { kind: kind || 'أخرى', name: name || '', mimeType: mimeType || '', data: data || '', notes: notes || '', gapAnalysis: gapAnalysis || null });
 }
 
-async function listStaff(officeEmail) {
-  if (!officeEmail) return [];
+// ═══ بوابة العميل (Client Portal) ═══
+function requestDocumentFromClient(caseId, { title, note }) {
+  return addSubDoc(caseId, 'portalRequests', { title: (title || '').trim(), note: (note || '').trim(), status: 'pending', fileName: '', mimeType: '', data: '', uploadedAt: null });
+}
+async function uploadClientDocument(caseId, requestId, { fileName, mimeType, data }) {
+  if (isPublic()) {
+    await call('/rest/v1/rpc/office_public_upload_v2', { method: 'POST', json: { p_case: caseId, p_req: requestId, p_name: fileName, p_mime: mimeType, p_data: data } });
+    return true;
+  }
+  return updateSubDoc(caseId, 'portalRequests', requestId, { status: 'uploaded', fileName: fileName || '', mimeType: mimeType || '', data: data || '', uploadedAt: Date.now() });
+}
+async function sendPortalMessage(caseId, { sender, text }) {
+  if (!text || !text.trim()) return null;
+  if (isPublic()) {
+    await call('/rest/v1/rpc/office_public_message_v2', { method: 'POST', json: { p_case: caseId, p_text: text.trim() } });
+    return { sender: 'client', text: text.trim() };
+  }
+  return addSubDoc(caseId, 'messages', { sender: sender === 'client' ? 'client' : 'lawyer', text: text.trim() });
+}
+
+async function openSaveToCasePicker({ ownerEmail, onSave }) {
+  if (!S().me()) { toast('سجّل الدخول أولاً عشان تقدر تحفظ في ملف قضية'); return null; }
+  const cases = await listCases();
+  const listText = cases.length
+    ? 'قضاياك الحالية:\n' + cases.map((c, i) => `${i + 1}. ${c.title}`).join('\n') + '\n\nاكتب رقم القضية اللي هتحفظ فيها، أو اكتب اسم جديد عشان تتعمل قضية جديدة تلقائي:'
+    : 'مفيش قضايا محفوظة لسه. اكتب اسم أول قضية عشان تتعمل تلقائي:';
+  const choice = prompt(listText);
+  if (!choice || !choice.trim()) return null;
+  let caseId;
+  const asIndex = parseInt(choice.trim(), 10);
+  if (!isNaN(asIndex) && cases[asIndex - 1]) caseId = cases[asIndex - 1].id;
+  else { const created = await createCase({ title: choice.trim() }); caseId = created.id; }
+  if (onSave) await onSave(caseId);
+  return caseId;
+}
+
+// ═══ الموظفين (Staff) ═══
+function staffRowToObj(r) {
+  return { id: r.id, officeEmail: '', name: r.name, role: r.role, phone: r.phone, salary: Number(r.salary) || 0, createdAt: +new Date(r.created_at) };
+}
+async function createStaff(_officeEmail, { name, role, phone }) {
+  const firmId = await ensureFirm();
+  const rows = await call('/rest/v1/office_staff', { method: 'POST', json: { firm_id: firmId, name: (name || '').trim(), role: role || STAFF_ROLES[0].key, phone: (phone || '').trim() }, headers: { Prefer: 'return=representation' } });
+  toast('تم إضافة الموظف ✓');
+  return staffRowToObj(rows[0]);
+}
+async function listStaff(_officeEmail) {
   try {
-    const q = query(collection(db, 'staff'), where('officeEmail', '==', officeEmail));
-    const snap = await getDocs(q);
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    rows.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
-    return rows;
+    const rows = await call('/rest/v1/office_staff?select=*&order=created_at.desc');
+    return rows.map(staffRowToObj);
   } catch (e) {
     console.error('CaseWidget.listStaff error', e);
     return [];
   }
 }
-
 async function getStaff(staffId) {
   try {
-    const snap = await getDoc(doc(db, 'staff', staffId));
-    if (!snap.exists()) return null;
-    return { id: snap.id, ...snap.data() };
+    const rows = await call(`/rest/v1/office_staff?id=eq.${staffId}&select=*`);
+    return rows.length ? staffRowToObj(rows[0]) : null;
   } catch (e) {
     console.error('CaseWidget.getStaff error', e);
     return null;
   }
 }
-
 async function updateStaff(staffId, fields) {
   try {
-    await updateDoc(doc(db, 'staff', staffId), fields);
+    const patch = {};
+    if ('name' in fields) patch.name = fields.name;
+    if ('role' in fields) patch.role = fields.role;
+    if ('phone' in fields) patch.phone = fields.phone;
+    if ('salary' in fields) patch.salary = fields.salary;
+    await call(`/rest/v1/office_staff?id=eq.${staffId}`, { method: 'PATCH', json: patch, headers: { Prefer: 'return=minimal' } });
     return true;
   } catch (e) {
     console.error('CaseWidget.updateStaff error', e);
@@ -503,10 +489,9 @@ async function updateStaff(staffId, fields) {
     return false;
   }
 }
-
 async function deleteStaff(staffId) {
   try {
-    await deleteDoc(doc(db, 'staff', staffId));
+    await call(`/rest/v1/office_staff?id=eq.${staffId}`, { method: 'DELETE' });
     toast('تم حذف الموظف ✓');
     return true;
   } catch (e) {
@@ -516,262 +501,78 @@ async function deleteStaff(staffId) {
   }
 }
 
-// ═══ سوق العملاء (Lead Marketplace) ═══
-// leads/{leadId}: name, phone, city, category, description, createdAt, status ('new'|'assigned'), assignedTo (officeEmail أو null)
-// users/{email}.publicProfile: { specialties: [...], city, bio, acceptingLeads }
-
+// ═══ سوق العملاء (Lead Marketplace) — لسه مفيش واجهة تستخدمها ═══
 async function submitLeadRequest({ name, phone, city, category, description }) {
-  const payload = {
-    name: (name || '').trim(),
-    phone: (phone || '').trim(),
-    city: city || '',
-    category: category || 'other',
-    description: (description || '').trim(),
-    status: 'new',
-    assignedTo: null,
-    createdAt: Date.now(),
-  };
-  const ref = await addDoc(collection(db, 'leads'), payload);
-  return { id: ref.id, ...payload };
+  const rows = await call('/rest/v1/office_leads', { method: 'POST', json: { name: (name || '').trim(), phone: (phone || '').trim(), city: city || '', category: category || 'other', description: (description || '').trim(), status: 'new' }, headers: { Prefer: 'return=representation' } });
+  const r = rows[0];
+  return { id: r.id, name: r.name, phone: r.phone, city: r.city, category: r.category, description: r.description, status: r.status, assignedTo: null, createdAt: +new Date(r.created_at) };
 }
-
-async function listAllPublicLawyers() {
+async function listAllPublicLawyers() { return []; }
+async function findMatchingLawyers(_args) { return []; }
+async function assignLeadToLawyer(leadId, _officeEmail) {
   try {
-    const q = query(collection(db, 'users'), where('publicProfile.acceptingLeads', '==', true));
-    const snap = await getDocs(q);
-    return snap.docs.map(d => ({ email: d.id, ...d.data() }));
-  } catch (e) {
-    console.error('CaseWidget.listAllPublicLawyers error', e);
-    return [];
-  }
-}
-
-async function findMatchingLawyers({ category, city }) {
-  try {
-    const q = query(collection(db, 'users'), where('publicProfile.acceptingLeads', '==', true));
-    const snap = await getDocs(q);
-    let lawyers = snap.docs.map(d => ({ email: d.id, ...d.data() }));
-    // فلترة إضافية على العميل (بدل ما نعمل composite index في فايرستور):
-    const bySpecialty = lawyers.filter(l => (l.publicProfile?.specialties || []).includes(category));
-    const byCity = (bySpecialty.length ? bySpecialty : lawyers).filter(l => !city || l.publicProfile?.city === city);
-    return byCity.length ? byCity : (bySpecialty.length ? bySpecialty : lawyers);
-  } catch (e) {
-    console.error('CaseWidget.findMatchingLawyers error', e);
-    return [];
-  }
-}
-
-async function assignLeadToLawyer(leadId, officeEmail) {
-  try {
-    await updateDoc(doc(db, 'leads', leadId), { assignedTo: officeEmail, status: 'assigned' });
+    const firmId = await ensureFirm();
+    await call(`/rest/v1/office_leads?id=eq.${leadId}`, { method: 'PATCH', json: { assigned_firm_id: firmId, status: 'assigned' }, headers: { Prefer: 'return=minimal' } });
     return true;
-  } catch (e) {
-    console.error('CaseWidget.assignLeadToLawyer error', e);
-    return false;
-  }
+  } catch (e) { return false; }
 }
-
-async function listLeadsForOffice(officeEmail) {
+async function listLeadsForOffice(_officeEmail) {
   try {
-    const q = query(collection(db, 'leads'), where('assignedTo', '==', officeEmail));
-    const snap = await getDocs(q);
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    rows.sort((a, b) => b.createdAt - a.createdAt);
-    return rows;
-  } catch (e) {
-    console.error('CaseWidget.listLeadsForOffice error', e);
-    return [];
-  }
+    const rows = await call('/rest/v1/office_leads?select=*&order=created_at.desc');
+    return rows.map(r => ({ id: r.id, name: r.name, phone: r.phone, city: r.city, category: r.category, description: r.description, status: r.status, createdAt: +new Date(r.created_at) }));
+  } catch (e) { return []; }
 }
+async function getPublicProfile(_email) { return null; }
+async function setPublicProfile(_email, _publicProfile) { return true; }
+async function incrementProfileImpression(_email) { return true; }
 
-async function getPublicProfile(email) {
-  const snap = await getDoc(doc(db, 'users', email));
-  return snap.exists() ? (snap.data().publicProfile || null) : null;
-}
-
-async function setPublicProfile(email, publicProfile) {
-  await setDoc(doc(db, 'users', email), { publicProfile }, { merge: true });
-  return true;
-}
-
-async function incrementProfileImpression(email) {
-  try {
-    await updateDoc(doc(db, 'users', email), { 'publicProfile.impressions': increment(1) });
-    return true;
-  } catch (e) {
-    console.error('CaseWidget.incrementProfileImpression error', e);
-    return false;
-  }
-}
-
-
-// staff/{staffId}.salary: الراتب الأساسي المتفق عليه (بيتحدّث بـ updateStaff)
-// salaryPayments/{paymentId}: staffId, amount, note, createdAt — سجل كل دفعة مرتب اتصرفت
-
+// ═══ المرتبات (salary) ═══
 async function listSalaryPayments(staffId) {
   if (!staffId) return [];
   try {
-    const q = query(collection(db, 'salaryPayments'), where('staffId', '==', staffId));
-    const snap = await getDocs(q);
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    rows.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
-    return rows;
+    const rows = await call(`/rest/v1/office_salary_payments?select=*&staff_id=eq.${staffId}&order=created_at.desc`);
+    return rows.map(r => ({ id: r.id, staffId, amount: Number(r.amount) || 0, note: r.note || '', createdAt: +new Date(r.created_at) }));
   } catch (e) {
     console.error('CaseWidget.listSalaryPayments error', e);
     return [];
   }
 }
-
 async function addSalaryPayment(staffId, { amount, note }) {
-  const payload = { staffId, amount: Number(amount) || 0, note: (note || '').trim(), createdAt: Date.now() };
-  const ref = await addDoc(collection(db, 'salaryPayments'), payload);
+  const rows = await call('/rest/v1/office_salary_payments', { method: 'POST', json: { staff_id: staffId, amount: Number(amount) || 0, note: (note || '').trim() }, headers: { Prefer: 'return=representation' } });
   toast('تم تسجيل الدفعة ✓');
-  return { id: ref.id, ...payload };
+  const r = rows[0];
+  return { id: r.id, staffId, amount: Number(r.amount) || 0, note: r.note || '', createdAt: +new Date(r.created_at) };
 }
-
 async function deleteSalaryPayment(paymentId) {
-  try {
-    await deleteDoc(doc(db, 'salaryPayments', paymentId));
-    return true;
-  } catch (e) {
-    console.error('CaseWidget.deleteSalaryPayment error', e);
-    return false;
-  }
+  try { await call(`/rest/v1/office_salary_payments?id=eq.${paymentId}`, { method: 'DELETE' }); return true; } catch (e) { return false; }
 }
 
-// ═══ مهام يومية شخصية (Personal Tasks) ═══
-// بتستخدم لصاحب المكتب (ownerId = الإيميل) ولكل موظف (ownerId = staffId) بنفس الشكل.
-// personalTasks/{taskId}: ownerId, text, done, createdAt
-
+// ═══ مهام يومية (Personal Tasks) ═══
+function isEmailLike(v) { return typeof v === 'string' && v.includes('@'); }
 async function listTasks(ownerId) {
   if (!ownerId) return [];
   try {
-    const q = query(collection(db, 'personalTasks'), where('ownerId', '==', ownerId));
-    const snap = await getDocs(q);
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    rows.sort((a, b) => toMillis(a.createdAt) - toMillis(b.createdAt));
-    return rows;
+    const filt = isEmailLike(ownerId) ? 'staff_id=is.null' : `staff_id=eq.${ownerId}`;
+    const rows = await call(`/rest/v1/office_tasks?select=*&${filt}&order=created_at.asc`);
+    return rows.map(r => ({ id: r.id, ownerId, text: r.body, done: r.done, createdAt: +new Date(r.created_at) }));
   } catch (e) {
     console.error('CaseWidget.listTasks error', e);
     return [];
   }
 }
-
 async function addTask(ownerId, text) {
   if (!text || !text.trim()) return null;
-  const payload = { ownerId, text: text.trim(), done: false, createdAt: Date.now() };
-  const ref = await addDoc(collection(db, 'personalTasks'), payload);
-  return { id: ref.id, ...payload };
+  const firmId = await ensureFirm();
+  const body = { firm_id: firmId, body: text.trim(), staff_id: isEmailLike(ownerId) ? null : ownerId };
+  const rows = await call('/rest/v1/office_tasks', { method: 'POST', json: body, headers: { Prefer: 'return=representation' } });
+  const r = rows[0];
+  return { id: r.id, ownerId, text: r.body, done: r.done, createdAt: +new Date(r.created_at) };
 }
-
 async function toggleTask(taskId, done) {
-  try {
-    await updateDoc(doc(db, 'personalTasks', taskId), { done: !!done });
-    return true;
-  } catch (e) {
-    console.error('CaseWidget.toggleTask error', e);
-    return false;
-  }
+  try { await call(`/rest/v1/office_tasks?id=eq.${taskId}`, { method: 'PATCH', json: { done: !!done }, headers: { Prefer: 'return=minimal' } }); return true; } catch (e) { return false; }
 }
-
 async function deleteTask(taskId) {
-  try {
-    await deleteDoc(doc(db, 'personalTasks', taskId));
-    return true;
-  } catch (e) {
-    console.error('CaseWidget.deleteTask error', e);
-    return false;
-  }
-}
-
-// ═══ اختصارات لصفحات الأدوات الأربعة (عقود / إنذارات / جنح / تحليل) ═══
-// دي الدوال اللي زرار "حفظ في ملف قضية" في كل أداة هيناديها.
-
-function saveDocumentToCase(caseId, { sourceTool, templateName, content }) {
-  return addSubDoc(caseId, 'documents', {
-    sourceTool: sourceTool || '',
-    templateName: templateName || '',
-    content: content || '',
-  });
-}
-
-function saveAnalysisToCase(caseId, analysisData) {
-  return addSubDoc(caseId, 'analyses', {
-    ...analysisData,
-    selectedDefenses: analysisData.selectedDefenses || [],
-  });
-}
-
-// حفظ مستند/صورة دليل (زي صورة محضر، حكم، عقد) في القضية
-function saveEvidenceToCase(caseId, { kind, name, mimeType, data, notes, gapAnalysis }) {
-  return addSubDoc(caseId, 'evidence', {
-    kind: kind || 'أخرى',
-    name: name || '',
-    mimeType: mimeType || '',
-    data: data || '',
-    notes: notes || '',
-    gapAnalysis: gapAnalysis || null,
-  });
-}
-
-// ═══ بوابة العميل (Client Portal) ═══
-// cases/{caseId}/portalRequests/{id}: مستند مطلوب من العميل
-//   - title, note, status ('pending'|'uploaded'), fileName, mimeType, data (base64), uploadedAt, createdAt
-// cases/{caseId}/messages/{id}: رسائل بين المحامي والعميل
-//   - sender ('lawyer'|'client'), text, createdAt
-
-// المحامي بيطلب مستند من العميل (بيظهر في بوابة العميل كطلب "معلّق")
-function requestDocumentFromClient(caseId, { title, note }) {
-  return addSubDoc(caseId, 'portalRequests', {
-    title: (title || '').trim(),
-    note: (note || '').trim(),
-    status: 'pending',
-    fileName: '', mimeType: '', data: '', uploadedAt: null,
-  });
-}
-
-// العميل بيرفع المستند اللي اتطلب منه
-function uploadClientDocument(caseId, requestId, { fileName, mimeType, data }) {
-  return updateSubDoc(caseId, 'portalRequests', requestId, {
-    status: 'uploaded',
-    fileName: fileName || '', mimeType: mimeType || '', data: data || '',
-    uploadedAt: Date.now(),
-  });
-}
-
-// إرسال رسالة في بوابة العميل — من المحامي أو من العميل
-function sendPortalMessage(caseId, { sender, text }) {
-  if (!text || !text.trim()) return null;
-  return addSubDoc(caseId, 'messages', { sender: sender === 'client' ? 'client' : 'lawyer', text: text.trim() });
-}
-
-// واجهة بسيطة (prompt-based) لاختيار قضية موجودة أو إنشاء واحدة جديدة بسرعة،
-// عشان الأربع أدوات تستخدمها من غير ما تبني UI منفصل لكل واحدة.
-// onSave: async (caseId) => { ... } بتتنفذ بعد ما يتحدد caseId.
-async function openSaveToCasePicker({ ownerEmail, onSave }) {
-  if (!ownerEmail) {
-    toast('سجّل الدخول أولاً عشان تقدر تحفظ في ملف قضية');
-    return null;
-  }
-  const cases = await listCases(ownerEmail);
-  const listText = cases.length
-    ? 'قضاياك الحالية:\n' + cases.map((c, i) => `${i + 1}. ${c.title}`).join('\n') +
-      '\n\nاكتب رقم القضية اللي هتحفظ فيها، أو اكتب اسم جديد عشان تتعمل قضية جديدة تلقائي:'
-    : 'مفيش قضايا محفوظة لسه. اكتب اسم أول قضية عشان تتعمل تلقائي:';
-  const choice = prompt(listText);
-  if (!choice || !choice.trim()) return null;
-
-  let caseId;
-  const asIndex = parseInt(choice.trim(), 10);
-  if (!isNaN(asIndex) && cases[asIndex - 1]) {
-    caseId = cases[asIndex - 1].id;
-  } else {
-    const created = await createCase({ ownerEmail, title: choice.trim() });
-    caseId = created.id;
-  }
-
-  if (onSave) await onSave(caseId);
-  return caseId;
+  try { await call(`/rest/v1/office_tasks?id=eq.${taskId}`, { method: 'DELETE' }); return true; } catch (e) { return false; }
 }
 
 window.CaseWidget = {
