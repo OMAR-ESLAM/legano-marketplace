@@ -613,6 +613,154 @@ async function deleteTask(taskId) {
   try { await call(`/rest/v1/office_tasks?id=eq.${taskId}`, { method: 'DELETE' }); return true; } catch (e) { return false; }
 }
 
+// ═══ الفوترة والمحاسبة (Billing & Invoicing) ═══
+
+function invoiceRowToObj(r) {
+  return {
+    id: r.id, matterId: r.matter_id, invoiceNo: Number(r.invoice_no), clientName: r.client_name || '',
+    status: r.status, subtotal: Number(r.subtotal) || 0, taxPct: Number(r.tax_pct) || 0,
+    total: Number(r.total) || 0, paidTotal: Number(r.paid_total) || 0,
+    remaining: Math.max(0, (Number(r.total) || 0) - (Number(r.paid_total) || 0)),
+    dueDate: r.due_date, notes: r.notes || '',
+    createdAt: +new Date(r.created_at), updatedAt: +new Date(r.updated_at),
+  };
+}
+function invoiceItemRowToObj(r) {
+  return { id: r.id, invoiceId: r.invoice_id, description: r.description, qty: Number(r.qty), unitPrice: Number(r.unit_price), amount: Number(r.amount), order: r.item_order };
+}
+function invoicePaymentRowToObj(r) {
+  return { id: r.id, invoiceId: r.invoice_id, amount: Number(r.amount), method: r.method || '', note: r.note || '', paidAt: +new Date(r.paid_at) };
+}
+
+async function listInvoices(matterId) {
+  try {
+    const filter = matterId ? `&matter_id=eq.${matterId}` : '';
+    const rows = await call(`/rest/v1/office_invoices?select=*${filter}&order=invoice_no.desc`);
+    return rows.map(invoiceRowToObj);
+  } catch (e) {
+    console.error('CaseWidget.listInvoices error', e);
+    return [];
+  }
+}
+
+async function getInvoice(invoiceId) {
+  const [invRows, items, payments] = await Promise.all([
+    call(`/rest/v1/office_invoices?id=eq.${invoiceId}&select=*`),
+    call(`/rest/v1/office_invoice_items?invoice_id=eq.${invoiceId}&order=item_order.asc`),
+    call(`/rest/v1/office_invoice_payments?invoice_id=eq.${invoiceId}&order=paid_at.desc`),
+  ]);
+  if (!invRows.length) return null;
+  return {
+    invoice: invoiceRowToObj(invRows[0]),
+    items: items.map(invoiceItemRowToObj),
+    payments: payments.map(invoicePaymentRowToObj),
+  };
+}
+
+async function nextInvoiceNo(firmId) {
+  const rows = await call(`/rest/v1/office_invoices?firm_id=eq.${firmId}&select=invoice_no&order=invoice_no.desc&limit=1`);
+  return rows.length ? Number(rows[0].invoice_no) + 1 : 1001;
+}
+
+function calcInvoiceTotals(items, taxPct) {
+  const subtotal = items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.unitPrice) || 0), 0);
+  const total = subtotal * (1 + (Number(taxPct) || 0) / 100);
+  return { subtotal, total };
+}
+
+async function createInvoice({ matterId, clientName, dueDate, notes, taxPct, items }) {
+  const firmId = await ensureFirm();
+  const invoiceNo = await nextInvoiceNo(firmId);
+  const cleanItems = (items || []).filter(it => it.description && Number(it.qty) > 0);
+  const { subtotal, total } = calcInvoiceTotals(cleanItems, taxPct);
+  const invRows = await call('/rest/v1/office_invoices', {
+    method: 'POST',
+    json: { firm_id: firmId, matter_id: matterId || null, invoice_no: invoiceNo, client_name: clientName || '', status: 'draft', subtotal, tax_pct: taxPct || 0, total, paid_total: 0, due_date: dueDate || null, notes: notes || '' },
+    headers: { Prefer: 'return=representation' },
+  });
+  const invoice = invRows[0];
+  for (let i = 0; i < cleanItems.length; i++) {
+    const it = cleanItems[i];
+    await call('/rest/v1/office_invoice_items', {
+      method: 'POST',
+      json: { invoice_id: invoice.id, description: it.description, qty: Number(it.qty), unit_price: Number(it.unitPrice) || 0, amount: Number(it.qty) * (Number(it.unitPrice) || 0), item_order: i },
+      headers: { Prefer: 'return=minimal' },
+    });
+  }
+  if (matterId) logTimelineEvent(matterId, 'invoice', `اتعمل فاتورة رقم #${invoiceNo} بقيمة ${fmtMoneyPlain(total)}`);
+  toast('تم إنشاء الفاتورة ✓');
+  return invoiceRowToObj(invoice);
+}
+
+async function recalcInvoiceTotals(invoiceId) {
+  const [invRows, items] = await Promise.all([
+    call(`/rest/v1/office_invoices?id=eq.${invoiceId}&select=tax_pct,paid_total`),
+    call(`/rest/v1/office_invoice_items?invoice_id=eq.${invoiceId}&select=qty,unit_price`),
+  ]);
+  if (!invRows.length) return;
+  const taxPct = Number(invRows[0].tax_pct) || 0;
+  const { subtotal, total } = calcInvoiceTotals(items.map(it => ({ qty: it.qty, unitPrice: it.unit_price })), taxPct);
+  const paidTotal = Number(invRows[0].paid_total) || 0;
+  const status = paidTotal <= 0 ? 'draft' : (paidTotal >= total ? 'paid' : 'partial');
+  await call(`/rest/v1/office_invoices?id=eq.${invoiceId}`, { method: 'PATCH', json: { subtotal, total, status }, headers: { Prefer: 'return=minimal' } });
+}
+
+async function addInvoiceItem(invoiceId, { description, qty, unitPrice }) {
+  const existing = await call(`/rest/v1/office_invoice_items?invoice_id=eq.${invoiceId}&select=item_order&order=item_order.desc&limit=1`);
+  const order = existing.length ? existing[0].item_order + 1 : 0;
+  await call('/rest/v1/office_invoice_items', {
+    method: 'POST',
+    json: { invoice_id: invoiceId, description: description || '', qty: Number(qty) || 1, unit_price: Number(unitPrice) || 0, amount: (Number(qty) || 1) * (Number(unitPrice) || 0), item_order: order },
+    headers: { Prefer: 'return=minimal' },
+  });
+  await recalcInvoiceTotals(invoiceId);
+  return true;
+}
+
+async function deleteInvoiceItem(itemId, invoiceId) {
+  await call(`/rest/v1/office_invoice_items?id=eq.${itemId}`, { method: 'DELETE' });
+  await recalcInvoiceTotals(invoiceId);
+  return true;
+}
+
+async function recordInvoicePayment(invoiceId, { amount, method, note }) {
+  const amt = Number(amount) || 0;
+  if (amt <= 0) return false;
+  await call('/rest/v1/office_invoice_payments', {
+    method: 'POST',
+    json: { invoice_id: invoiceId, amount: amt, method: method || '', note: note || '' },
+    headers: { Prefer: 'return=minimal' },
+  });
+  const cur = await call(`/rest/v1/office_invoices?id=eq.${invoiceId}&select=paid_total,total,matter_id,invoice_no`);
+  if (!cur.length) return false;
+  const paidTotal = (Number(cur[0].paid_total) || 0) + amt;
+  const total = Number(cur[0].total) || 0;
+  const status = paidTotal >= total ? 'paid' : 'partial';
+  await call(`/rest/v1/office_invoices?id=eq.${invoiceId}`, { method: 'PATCH', json: { paid_total: paidTotal, status }, headers: { Prefer: 'return=minimal' } });
+  if (cur[0].matter_id) logTimelineEvent(cur[0].matter_id, 'invoice_payment', `اتسجّلت دفعة ${fmtMoneyPlain(amt)} على الفاتورة #${cur[0].invoice_no}`);
+  toast('تم تسجيل الدفعة ✓');
+  return true;
+}
+
+async function updateInvoiceStatus(invoiceId, status) {
+  await call(`/rest/v1/office_invoices?id=eq.${invoiceId}`, { method: 'PATCH', json: { status }, headers: { Prefer: 'return=minimal' } });
+  return true;
+}
+
+async function deleteInvoice(invoiceId) {
+  try {
+    await call(`/rest/v1/office_invoices?id=eq.${invoiceId}`, { method: 'DELETE' }); // cascade deletes items + payments
+    toast('تم حذف الفاتورة ✓');
+    return true;
+  } catch (e) {
+    console.error('CaseWidget.deleteInvoice error', e);
+    toast('حصل خطأ أثناء حذف الفاتورة');
+    return false;
+  }
+}
+
+function fmtMoneyPlain(n) { return (Number(n) || 0).toLocaleString('ar-EG') + ' ج.م'; }
+
 window.CaseWidget = {
   CASE_TYPES, CASE_STATUSES, STAGE_TEMPLATES, BRANCH_TEMPLATES, DECISION_STAGE_TITLE, DEADLINE_SOON_DAYS,
   STAFF_ROLES, getRoleDef,
@@ -628,6 +776,8 @@ window.CaseWidget = {
   createStaff, listStaff, getStaff, updateStaff, deleteStaff,
   listTasks, addTask, toggleTask, deleteTask,
   listSalaryPayments, addSalaryPayment, deleteSalaryPayment,
+  listInvoices, getInvoice, createInvoice, addInvoiceItem, deleteInvoiceItem,
+  recordInvoicePayment, updateInvoiceStatus, deleteInvoice,
   submitLeadRequest, findMatchingLawyers, assignLeadToLawyer, listLeadsForOffice, listAllPublicLawyers,
   getPublicProfile, setPublicProfile, incrementProfileImpression,
 };

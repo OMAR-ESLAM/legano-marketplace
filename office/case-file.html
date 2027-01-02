@@ -442,6 +442,7 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
       <div class="tab" data-tab="hearings">الجلسات<span class="tab-badge" id="tabBadge-hearings" style="display:none;"></span></div>
       <div class="tab" data-tab="bailiff">أوراق المحضرين<span class="tab-badge" id="tabBadge-bailiff" style="display:none;"></span></div>
       <div class="tab" data-tab="fees">الأتعاب<span class="tab-badge" id="tabBadge-fees" style="display:none;"></span></div>
+      <div class="tab" data-tab="billing">الفواتير</div>
       <div class="tab" data-tab="expenses">المصروفات<span class="tab-badge" id="tabBadge-expenses" style="display:none;"></span></div>
       <div class="tab" data-tab="documents">المستندات<span class="tab-badge" id="tabBadge-documents" style="display:none;"></span></div>
       <div class="tab" data-tab="analyses">التحليل والدفوع<span class="tab-badge" id="tabBadge-analyses" style="display:none;"></span></div>
@@ -592,6 +593,34 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
       <div id="paymentsEmpty" class="empty-state" style="display:none;">
         <div class="icon">💰</div>
         <div class="t">مفيش دفعات مسجّلة لسه</div>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-billing">
+      <div class="fee-summary">
+        <div class="fee-stat"><div class="lbl">إجمالي الفواتير</div><div class="val" id="billTotalVal">٠</div></div>
+        <div class="fee-stat paid"><div class="lbl">المحصّل</div><div class="val" id="billPaidVal">٠</div></div>
+        <div class="fee-stat remaining"><div class="lbl">المتبقي</div><div class="val" id="billRemainingVal">٠</div></div>
+      </div>
+      <button class="btn-save-info" id="btnNewInvoice" style="margin-bottom:14px;">+ فاتورة جديدة</button>
+      <div id="newInvoiceForm" style="display:none;background:var(--bg2,#fff);border:1px solid var(--border,#E2E8F0);border-radius:12px;padding:16px;margin-bottom:16px;">
+        <div class="cw-field"><label>اسم الموكل</label><input id="invClientName"></div>
+        <div style="display:flex;gap:10px;">
+          <div class="cw-field" style="flex:1;"><label>تاريخ الاستحقاق</label><input type="date" id="invDueDate"></div>
+          <div class="cw-field" style="flex:1;"><label>ضريبة %</label><input type="number" id="invTaxPct" min="0" value="0"></div>
+        </div>
+        <div id="invItemsRows"></div>
+        <button type="button" id="btnAddInvItemRow" style="background:none;border:1px dashed var(--border,#CBD5E1);border-radius:8px;padding:6px 12px;font-size:12.5px;cursor:pointer;margin:6px 0 14px;">+ إضافة بند</button>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-save-info" id="btnSaveNewInvoice">إنشاء الفاتورة</button>
+          <button type="button" id="btnCancelNewInvoice" style="background:none;border:1px solid var(--border,#E2E8F0);border-radius:8px;padding:8px 16px;cursor:pointer;">إلغاء</button>
+        </div>
+      </div>
+      <div id="invoicesList"></div>
+      <div id="invoicesEmpty" class="empty-state" style="display:none;">
+        <div class="icon">🧾</div>
+        <div class="t">مفيش فواتير لسه</div>
+        <div>اعمل أول فاتورة للقضية دي من زرار "فاتورة جديدة" فوق.</div>
       </div>
     </div>
 
@@ -977,6 +1006,7 @@ async function openDetail(caseId) {
   await loadPortalTab(caseId);
   await loadTeam(caseId);
   await loadTimeline(caseId);
+  await loadInvoices(caseId);
   await refreshAllTabBadges(caseId);
   markTabSeen(caseId, 'stages');
   loadNotes(c);
@@ -1119,6 +1149,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
     if (tab.dataset.tab === 'timeline') loadTimeline(currentCaseId);
     if (tab.dataset.tab === 'team') loadTeam(currentCaseId);
+    if (tab.dataset.tab === 'billing') loadInvoices(currentCaseId);
     markTabSeen(currentCaseId, tab.dataset.tab);
     tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
@@ -1153,7 +1184,171 @@ async function loadTeam(caseId) {
   });
 }
 
-const TIMELINE_ICONS = { create: '🆕', stages: '◈', stage_status: '✓', payments: '💳', hearings: '⚖', documents: '📄', evidence: '📎', team: '👥' };
+const TIMELINE_ICONS = { create: '🆕', stages: '◈', stage_status: '✓', payments: '💳', hearings: '⚖', documents: '📄', evidence: '📎', team: '👥', invoice: '🧾', invoice_payment: '💵' };
+
+// ═══ الفوترة (Billing) ═══
+
+const INVOICE_STATUS_LABELS = { draft: 'مسودة', partial: 'مدفوعة جزئيًا', paid: 'مدفوعة بالكامل' };
+let _invItemRowCount = 0;
+
+function addInvItemRow(desc = '', qty = 1, price = '') {
+  const row = document.createElement('div');
+  row.className = 'inv-item-row';
+  row.style.cssText = 'display:flex;gap:8px;margin-bottom:8px;align-items:center;';
+  row.innerHTML = `
+    <input class="inv-item-desc" placeholder="وصف البند" value="${window.CaseWidget.escapeHTML(desc)}" style="flex:3;">
+    <input class="inv-item-qty" type="number" min="1" value="${qty}" style="flex:1;" placeholder="الكمية">
+    <input class="inv-item-price" type="number" min="0" value="${price}" style="flex:1;" placeholder="السعر">
+    <button type="button" class="inv-item-remove" style="background:none;border:none;color:#EF4444;font-size:18px;cursor:pointer;">✕</button>`;
+  row.querySelector('.inv-item-remove').addEventListener('click', () => row.remove());
+  document.getElementById('invItemsRows').appendChild(row);
+}
+
+function resetNewInvoiceForm() {
+  document.getElementById('invClientName').value = '';
+  document.getElementById('invDueDate').value = '';
+  document.getElementById('invTaxPct').value = '0';
+  document.getElementById('invItemsRows').innerHTML = '';
+  addInvItemRow();
+}
+
+async function loadInvoices(caseId) {
+  const invoices = await window.CaseWidget.listInvoices(caseId);
+  document.getElementById('invoicesEmpty').style.display = invoices.length ? 'none' : 'block';
+  const totalAll = invoices.reduce((s, i) => s + i.total, 0);
+  const paidAll = invoices.reduce((s, i) => s + i.paidTotal, 0);
+  document.getElementById('billTotalVal').textContent = fmtMoney(totalAll);
+  document.getElementById('billPaidVal').textContent = fmtMoney(paidAll);
+  document.getElementById('billRemainingVal').textContent = fmtMoney(totalAll - paidAll);
+
+  const list = document.getElementById('invoicesList');
+  list.innerHTML = invoices.map(inv => `
+    <div class="invoice-card" data-inv-id="${inv.id}" style="background:var(--bg2,#fff);border:1px solid var(--border,#E2E8F0);border-radius:12px;padding:14px 16px;margin-bottom:10px;">
+      <div class="invoice-head" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+        <div>
+          <div style="font-weight:700;">فاتورة #${inv.invoiceNo} ${inv.clientName ? '— ' + window.CaseWidget.escapeHTML(inv.clientName) : ''}</div>
+          <div style="font-size:12px;color:var(--gray,#64748B);margin-top:2px;">${INVOICE_STATUS_LABELS[inv.status] || inv.status}${inv.dueDate ? ' · استحقاق ' + inv.dueDate : ''}</div>
+        </div>
+        <div style="text-align:left;">
+          <div style="font-weight:700;">${fmtMoney(inv.total)}</div>
+          <div style="font-size:12px;color:${inv.remaining > 0 ? '#EF4444' : '#16A34A'};">${inv.remaining > 0 ? 'متبقي ' + fmtMoney(inv.remaining) : 'مدفوعة بالكامل'}</div>
+        </div>
+      </div>
+      <div class="invoice-detail" style="display:none;margin-top:14px;border-top:1px solid var(--border,#E2E8F0);padding-top:12px;"></div>
+    </div>`).join('');
+
+  list.querySelectorAll('.invoice-card').forEach(card => {
+    const invId = card.dataset.invId;
+    card.querySelector('.invoice-head').addEventListener('click', async () => {
+      const detail = card.querySelector('.invoice-detail');
+      const open = detail.style.display !== 'none';
+      list.querySelectorAll('.invoice-detail').forEach(d => d.style.display = 'none');
+      if (open) return;
+      detail.style.display = 'block';
+      await renderInvoiceDetail(detail, invId, caseId);
+    });
+  });
+}
+
+async function refreshInvoiceKeepOpen(caseId, invoiceId) {
+  await loadInvoices(caseId);
+  const card = document.querySelector(`.invoice-card[data-inv-id="${invoiceId}"] .invoice-detail`);
+  if (card) {
+    card.style.display = 'block';
+    await renderInvoiceDetail(card, invoiceId, caseId);
+  }
+}
+
+async function renderInvoiceDetail(detail, invoiceId, caseId) {
+  detail.innerHTML = 'جاري التحميل...';
+  const full = await window.CaseWidget.getInvoice(invoiceId);
+  if (!full) { detail.innerHTML = 'تعذر تحميل الفاتورة'; return; }
+  const { invoice, items, payments } = full;
+  detail.innerHTML = `
+    <table style="width:100%;font-size:13px;margin-bottom:10px;border-collapse:collapse;">
+      <thead><tr style="color:var(--gray,#64748B);"><th style="text-align:right;padding:4px;">البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead>
+      <tbody>${items.map(it => `
+        <tr data-item-id="${it.id}">
+          <td style="padding:4px;">${window.CaseWidget.escapeHTML(it.description)}</td>
+          <td style="text-align:center;">${it.qty}</td>
+          <td style="text-align:center;">${fmtMoney(it.unitPrice)}</td>
+          <td style="text-align:center;">${fmtMoney(it.amount)}</td>
+          <td style="text-align:center;"><button class="btn-del-inv-item" style="background:none;border:none;color:#EF4444;cursor:pointer;">✕</button></td>
+        </tr>`).join('')}</tbody>
+    </table>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <input class="add-item-desc" placeholder="بند جديد" style="flex:2;">
+      <input class="add-item-qty" type="number" min="1" value="1" style="flex:1;" placeholder="كمية">
+      <input class="add-item-price" type="number" min="0" style="flex:1;" placeholder="سعر">
+      <button class="btn-add-item" style="background:none;border:1px dashed var(--border,#CBD5E1);border-radius:8px;padding:6px 12px;cursor:pointer;">+</button>
+    </div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">الدفعات (${payments.length})</div>
+    ${payments.map(p => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--border,#F1F5F9);"><span>${fmtMoney(p.amount)} ${p.method ? '— ' + window.CaseWidget.escapeHTML(p.method) : ''}</span><span style="color:var(--gray,#64748B);">${new Date(p.paidAt).toLocaleDateString('ar-EG')}</span></div>`).join('') || '<div style="font-size:12.5px;color:var(--gray,#64748B);">مفيش دفعات لسه</div>'}
+    <div style="display:flex;gap:8px;margin:12px 0;">
+      <input class="add-pay-amount" type="number" min="0" placeholder="مبلغ الدفعة" style="flex:1;">
+      <input class="add-pay-method" placeholder="طريقة الدفع" style="flex:1;">
+      <button class="btn-add-payment" style="background:none;border:1px dashed var(--border,#CBD5E1);border-radius:8px;padding:6px 12px;cursor:pointer;">تسجيل دفعة</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+      <div style="font-weight:700;">الإجمالي: ${fmtMoney(invoice.total)} — المتبقي: ${fmtMoney(invoice.remaining)}</div>
+      <button class="btn-del-invoice" style="background:none;border:none;color:#EF4444;font-size:12.5px;cursor:pointer;">حذف الفاتورة 🗑</button>
+    </div>`;
+
+  detail.querySelectorAll('.btn-del-inv-item').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      const itemId = e.target.closest('tr').dataset.itemId;
+      await window.CaseWidget.deleteInvoiceItem(itemId, invoiceId);
+      await refreshInvoiceKeepOpen(caseId, invoiceId);
+    });
+  });
+  detail.querySelector('.btn-add-item').addEventListener('click', async () => {
+    const desc = detail.querySelector('.add-item-desc').value.trim();
+    const qty = detail.querySelector('.add-item-qty').value;
+    const price = detail.querySelector('.add-item-price').value;
+    if (!desc) return;
+    await window.CaseWidget.addInvoiceItem(invoiceId, { description: desc, qty, unitPrice: price });
+    await refreshInvoiceKeepOpen(caseId, invoiceId);
+  });
+  detail.querySelector('.btn-add-payment').addEventListener('click', async () => {
+    const amount = detail.querySelector('.add-pay-amount').value;
+    const method = detail.querySelector('.add-pay-method').value.trim();
+    if (!amount || Number(amount) <= 0) return;
+    await window.CaseWidget.recordInvoicePayment(invoiceId, { amount, method });
+    await refreshInvoiceKeepOpen(caseId, invoiceId);
+    await loadTimeline(caseId);
+  });
+  detail.querySelector('.btn-del-invoice').addEventListener('click', async () => {
+    if (!confirm('متأكد إنك عايز تحذف الفاتورة دي؟')) return;
+    await window.CaseWidget.deleteInvoice(invoiceId);
+    await loadInvoices(caseId);
+  });
+}
+
+document.getElementById('btnNewInvoice').addEventListener('click', () => {
+  const form = document.getElementById('newInvoiceForm');
+  const show = form.style.display === 'none';
+  form.style.display = show ? 'block' : 'none';
+  if (show) resetNewInvoiceForm();
+});
+document.getElementById('btnCancelNewInvoice').addEventListener('click', () => {
+  document.getElementById('newInvoiceForm').style.display = 'none';
+});
+document.getElementById('btnAddInvItemRow').addEventListener('click', () => addInvItemRow());
+document.getElementById('btnSaveNewInvoice').addEventListener('click', async () => {
+  const clientName = document.getElementById('invClientName').value.trim();
+  const dueDate = document.getElementById('invDueDate').value;
+  const taxPct = document.getElementById('invTaxPct').value;
+  const items = Array.from(document.querySelectorAll('#invItemsRows .inv-item-row')).map(row => ({
+    description: row.querySelector('.inv-item-desc').value.trim(),
+    qty: row.querySelector('.inv-item-qty').value,
+    unitPrice: row.querySelector('.inv-item-price').value,
+  })).filter(it => it.description);
+  if (!items.length) { window.CaseWidget.toast('ضيف بند واحد على الأقل'); return; }
+  await window.CaseWidget.createInvoice({ matterId: currentCaseId, clientName, dueDate, taxPct, items });
+  document.getElementById('newInvoiceForm').style.display = 'none';
+  await loadInvoices(currentCaseId);
+  await loadTimeline(currentCaseId);
+});
 
 async function loadTimeline(caseId) {
   const events = await window.CaseWidget.listTimeline(caseId);
