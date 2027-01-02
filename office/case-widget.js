@@ -237,7 +237,9 @@ async function createCase({ title, caseType, clientName, opponentName, courtName
   };
   const rows = await call('/rest/v1/office_matters', { method: 'POST', json: { firm_id: firmId, data }, headers: { Prefer: 'return=representation' } });
   toast('تم إنشاء القضية ✓');
-  return rowToObj(rows[0]);
+  const created = rowToObj(rows[0]);
+  logTimelineEvent(created.id, 'create', 'اتفتح ملف القضية');
+  return created;
 }
 
 async function updateCase(caseId, fields) {
@@ -282,6 +284,34 @@ async function deleteCaseFully(caseId) {
 
 // ═══ SUBCOLLECTIONS (matter items) ═══
 
+// ═══ السجل الزمني (Timeline) ═══
+
+function logTimelineEvent(caseId, kind, text) {
+  // fire-and-forget — ميهمناش لو فشل، مش جزء من العملية الأساسية
+  addSubDoc(caseId, 'timeline', { kind, text, at: Date.now() }).catch(() => {});
+}
+
+async function listTimeline(caseId) {
+  const rows = await listSub(caseId, 'timeline');
+  return rows.sort((a, b) => toMillis(b.createdAt || b.at) - toMillis(a.createdAt || a.at));
+}
+
+// ═══ فريق العمل المعيّن على القضية ═══
+
+async function assignStaffToCase(caseId, staffIds) {
+  await updateCase(caseId, { assignedStaff: Array.isArray(staffIds) ? staffIds : [] });
+  logTimelineEvent(caseId, 'team', 'اتغيّر فريق العمل المعيّن على القضية');
+  return true;
+}
+
+async function getCaseStaff(caseId) {
+  const c = await getCase(caseId);
+  const ids = (c && c.assignedStaff) || [];
+  if (!ids.length) return [];
+  const all = await listStaff();
+  return all.filter(s => ids.includes(s.id));
+}
+
 async function touchMatter(caseId) {
   try {
     const cur = await call(`/rest/v1/office_matters?id=eq.${caseId}&select=data`);
@@ -303,10 +333,15 @@ async function listSub(caseId, subName) {
   }
 }
 
+const TIMELINE_LOGGED_COLLS = { stages: 'مرحلة', payments: 'دفعة', hearings: 'جلسة', documents: 'مستند', evidence: 'دليل' };
+
 async function addSubDoc(caseId, subName, data) {
   const payload = { ...data, createdAt: Date.now() };
   const rows = await call('/rest/v1/office_matter_items', { method: 'POST', json: { matter_id: caseId, coll: subName, data: payload }, headers: { Prefer: 'return=representation' } });
   touchMatter(caseId).catch(() => {});
+  if (TIMELINE_LOGGED_COLLS[subName]) {
+    logTimelineEvent(caseId, subName, `إضافة ${TIMELINE_LOGGED_COLLS[subName]}${data.title ? ': ' + data.title : ''}`);
+  }
   return rowToObj(rows[0]);
 }
 
@@ -316,6 +351,9 @@ async function updateSubDoc(caseId, subName, docId, fields) {
     if (!cur.length) return false;
     const merged = { ...cur[0].data, ...fields };
     await call(`/rest/v1/office_matter_items?id=eq.${docId}`, { method: 'PATCH', json: { data: merged, updated_at: new Date().toISOString() }, headers: { Prefer: 'return=minimal' } });
+    if (subName === 'stages' && fields.status) {
+      logTimelineEvent(caseId, 'stage_status', `تحديث حالة مرحلة "${merged.title || ''}" إلى ${fields.status}`);
+    }
     return true;
   } catch (e) {
     console.error('CaseWidget.updateSubDoc error', e);
@@ -582,6 +620,7 @@ window.CaseWidget = {
   escapeHTML, toast, toMillis,
   listCases, getCase, createCase, updateCase, setCasePinned, deleteCaseFully,
   listSub, addSubDoc, updateSubDoc, deleteSubDoc,
+  listTimeline, assignStaffToCase, getCaseStaff,
   saveDocumentToCase, saveAnalysisToCase, saveEvidenceToCase, openSaveToCasePicker,
   getStageTemplate, seedStagesFromTemplate, advanceAfterStage, branchStagesAfterDecision,
   computeDeadlineInfo, getDashboardSummary,
