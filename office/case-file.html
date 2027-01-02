@@ -447,6 +447,8 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
       <div class="tab" data-tab="analyses">التحليل والدفوع<span class="tab-badge" id="tabBadge-analyses" style="display:none;"></span></div>
       <div class="tab" data-tab="evidence">المرفقات والأدلة<span class="tab-badge" id="tabBadge-evidence" style="display:none;"></span></div>
       <div class="tab" data-tab="portal">بوابة العميل<span class="tab-badge" id="tabBadge-portal" style="display:none;"></span></div>
+      <div class="tab" data-tab="team">فريق العمل</div>
+      <div class="tab" data-tab="timeline">السجل الزمني</div>
       <div class="tab" data-tab="notes">ملاحظات</div>
     </div>
 
@@ -678,6 +680,24 @@ table.bailiff-table tbody tr:hover{background:rgba(20,35,60,0.045);}
       <div class="portal-reply-row">
         <input id="portalReplyInput" placeholder="اكتب رد للعميل...">
         <button id="btnSendPortalReply">إرسال</button>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-team">
+      <div class="portal-share-lbl" style="margin-bottom:14px;">حدد مين من فريق المكتب شغال على القضية دي — هيظهر اسمهم هنا وهيقدروا يتابعوا مهامهم المرتبطة بيها.</div>
+      <div id="teamStaffList"></div>
+      <div id="teamStaffEmpty" class="empty-state" style="display:none;">
+        <div class="icon">👥</div>
+        <div class="t">لسه مضفتش موظفين في المكتب</div>
+        <div>ضيفهم من صفحة "إدارة الموظفين" وارجع هنا تعيّنهم على القضية.</div>
+      </div>
+    </div>
+
+    <div class="tab-panel paper" id="panel-timeline">
+      <div id="timelineList"></div>
+      <div id="timelineEmpty" class="empty-state" style="display:none;">
+        <div class="icon">🕒</div>
+        <div class="t">مفيش أحداث مسجّلة لسه</div>
       </div>
     </div>
 
@@ -955,6 +975,8 @@ async function openDetail(caseId) {
   await loadFees(caseId, c);
   await loadExpenses(caseId);
   await loadPortalTab(caseId);
+  await loadTeam(caseId);
+  await loadTimeline(caseId);
   await refreshAllTabBadges(caseId);
   markTabSeen(caseId, 'stages');
   loadNotes(c);
@@ -1095,6 +1117,8 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     tab.classList.add('active');
     document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'timeline') loadTimeline(currentCaseId);
+    if (tab.dataset.tab === 'team') loadTeam(currentCaseId);
     markTabSeen(currentCaseId, tab.dataset.tab);
     tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
@@ -1103,6 +1127,47 @@ document.getElementById('btnBackToList').addEventListener('click', saveNotesIfCh
 window.addEventListener('beforeunload', () => { saveNotesIfChanged(); });
 
 const TOOL_LABELS = { '3oqood': 'صياغة عقود', 'inzarat': 'إنذارات', 'junah': 'صيغ جنح', 'tahlil': 'تحليل قضايا' };
+
+async function loadTeam(caseId) {
+  const [allStaff, c] = await Promise.all([
+    window.CaseWidget.listStaff(),
+    window.CaseWidget.getCase(caseId),
+  ]);
+  const assigned = new Set((c && c.assignedStaff) || []);
+  const list = document.getElementById('teamStaffList');
+  document.getElementById('teamStaffEmpty').style.display = allStaff.length ? 'none' : 'block';
+  list.innerHTML = allStaff.map(s => `
+    <label class="team-staff-row" style="display:flex;align-items:center;gap:12px;background:var(--bg2,#fff);border:1px solid var(--border,#E2E8F0);border-radius:10px;padding:12px 14px;margin-bottom:8px;cursor:pointer;">
+      <input type="checkbox" data-staff-id="${s.id}" ${assigned.has(s.id) ? 'checked' : ''} style="width:18px;height:18px;flex-shrink:0;">
+      <div>
+        <div style="font-weight:700;font-size:13.5px;">${window.CaseWidget.escapeHTML(s.name)}</div>
+        <div style="font-size:11.5px;color:var(--gray,#64748B);">${window.CaseWidget.escapeHTML((window.CaseWidget.getRoleDef(s.role) || {}).label || s.role || '')}</div>
+      </div>
+    </label>`).join('');
+  list.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', async () => {
+      const checkedIds = Array.from(list.querySelectorAll('input[type="checkbox"]:checked')).map(el => el.dataset.staffId);
+      await window.CaseWidget.assignStaffToCase(caseId, checkedIds);
+      window.CaseWidget.toast('اتحفظ فريق العمل ✓');
+    });
+  });
+}
+
+const TIMELINE_ICONS = { create: '🆕', stages: '◈', stage_status: '✓', payments: '💳', hearings: '⚖', documents: '📄', evidence: '📎', team: '👥' };
+
+async function loadTimeline(caseId) {
+  const events = await window.CaseWidget.listTimeline(caseId);
+  const list = document.getElementById('timelineList');
+  document.getElementById('timelineEmpty').style.display = events.length ? 'none' : 'block';
+  list.innerHTML = events.map(e => `
+    <div class="timeline-row" style="display:flex;align-items:flex-start;gap:12px;padding:12px 4px;border-bottom:1px solid var(--border,#E2E8F0);">
+      <div style="font-size:18px;">${TIMELINE_ICONS[e.kind] || '•'}</div>
+      <div style="flex:1;">
+        <div style="font-size:13.5px;">${window.CaseWidget.escapeHTML(e.text || '')}</div>
+        <div style="font-size:11px;color:var(--gray,#64748B);margin-top:3px;">${new Date(window.CaseWidget.toMillis(e.createdAt || e.at)).toLocaleString('ar-EG')}</div>
+      </div>
+    </div>`).join('');
+}
 
 async function loadDocuments(caseId) {
   const docs = await window.CaseWidget.listSub(caseId, 'documents');
